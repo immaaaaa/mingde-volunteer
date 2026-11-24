@@ -113,11 +113,20 @@ func TestVolunteerWorkflow(t *testing.T) {
 	}
 
 	students := []string{login("student1"), login("student2")}
-	expect(200, "VolunteerService/PublishTask", teacher, map[string]any{
+	task := map[string]any{
 		"title": "图书整理", "description": "协助整理图书", "location": "图书馆",
-		"startsAt": time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339),
-		"deadline": time.Now().Add(time.Hour).UTC().Format(time.RFC3339), "capacity": 1, "estimatedMinutes": 60,
-	})
+		"capacity": 1, "estimatedMinutes": 60,
+	}
+	now := time.Now().UTC()
+	task["startsAt"] = now.Add(-time.Hour).Format(time.RFC3339)
+	task["deadline"] = now.Add(-2 * time.Hour).Format(time.RFC3339)
+	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "活动时间必须晚于当前时间")
+	task["startsAt"] = now.Add(2 * time.Hour).Format(time.RFC3339)
+	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间必须晚于当前时间")
+	task["deadline"] = now.Add(3 * time.Hour).Format(time.RFC3339)
+	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间不能晚于活动时间")
+	task["deadline"] = now.Add(time.Hour).Format(time.RFC3339)
+	expect(200, "VolunteerService/PublishTask", teacher, task)
 	var wait sync.WaitGroup
 	statuses := make([]int, 2)
 	for i, token := range students {

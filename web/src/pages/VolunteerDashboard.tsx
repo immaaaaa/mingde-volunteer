@@ -102,19 +102,41 @@ function QuickPublishForm({ run }: { run: Action }) {
   const titleInput = useRef<HTMLInputElement>(null);
   const publishButton = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [dateErrors, setDateErrors] = useState<{ startsAt?: string; deadline?: string }>({});
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const values = new FormData(form);
-    const date = (name: string) => new Date(`${values.get(name)}+08:00`).toISOString();
+    const startsAt = new Date(`${values.get("startsAt")}+08:00`);
+    const deadline = new Date(`${values.get("deadline")}+08:00`);
+    const now = Date.now();
+    const errors: typeof dateErrors = {};
+    if (Number.isNaN(startsAt.getTime())) {
+      errors.startsAt = "请输入有效的活动时间。";
+    } else if (startsAt.getTime() <= now) {
+      errors.startsAt = "活动时间必须晚于当前时间。";
+    }
+    if (Number.isNaN(deadline.getTime())) {
+      errors.deadline = "请输入有效的报名截止时间。";
+    } else if (deadline.getTime() <= now) {
+      errors.deadline = "报名截止时间必须晚于当前时间。";
+    } else if (!errors.startsAt && deadline > startsAt) {
+      errors.deadline = "报名截止时间不能晚于活动时间。";
+    }
+    setDateErrors(errors);
+    if (errors.startsAt || errors.deadline) {
+      const field = form.elements.namedItem(errors.startsAt ? "startsAt" : "deadline");
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     void run(async () => {
       await api.publishTask({
         title: String(values.get("title")),
         description: String(values.get("description")),
         location: String(values.get("location")),
-        startsAt: date("startsAt"),
-        deadline: date("deadline"),
+        startsAt: startsAt.toISOString(),
+        deadline: deadline.toISOString(),
         capacity: Number(values.get("capacity")),
         estimatedMinutes: Number(values.get("estimatedMinutes")),
       });
@@ -150,14 +172,42 @@ function QuickPublishForm({ run }: { run: Action }) {
           <input name="location" required maxLength={90} />
         </label>
         <div className="school-columns">
-          <label>
-            活动时间（北京时间）
-            <input name="startsAt" type="datetime-local" required />
-          </label>
-          <label>
-            报名截止（北京时间）
-            <input name="deadline" type="datetime-local" required />
-          </label>
+          <div className="school-date-field">
+            <label>
+              活动时间（北京时间）
+              <input
+                name="startsAt"
+                type="datetime-local"
+                required
+                aria-invalid={Boolean(dateErrors.startsAt)}
+                aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
+                onChange={() => setDateErrors({})}
+              />
+            </label>
+            {dateErrors.startsAt && (
+              <span id={`${detailsId}-starts-error`} className="school-field-error" role="alert">
+                {dateErrors.startsAt}
+              </span>
+            )}
+          </div>
+          <div className="school-date-field">
+            <label>
+              报名截止（北京时间）
+              <input
+                name="deadline"
+                type="datetime-local"
+                required
+                aria-invalid={Boolean(dateErrors.deadline)}
+                aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
+                onChange={() => setDateErrors(({ startsAt }) => ({ startsAt }))}
+              />
+            </label>
+            {dateErrors.deadline && (
+              <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
+                {dateErrors.deadline}
+              </span>
+            )}
+          </div>
           <label>
             招募人数
             <input name="capacity" type="number" min={1} max={10000} defaultValue={10} required />

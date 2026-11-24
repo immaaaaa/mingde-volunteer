@@ -28,21 +28,42 @@ type Proof struct {
 	Size     int
 }
 
+type invalidTaskTime string
+
+func (e invalidTaskTime) Error() string { return string(e) }
+
+func (e invalidTaskTime) Unwrap() error { return ErrInvalid }
+
 // Publish creates a school-wide activity.
 func (s *Store) Publish(ctx context.Context, who Actor, t Task) error {
 	if who.Role != "teacher" {
 		return ErrForbidden
 	}
-	start, e1 := time.Parse(time.RFC3339, t.StartsAt)
-	deadline, e2 := time.Parse(time.RFC3339, t.Deadline)
-	if e1 != nil || e2 != nil || !deadline.After(time.Now()) || deadline.After(start) ||
-		t.Capacity < 1 || t.Capacity > 10000 || t.EstimatedMinutes < 1 || t.EstimatedMinutes > 1440 ||
+	now := time.Now()
+	start, err := time.Parse(time.RFC3339, t.StartsAt)
+	if err != nil {
+		return invalidTaskTime("请输入有效的活动时间")
+	}
+	if !start.After(now) {
+		return invalidTaskTime("活动时间必须晚于当前时间")
+	}
+	deadline, err := time.Parse(time.RFC3339, t.Deadline)
+	if err != nil {
+		return invalidTaskTime("请输入有效的报名截止时间")
+	}
+	if !deadline.After(now) {
+		return invalidTaskTime("报名截止时间必须晚于当前时间")
+	}
+	if deadline.After(start) {
+		return invalidTaskTime("报名截止时间不能晚于活动时间")
+	}
+	if t.Capacity < 1 || t.Capacity > 10000 || t.EstimatedMinutes < 1 || t.EstimatedMinutes > 1440 ||
 		strings.TrimSpace(t.Title) == "" || len(t.Title) > 250 ||
 		strings.TrimSpace(t.Description) == "" || len(t.Description) > 10000 ||
 		strings.TrimSpace(t.Location) == "" || len(t.Location) > 300 {
 		return ErrInvalid
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes)
+	_, err = s.db.ExecContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes)
 		VALUES (?,?,?,?,?,?,?,?)`, who.ID, t.Title, t.Description, t.Location, start.UTC().Format(time.RFC3339),
 		deadline.UTC().Format(time.RFC3339), t.Capacity, t.EstimatedMinutes)
 	return err

@@ -192,6 +192,19 @@
   color: var(--school-ink);
 }
 
+.school-date-field {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+.school-field-error {
+  font-size: 0.875rem;
+  color: var(--mu-danger, #a62929);
+}
+.school-date-field input[aria-invalid="true"] {
+  border-color: var(--mu-danger, #a62929);
+}
+
 .school-form textarea {
   resize: vertical;
   min-height: 5rem;
