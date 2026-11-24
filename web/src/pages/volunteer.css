@@ -202,15 +202,60 @@
   gap: 0.75rem;
 }
 
-.school-publish {
-  margin-bottom: 1rem;
+.school-quick-publish {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 1.25rem;
 }
-.school-publish summary {
-  cursor: pointer;
-  font-weight: 650;
+.school-compose-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--school-muted);
 }
-.school-publish[open] summary {
-  margin-bottom: 1rem;
+.school-compose-title svg {
+  flex-shrink: 0;
+}
+.school-compose-title input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  padding: 0.5rem;
+  background: transparent;
+  color: var(--school-ink);
+}
+.school-compose-title input::placeholder {
+  color: var(--school-muted);
+}
+.school-quick-publish[data-expanded="true"] .school-compose-title,
+.school-compose-details,
+.school-quick-publish[data-expanded="true"] .school-compose-actions {
+  grid-column: 1 / -1;
+}
+.school-compose-details {
+  padding: 0.75rem 0.15rem 0;
+  border-top: 1px solid var(--school-line);
+}
+.school-compose-details[hidden] {
+  display: none;
+}
+.school-compose-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+.school-quick-publish[data-expanded="true"] .school-compose-actions {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--school-line);
+}
+.school-task-list-title {
+  margin-bottom: 0.65rem;
 }
 .school-card-form,
 .school-request {

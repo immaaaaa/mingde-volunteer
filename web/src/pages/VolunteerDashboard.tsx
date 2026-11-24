@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { CalendarDays, Clock3, HandHeart, MapPin, Users } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { CalendarDays, Clock3, HandHeart, MapPin, PenLine, Users } from "lucide-react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { volunteerServiceClient as api, getRequestToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVolunteerDashboard, volunteerDashboardKey } from "@/hooks/useVolunteerDashboard";
@@ -96,7 +96,13 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
   );
 }
 
-function PublishForm({ run }: { run: Action }) {
+function QuickPublishForm({ run }: { run: Action }) {
+  const titleId = useId();
+  const detailsId = useId();
+  const titleInput = useRef<HTMLInputElement>(null);
+  const publishButton = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -113,16 +119,28 @@ function PublishForm({ run }: { run: Action }) {
         estimatedMinutes: Number(values.get("estimatedMinutes")),
       });
       form.reset();
+      setExpanded(false);
     }, "任务已发布。");
   }
   return (
-    <details className="school-card school-publish">
-      <summary>发布新任务</summary>
-      <form className="school-form" onSubmit={submit}>
-        <label>
+    <form className="school-card school-quick-publish" data-expanded={expanded} aria-label="快捷发布任务" onSubmit={submit}>
+      <div className="school-compose-title">
+        <PenLine className="mu-icon" aria-hidden="true" />
+        <label htmlFor={titleId} className="mu-visually-hidden">
           任务名称
-          <input name="title" required maxLength={80} />
         </label>
+        <input
+          ref={titleInput}
+          id={titleId}
+          name="title"
+          className="mu-focus"
+          placeholder={expanded ? "任务名称" : "写下要发布的任务…"}
+          onFocus={() => setExpanded(true)}
+          required
+          maxLength={80}
+        />
+      </div>
+      <div id={detailsId} className="school-form school-compose-details" hidden={!expanded}>
         <label>
           任务说明
           <textarea name="description" required maxLength={3000} />
@@ -149,11 +167,34 @@ function PublishForm({ run }: { run: Action }) {
             <input name="estimatedMinutes" type="number" min={1} max={1440} defaultValue={60} required />
           </label>
         </div>
-        <Button type="submit" variant="primary">
-          发布到任务广场
+      </div>
+      <div className="school-compose-actions">
+        {expanded && (
+          <Button
+            type="button"
+            variant="ghost"
+            aria-controls={detailsId}
+            aria-expanded={true}
+            onClick={() => {
+              publishButton.current?.focus();
+              setExpanded(false);
+            }}
+          >
+            收起
+          </Button>
+        )}
+        <Button
+          ref={publishButton}
+          type={expanded ? "submit" : "button"}
+          variant="primary"
+          aria-controls={expanded ? undefined : detailsId}
+          aria-expanded={expanded ? undefined : false}
+          onClick={expanded ? undefined : () => titleInput.current?.focus()}
+        >
+          发布任务
         </Button>
-      </form>
-    </details>
+      </div>
+    </form>
   );
 }
 
@@ -375,7 +416,7 @@ export default function VolunteerDashboard() {
   const teacher = data.role === "teacher";
   const admin = data.role === "admin";
   const tabs: [Tab, string][] = [
-    ["tasks", teacher ? "我发布的任务" : "任务广场"],
+    ["tasks", "任务广场"],
     ["records", student ? "我的工时" : "完成审核"],
   ];
   if (admin) tabs.push(["accounts", "账号管理"]);
@@ -430,7 +471,12 @@ export default function VolunteerDashboard() {
         <fieldset className="school-content" disabled={busy} aria-busy={busy}>
           {tab === "tasks" && (
             <>
-              {teacher && <PublishForm run={run} />}
+              {teacher && (
+                <>
+                  <QuickPublishForm run={run} />
+                  <h2 className="school-task-list-title mu-label">我发布的任务</h2>
+                </>
+              )}
               {data.tasks.length ? (
                 <div className="school-grid">
                   {data.tasks.map((task) => (
