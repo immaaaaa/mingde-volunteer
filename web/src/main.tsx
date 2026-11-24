@@ -6,16 +6,16 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import "./i18n";
 import "./index.css";
+import "./pages/volunteer.css";
 import { Toast, Tooltip } from "@usememos/ui";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { refreshAccessToken } from "@/connect";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { InstanceProvider, useInstance } from "@/contexts/InstanceContext";
-import { useLiveMemoRefresh } from "@/hooks/useLiveMemoRefresh";
 import { useTokenRefreshOnFocus } from "@/hooks/useTokenRefreshOnFocus";
 import { queryClient } from "@/lib/query-client";
 import { toast } from "@/lib/toast";
-import router from "./router";
+import router from "./router/volunteer";
 import { applyLocaleEarly, useTranslate } from "./utils/i18n";
 import { applyThemeEarly } from "./utils/theme";
 
@@ -44,9 +44,6 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
   // Only enabled when user is authenticated
   // Related: https://github.com/usememos/memos/issues/5589
   useTokenRefreshOnFocus(refreshAccessToken, !!currentUser);
-
-  // Live refresh: listen for memo changes via SSE and invalidate caches.
-  useLiveMemoRefresh();
 
   // Route loading and feed requests only need the verified identity and the
   // instance profile. Display-sensitive settings continue in the background;

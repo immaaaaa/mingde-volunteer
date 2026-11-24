@@ -1,0 +1,249 @@
+package api
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"strings"
+	"sync"
+	"unicode/utf8"
+
+	"connectrpc.com/connect"
+	"golang.org/x/crypto/bcrypt"
+	"google.golang.org/protobuf/types/known/emptypb"
+
+	coreuser "github.com/usememos/memos/core/user"
+	pb "github.com/usememos/memos/proto/gen/api"
+	"github.com/usememos/memos/proto/gen/api/apiconnect"
+	"github.com/usememos/memos/server/auth"
+	"github.com/usememos/memos/store"
+	school "github.com/usememos/memos/store/volunteer"
+)
+
+type volunteerService struct {
+	api      *APIService
+	store    *school.Store
+	proofDir string
+}
+
+// NewVolunteerHandler exposes school routes and only the upstream calls needed for sign-in and local setup.
+func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, error) {
+	db, err := school.Open(ctx, s.Store)
+	if err != nil {
+		return nil, err
+	}
+	files, err := openProofDirectory(ctx, s.Store.GetDataDir(), db)
+	if err != nil {
+		return nil, err
+	}
+	service := &volunteerService{api: s, store: db, proofDir: files}
+	upstream, err := s.NewHandler(ctx)
+	if err != nil {
+		return nil, err
+	}
+	authorizer := NewAuthorizer(s.Store, s.Secret).WithRateLimiter(s.RateLimiter)
+	rpcPath, rpc := apiconnect.NewVolunteerServiceHandler(service,
+		connect.WithInterceptors(NewMetadataInterceptor(), NewRecoveryInterceptor(false), NewAuthInterceptor(authorizer)),
+		connect.WithReadMaxBytes(64<<10))
+	mux := http.NewServeMux()
+	mux.Handle(rpcPath, rpc)
+	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/submission", service.submit)
+	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
+	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)
+	mux.HandleFunc("PUT /api/volunteer/images/{kind}", service.putImage)
+	var bootstrap sync.Mutex
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.EscapedPath() {
+		case "/memos.api.AuthService/SignIn", "/memos.api.AuthService/SignOut",
+			"/memos.api.AuthService/RefreshToken", "/memos.api.AuthService/GetCurrentUser",
+			"/memos.api.InstanceService/GetInstanceProfile", "/memos.api.InstanceService/BatchGetInstanceSettings",
+			"/memos.api.UserService/ListUserSettings":
+			upstream.ServeHTTP(w, r)
+		case "/memos.api.UserService/CreateUser":
+			peer, _, _ := net.SplitHostPort(r.RemoteAddr)
+			ip := net.ParseIP(peer)
+			host := strings.ToLower(r.Host)
+			if h, _, err := net.SplitHostPort(host); err == nil {
+				host = h
+			}
+			// Bootstrap only from a local browser and only while the account table is empty.
+			if ip == nil || !ip.IsLoopback() || (host != "localhost" && host != "127.0.0.1" && host != "::1" && host != "[::1]") {
+				http.NotFound(w, r)
+				return
+			}
+			bootstrap.Lock()
+			defer bootstrap.Unlock()
+			limit := 1
+			users, err := s.Store.ListUsers(r.Context(), &store.FindUser{Limit: &limit})
+			if err != nil || len(users) != 0 {
+				http.NotFound(w, r)
+				return
+			}
+			upstream.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		setAPIResponseNoStoreHeaders(w.Header())
+		mux.ServeHTTP(w, r)
+	}), nil
+}
+
+func (s *volunteerService) actor(ctx context.Context) (school.Actor, error) {
+	account, err := s.api.fetchCurrentUser(ctx)
+	if err != nil {
+		return school.Actor{}, serviceError(err)
+	}
+	if account == nil {
+		return school.Actor{}, connect.NewError(connect.CodeUnauthenticated, errors.New("请先登录"))
+	}
+	a, err := s.store.Actor(ctx, account)
+	return a, serviceError(err)
+}
+
+func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school.Registration, error) {
+	application := school.Registration{
+		Username: strings.TrimSpace(req.GetUsername()), Name: strings.TrimSpace(req.GetName()), ClassName: strings.TrimSpace(req.GetClassName()),
+	}
+	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < 8 || len(req.GetPassword()) > 72 ||
+		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
+		(student && application.ClassName == "") || utf8.RuneCountInString(application.ClassName) > 40 {
+		return application, school.ErrInvalid
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)
+	application.Hash = string(hash)
+	return application, err
+}
+
+func serviceError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, school.ErrInvalid):
+		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, school.ErrConflict):
+		return connect.NewError(connect.CodeFailedPrecondition, err)
+	case errors.Is(err, school.ErrForbidden):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	default:
+		slog.Error("volunteer operation failed", "error", err)
+		return connect.NewError(connect.CodeInternal, errors.New("服务暂时无法完成操作"))
+	}
+}
+
+func emptyResponse(err error) (*connect.Response[emptypb.Empty], error) {
+	if err != nil {
+		return nil, serviceError(err)
+	}
+	return connect.NewResponse(&emptypb.Empty{}), nil
+}
+
+func (s *volunteerService) SubmitRegistration(ctx context.Context, req *connect.Request[pb.VolunteerRegistrationInput]) (*connect.Response[emptypb.Empty], error) {
+	r, err := registrationInput(req.Msg, true)
+	if err != nil {
+		return emptyResponse(err)
+	}
+	return emptyResponse(s.store.Register(ctx, r))
+}
+
+func (s *volunteerService) CreateTeacher(ctx context.Context, req *connect.Request[pb.VolunteerRegistrationInput]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if a.Role != "admin" {
+		return emptyResponse(school.ErrForbidden)
+	}
+	r, err := registrationInput(req.Msg, false)
+	if err != nil {
+		return emptyResponse(err)
+	}
+	return emptyResponse(s.store.CreateTeacher(ctx, a, r))
+}
+
+func (s *volunteerService) ReviewRegistration(ctx context.Context, req *connect.Request[pb.VolunteerReviewRegistrationRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return emptyResponse(s.store.ReviewRegistration(ctx, a, req.Msg.GetRegistrationId(), req.Msg.GetApprove()))
+}
+
+func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request[pb.VolunteerPublishTaskRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	t := req.Msg
+	return emptyResponse(s.store.Publish(ctx, a, school.Task{Title: t.GetTitle(), Description: t.GetDescription(), Location: t.GetLocation(),
+		StartsAt: t.GetStartsAt(), Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes()}))
+}
+
+func (s *volunteerService) ClaimTask(ctx context.Context, req *connect.Request[pb.VolunteerClaimTaskRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId()))
+}
+
+func (s *volunteerService) ReviewCompletion(ctx context.Context, req *connect.Request[pb.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	r := req.Msg
+	return emptyResponse(s.store.Review(ctx, a, r.GetEnrollmentId(), r.GetApprove(), r.GetMinutes(), r.GetReason()))
+}
+
+func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[pb.VolunteerDashboard], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	tasks, err := s.store.Tasks(ctx, a)
+	if err != nil {
+		return nil, serviceError(err)
+	}
+	enrollments, err := s.store.Enrollments(ctx, a)
+	if err != nil {
+		return nil, serviceError(err)
+	}
+	result := &pb.VolunteerDashboard{Name: a.Name, Role: a.Role}
+	for _, t := range tasks {
+		result.Tasks = append(result.Tasks, &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
+			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim})
+	}
+	for _, e := range enrollments {
+		if a.Role == "student" {
+			result.TotalMinutes += e.AwardedMinutes
+		}
+		result.Enrollments = append(result.Enrollments, &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
+			Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs})
+	}
+	if a.Role == "admin" {
+		applications, err := s.store.Registrations(ctx, a)
+		if err != nil {
+			return nil, serviceError(err)
+		}
+		for _, r := range applications {
+			result.Registrations = append(result.Registrations, &pb.VolunteerRegistration{Id: r.ID, Username: r.Username, Name: r.Name, ClassName: r.ClassName})
+		}
+	}
+	return connect.NewResponse(result), nil
+}
+
+func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {
+	user, err := auth.NewAuthenticator(s.api.Store, s.api.Secret).AuthenticateToUser(r.Context(), r.Header.Get("Authorization"), "")
+	if err != nil {
+		return school.Actor{}, serviceError(err)
+	}
+	if user == nil {
+		return school.Actor{}, connect.NewError(connect.CodeUnauthenticated, errors.New("请先登录"))
+	}
+	a, err := s.store.Actor(r.Context(), user)
+	return a, serviceError(err)
+}

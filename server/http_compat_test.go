@@ -34,6 +34,7 @@ type httpSnapshot struct {
 func TestHTTPCompatibility(t *testing.T) {
 	ctx := context.Background()
 	stores := teststore.NewTestingStore(ctx, t)
+	t.Cleanup(func() { require.NoError(t, stores.Close()) })
 	s, err := NewServer(ctx, &profile.Profile{Data: t.TempDir(), InstanceURL: "https://memos.example"}, stores)
 	require.NoError(t, err)
 	t.Cleanup(func() { s.apiService.CloseUploads(); s.apiService.SSEHub.Close() })
@@ -103,6 +104,7 @@ func TestHTTPCompatibility(t *testing.T) {
 func TestHTTPStreaming(t *testing.T) {
 	ctx := context.Background()
 	stores := teststore.NewTestingStore(ctx, t)
+	t.Cleanup(func() { require.NoError(t, stores.Close()) })
 	s, err := NewServer(ctx, &profile.Profile{Data: t.TempDir()}, stores)
 	require.NoError(t, err)
 	t.Cleanup(func() { s.apiService.CloseUploads(); s.apiService.SSEHub.Close() })

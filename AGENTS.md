@@ -3,7 +3,13 @@
 Repository instructions for AI coding agents. Keep this file short, concrete, and tied to commands that actually work in this
 repo. If a fact here conflicts with source files or CI config, trust the source file and update this guide.
 
-## Project Snapshot
+## School application
+
+This repository is an independent derivative of Memos 26.11.2. The command starts the school application through `server.NewVolunteerServer`.
+The school schema is SQLite-only and applies through `store/volunteer` after the inherited migrations. Keep its migrations separate from the original cross-driver schema.
+The school browser router is `web/src/router/volunteer.tsx`. See `README.md` for the Windows build, workflow, and backup commands.
+
+## Inherited Memos Foundation
 
 Memos is a self-hosted note-taking app.
 

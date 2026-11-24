@@ -9,6 +9,7 @@ package api
 // Format: Full gRPC procedure path as returned by req.Spec().Procedure (Connect)
 // or info.FullMethod (gRPC interceptor).
 var PublicMethods = map[string]struct{}{
+	"/memos.api.VolunteerService/SubmitRegistration": {},
 	// Auth Service - login/token endpoints must be accessible without auth
 	"/memos.api.AuthService/SignIn":       {},
 	"/memos.api.AuthService/RefreshToken": {}, // Token refresh uses cookie, must be accessible when access token expired
@@ -58,6 +59,7 @@ func IsPublicMethod(procedure string) bool {
 // share links, and register when instance settings permit it. Every entry here
 // MUST also exist in PublicMethods.
 var AuthBootstrapMethods = map[string]struct{}{
+	"/memos.api.VolunteerService/SubmitRegistration": {},
 	// Auth Service - sign-in and token refresh.
 	"/memos.api.AuthService/SignIn":       {},
 	"/memos.api.AuthService/RefreshToken": {},

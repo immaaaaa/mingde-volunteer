@@ -3,8 +3,11 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"syscall"
 	"testing"
 	"time"
 
@@ -169,7 +172,13 @@ func TestLegacySecretsFiles(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("{}"), 0o600))
 	}
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "memos-idp-dir.json"), 0o700))
-	require.NoError(t, os.Symlink(filepath.Join(dir, "other.json"), filepath.Join(dir, "memos-instance-setting-general.json")))
+	legacyPath := filepath.Join(dir, "memos-instance-setting-general.json")
+	err := os.Symlink(filepath.Join(dir, "other.json"), legacyPath)
+	if runtime.GOOS == "windows" && errors.Is(err, syscall.Errno(1314)) {
+		// Windows can deny symlink creation without Developer Mode or the relevant privilege.
+		err = os.WriteFile(legacyPath, []byte("{}"), 0o600)
+	}
+	require.NoError(t, err)
 
 	require.Equal(t, []string{
 		filepath.Join(dir, "memos-idp-Google_SSO.json"),

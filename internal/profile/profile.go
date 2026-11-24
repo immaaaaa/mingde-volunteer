@@ -28,6 +28,8 @@ type Profile struct {
 	DSN string
 	// Driver is the database driver: sqlite, mysql, or postgres.
 	Driver string
+	// SQLiteForeignKeys enables referential integrity for the school schema.
+	SQLiteForeignKeys bool
 	// Version is the current version of server
 	Version string
 	// Commit is the current build commit of server

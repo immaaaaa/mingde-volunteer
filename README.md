@@ -1,83 +1,45 @@
-> ✨ Featured sponsor: [CodeRabbit — Industry-leading AI code reviews](https://coderabbit.link/usememos).
+# 校园志愿服务
 
-<h1 id="memos">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/brand/lockup-on-dark.svg" />
-    <img src="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/brand/lockup.svg" alt="Memos" width="220" />
-  </picture>
-</h1>
+学校义工时管理系统。管理员审核学生注册并创建教师账号，教师发布全校任务并审核完成申请，学生领取任务、提交证明和查询累计工时。
 
-### Simple note-taking for your everyday thoughts.
+本项目由 [Memos 26.11.2](https://github.com/usememos/memos/releases/tag/26.11.2) 派生，基线提交为 `00fcd170281a75fc0e95ec4f2f54f43d32fe81bd`。学校版在自身 Git 仓库维护。原版权声明和 MIT 许可保留于 [LICENSE](LICENSE)。
 
-Memos is an open-source, self-hosted note-taking app that brings your everyday thoughts together in a personal timeline. Your data stays yours, and you choose what to keep private or share.
+## Windows 本地运行
 
-[Demo](https://demo.usememos.com) · [Install](#quick-start) · [Docs](https://usememos.com/docs) · [Discord](https://discord.gg/tfPJa4UmAv)
+从项目根目录运行已构建的程序。
 
-[![Docker pulls](https://img.shields.io/docker/pulls/neosmemo/memos?style=flat-square&logo=docker)](https://hub.docker.com/r/neosmemo/memos)
-[![Latest release](https://img.shields.io/github/v/release/usememos/memos?style=flat-square&label=Release)](https://github.com/usememos/memos/releases)
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/previews/timeline-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/previews/timeline-light.png" />
-  <img src="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/previews/timeline-light.png" alt="The Memos timeline with a memo composer and recent memos" />
-</picture>
-
-## About Memos
-
-Memos is an open-source, self-hosted note-taking app for your everyday thoughts.
-
-- **Everyday writing.** A single sentence can be a whole memo, or you can take your time with a longer entry, using Markdown to give your words more structure.
-- **A personal timeline.** Each memo stays with the day you wrote it, bringing your thoughts together in a timeline you can look back through. Tags connect related thoughts across those days, making it easy to pick up a topic again or find something you remember writing.
-- **Your own data.** Your record lives on your own server, and your data stays yours.
-- **Sharing you control.** You choose what stays private, what to share with family and friends, and what to publish on the web. In shared spaces, you can write alongside others while each person keeps their own memos.
-
-## Quick start
-
-With Docker installed, run:
-
-```bash
-docker run -d \
-  --name memos \
-  -p 5230:5230 \
-  -v ~/.memos:/var/opt/memos \
-  neosmemo/memos:stable
+```powershell
+.\bin\volunteer.exe --data data --port 8081
 ```
 
-Open http://localhost:5230 and create the first account. Everything Memos keeps is in `~/.memos`, so back up that one folder.
+打开 [本地系统](http://127.0.0.1:8081)。空数据库首次访问会显示管理员初始化界面。填写姓名、账号和密码，创建后登录。账号支持英文字母、数字和中间的连字符。系统默认只在本机地址监听。
 
-Other ways to run Memos, including Docker Compose, Kubernetes, and a plain binary, are in the [deployment guide](https://usememos.com/docs/deploy).
+1. 退出管理员账号，点「学生注册」，提交学号、姓名、班级和密码。
+2. 登录管理员账号，在「账号管理」批准学生注册并创建教师账号。
+3. 登录教师账号，在「我发布的任务」填写任务、预计工时和报名时间。
+4. 登录学生账号，领取任务，在「我的工时」填写完成说明，按需附上 JPEG 或 PNG。
+5. 登录发布老师账号，在「完成审核」查看证明、批准或退回。调整预计工时时需填写原因。学生可在「我的工时」查询获批结果。
 
-## Upgrading
+## 从源码构建
 
-Releases are tagged `YY.MM.N`, with release candidates as `YY.MM.N-rc.K` and no `v` prefix. The Docker tag `stable` follows stable releases, a month tag such as `26.10` follows the newest stable release of that month, and `canary` follows development builds. Coming from a release before v0.31.0, run [v0.31.0](https://github.com/usememos/memos/releases/tag/v0.31.0) once first; see the [upgrade requirements](store/migration/README.md).
+需要 Go 1.27.4 或兼容补丁版、Node.js 24 和 pnpm。若使用 MSYS2 的 Go，可在相应的 MINGW64 终端运行，或在 PowerShell 中将 `GOROOT` 和 `PATH` 指向相应工具链。Go 1.27.1 可由 Go 自动选择 1.27.4 工具链。
 
-## Around Memos
+```powershell
+pnpm --dir web install --frozen-lockfile
+pnpm --dir web release
+go build -o bin/volunteer.exe ./cmd/memos
+```
 
-- [Web Clipper](https://usememos.com/web-clipper) for [Chrome](https://chromewebstore.google.com/detail/memos-web-clipper/nebaoebnljalfegiidibihhkebeiklbl) and [Firefox](https://addons.mozilla.org/en-US/firefox/addon/memos-web-clipper/) saves pages, selections, and images to your memos as Markdown with a link to the source.
-- [Memogram](https://github.com/usememos/telegram-integration) is a Telegram bot that saves your messages and images to Memos.
-- The [API](https://usememos.com/docs/api/latest) and [MCP server](https://usememos.com/docs/integrations/mcp) connect Memos to your own scripts and AI tools.
+`pnpm release` 将 React 应用构建到服务端的嵌入目录。修改校务 Protobuf 后，从 `proto` 目录运行 `buf generate` 刷新客户端和服务端类型。
 
-## Sponsors
+```powershell
+pnpm --dir web exec tsc --noEmit --skipLibCheck
+pnpm --dir web test
+go test ./server/api -run TestVolunteerWorkflow -v
+```
 
-<p>
-  <a href="https://coderabbit.link/usememos" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/sponsors/coderabbit/white-typemark.svg" /><img src="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/sponsors/coderabbit/orange-typemark.svg" alt="CodeRabbit" height="40" align="middle" /></picture></a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://www.testmuai.com/?utm_medium=sponsor&utm_source=memos" target="_blank" rel="noopener"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/sponsors/testmuai/white.png" /><img src="https://raw.githubusercontent.com/usememos/.github/refs/heads/main/assets/sponsors/testmuai/black.png" alt="TestMu AI" height="30" align="middle" /></picture></a>
-</p>
+## 备份和恢复
 
-Sponsor Memos through [GitHub Sponsors](https://github.com/sponsors/usememos).
+默认数据目录是 `data/`。SQLite 保存账号、任务、工时、头像和校园图标。活动证明照片写入同目录下的 `proofs/`，与数据库记录一一关联。证明文件由鉴权接口提供。
 
-## Help and contributing
-
-Questions go to the [docs](https://usememos.com/docs), [Discord](https://discord.gg/tfPJa4UmAv), or [GitHub Discussions](https://github.com/usememos/memos/discussions). Bugs and ideas go to [issues](https://github.com/usememos/memos/issues/new/choose). Code changes start with the [contributing guide](https://usememos.com/docs/development/contributing).
-
-## Star History
-
-<p>
-  <a href="https://www.star-history.com/usememos/memos"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=usememos/memos&type=rank&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=usememos/memos&type=rank" /><img alt="Star History Rank" src="https://api.star-history.com/badge?repo=usememos/memos&type=rank" /></picture></a>
-  <a href="https://www.star-history.com/usememos/memos"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/badge?repo=usememos/memos&type=trending&theme=dark" /><source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/badge?repo=usememos/memos&type=trending" /><img alt="GitHub Trending Repository of the Day" src="https://api.star-history.com/badge?repo=usememos/memos&type=trending" /></picture></a>
-</p>
-
-## License
-
-Memos is open source under the [MIT License](LICENSE).
+先停止程序，再复制完整的 `data/` 目录。恢复时在停机状态下将备份放到新的数据目录，通过 `--data` 指向该目录并启动程序，确认登录、工时合计和活动照片均可读取。

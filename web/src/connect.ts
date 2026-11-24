@@ -10,6 +10,7 @@ import { InstanceService } from "./types/proto/api/instance_service_pb";
 import { MemoService } from "./types/proto/api/memo_service_pb";
 import { SpaceService } from "./types/proto/api/space_service_pb";
 import { UserService } from "./types/proto/api/user_service_pb";
+import { VolunteerService } from "./types/proto/api/volunteer_service_pb";
 import { redirectOnAuthFailure } from "./utils/auth-redirect";
 
 interface RequestWithHeader {
@@ -192,6 +193,7 @@ const transport = createConnectTransport({
 export const instanceServiceClient = createClient(InstanceService, transport);
 export const authServiceClient = createClient(AuthService, transport);
 export const userServiceClient = createClient(UserService, transport);
+export const volunteerServiceClient = createClient(VolunteerService, transport);
 
 // Content service clients
 export const memoServiceClient = createClient(MemoService, transport);

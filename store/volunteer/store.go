@@ -1,0 +1,199 @@
+// Package volunteer stores the school's accounts, tasks, and approved hours in SQLite.
+package volunteer
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"errors"
+	"time"
+
+	"modernc.org/sqlite"
+
+	"github.com/usememos/memos/store"
+)
+
+//go:embed 001.sql
+var schema string
+
+var (
+	// ErrConflict indicates a duplicate or stale operation.
+	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")
+	// ErrForbidden indicates that the actor cannot operate on the record.
+	ErrForbidden = errors.New("你没有权限执行此操作")
+	// ErrInvalid indicates that the supplied values cannot be applied.
+	ErrInvalid = errors.New("请检查输入内容")
+)
+
+// Store holds the school schema and shares Memos' SQLite connection.
+type Store struct {
+	db    *sql.DB
+	users interface {
+		CreateUserTx(context.Context, *sql.Tx, *store.User) (*store.User, error)
+	}
+}
+
+// Actor identifies an authenticated user and their effective school role.
+type Actor struct {
+	ID   int32
+	Name string
+	Role string
+}
+
+// Open applies the school schema once, after Memos' own migrations.
+func Open(ctx context.Context, base *store.Store) (*Store, error) {
+	driver, ok := base.GetDriver().(interface {
+		CreateUserTx(context.Context, *sql.Tx, *store.User) (*store.User, error)
+	})
+	if !ok {
+		return nil, errors.New("the volunteer system requires SQLite")
+	}
+	s := &Store{db: base.GetDriver().GetDB(), users: driver}
+	err := s.transact(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS school_schema (version INTEGER PRIMARY KEY)"); err != nil {
+			return err
+		}
+		var version int
+		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
+			return err
+		}
+		switch version {
+		case 0:
+			if _, err := tx.ExecContext(ctx, schema); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(ctx, "INSERT INTO school_schema VALUES (1)")
+			return err
+		case 1:
+			return nil
+		default:
+			return errors.New("unsupported school schema version")
+		}
+	})
+	return s, err
+}
+
+func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err = fn(tx); err == nil {
+		err = tx.Commit()
+	}
+	var sqliteErr *sqlite.Error
+	if errors.As(err, &sqliteErr) && (sqliteErr.Code() == 2067 || sqliteErr.Code() == 1555) {
+		return ErrConflict
+	}
+	return err
+}
+
+// Actor resolves school roles from the server-authenticated account.
+func (s *Store) Actor(ctx context.Context, user *store.User) (Actor, error) {
+	a := Actor{ID: user.ID, Name: user.Nickname}
+	if a.Name == "" {
+		a.Name = user.Username
+	}
+	if user.Role == store.RoleAdmin {
+		a.Role = "admin"
+		return a, nil
+	}
+	err := s.db.QueryRowContext(ctx, "SELECT role FROM school_profile WHERE user_id=?", a.ID).Scan(&a.Role)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrForbidden
+	}
+	return a, err
+}
+
+// Registration contains a pending account request, with a pre-hashed password.
+type Registration struct {
+	ID                              int32
+	Username, Name, ClassName, Hash string
+}
+
+// Register stores a pending application without creating a sign-in account.
+func (s *Store) Register(ctx context.Context, r Registration) error {
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash)
+			SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
+			r.Username, r.Name, r.ClassName, r.Hash, r.Username)
+		return changed(result, err)
+	})
+}
+
+// CreateTeacher creates the user and its school profile atomically.
+func (s *Store) CreateTeacher(ctx context.Context, who Actor, r Registration) error {
+	if who.Role != "admin" {
+		return ErrForbidden
+	}
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		var pending bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_registration WHERE username=? AND state='pending')", r.Username).Scan(&pending); err != nil {
+			return err
+		}
+		if pending {
+			return ErrConflict
+		}
+		return s.createAccount(ctx, tx, r, "teacher")
+	})
+}
+
+// ReviewRegistration activates a student account only after approval.
+func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, approve bool) error {
+	if who.Role != "admin" {
+		return ErrForbidden
+	}
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		var r Registration
+		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash FROM school_registration
+			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		state := "rejected"
+		if approve {
+			if err := s.createAccount(ctx, tx, r, "student"); err != nil {
+				return err
+			}
+			state = "approved"
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE school_registration SET state=?, password_hash=NULL,
+			reviewed_by=?, reviewed_at=? WHERE id=?`, state, who.ID, now(), id)
+		return err
+	})
+}
+
+func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r Registration, role string) error {
+	var exists bool
+	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM user WHERE username=? COLLATE NOCASE)", r.Username).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		return ErrConflict
+	}
+	account, err := s.users.CreateUserTx(ctx, tx, &store.User{
+		Username: r.Username, Nickname: r.Name, PasswordHash: r.Hash, Role: store.RoleUser,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile VALUES (?,?,?)", account.ID, role, r.ClassName)
+	return err
+}
+
+func now() string { return time.Now().UTC().Format(time.RFC3339) }
+
+func changed(result sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err == nil && n != 1 {
+		return ErrConflict
+	}
+	return err
+}

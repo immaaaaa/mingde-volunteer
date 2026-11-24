@@ -49,6 +49,7 @@ type Server struct {
 	handler    http.Handler
 	httpServer *http.Server
 	apiService *api.APIService
+	volunteer  bool
 
 	// backgroundCancel stops the startup jobs, and backgroundJobs waits for
 	// them, before the store closes.
@@ -57,9 +58,19 @@ type Server struct {
 }
 
 func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store) (*Server, error) {
+	return newServer(ctx, profile, store, false)
+}
+
+// NewVolunteerServer serves the school application using the Memos runtime.
+func NewVolunteerServer(ctx context.Context, profile *profile.Profile, store *store.Store) (*Server, error) {
+	return newServer(ctx, profile, store, true)
+}
+
+func newServer(ctx context.Context, profile *profile.Profile, store *store.Store, volunteer bool) (*Server, error) {
 	s := &Server{
-		Store:   store,
-		Profile: profile,
+		Store:     store,
+		Profile:   profile,
+		volunteer: volunteer,
 	}
 
 	mux := http.NewServeMux()
@@ -96,16 +107,24 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	apiService := api.NewAPIService(s.Secret, profile, store)
 	s.apiService = apiService
 
-	apiHandler, err := apiService.NewHandler(ctx)
+	createHandler := apiService.NewHandler
+	if volunteer {
+		createHandler = apiService.NewVolunteerHandler
+	}
+	apiHandler, err := createHandler(ctx)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create API handler")
 	}
 	frontendService := frontend.NewFrontendService(profile, store)
-	frontendService.Serve(ctx, mux, apiHandler)
-	fileServerService := fileserver.NewFileServerService(s.Profile, s.Store, s.Secret)
-	fileServerService.MemoExporter = apiService
-	fileServerService.RateLimiter = apiService.RateLimiter
-	fileServerService.RegisterRoutes(mux, apiHandler)
+	if volunteer {
+		mux.Handle("/", frontendService.Handler(apiHandler))
+	} else {
+		frontendService.Serve(ctx, mux, apiHandler)
+		fileServerService := fileserver.NewFileServerService(s.Profile, s.Store, s.Secret)
+		fileServerService.MemoExporter = apiService
+		fileServerService.RateLimiter = apiService.RateLimiter
+		fileServerService.RegisterRoutes(mux, apiHandler)
+	}
 	// Preserve unclean-path routing without ServeMux's automatic redirects.
 	fallback := frontendService.Handler(apiHandler)
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -119,11 +138,13 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 	})
 	s.handler = httphandler.Recover(clientip.Middleware(clientIPResolver)(newCORSMiddleware(profile, mux)(router)))
 
-	mcpService, err := mcp.NewMCPService(profile, s.handler)
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to create MCP service")
+	if !volunteer {
+		mcpService, err := mcp.NewMCPService(profile, s.handler)
+		if err != nil {
+			return nil, errors.Wrap(err, "failed to create MCP service")
+		}
+		mcpService.RegisterRoutes(mux)
 	}
-	mcpService.RegisterRoutes(mux)
 
 	return s, nil
 }
@@ -161,7 +182,9 @@ func (s *Server) Start() error {
 		}
 	}()
 
-	s.startBackgroundJobs()
+	if !s.volunteer {
+		s.startBackgroundJobs()
+	}
 	return nil
 }
 

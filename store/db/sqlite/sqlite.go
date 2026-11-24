@@ -37,8 +37,7 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 
 	// Connect to the database with some sane settings:
 	// - No shared-cache: it's obsolete; WAL journal mode is a better solution.
-	// - No foreign key constraints: it's currently disabled by default, but it's a
-	// good practice to be explicit and prevent future surprises on SQLite upgrades.
+	// - School instances enforce foreign keys for accounts, enrollments, and credits.
 	// - Journal mode set to WAL: it's the recommended journal mode for most applications
 	// as it prevents locking issues.
 	// - mmap size set to 0: it disables memory mapping, which can cause OOM errors on some systems.
@@ -58,7 +57,11 @@ func NewDB(profile *profile.Profile) (store.Driver, error) {
 	// - https://pkg.go.dev/modernc.org/sqlite#Driver.Open
 	// - https://www.sqlite.org/sharedcache.html
 	// - https://www.sqlite.org/pragma.html
-	sqliteDB, err := sql.Open("sqlite", profile.DSN+"?_pragma=foreign_keys(0)&_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=mmap_size(0)&_txlock=immediate")
+	foreignKeys := "0"
+	if profile.SQLiteForeignKeys {
+		foreignKeys = "1"
+	}
+	sqliteDB, err := sql.Open("sqlite", profile.DSN+"?_pragma=foreign_keys("+foreignKeys+")&_pragma=busy_timeout(10000)&_pragma=journal_mode(WAL)&_pragma=mmap_size(0)&_txlock=immediate")
 	if err != nil {
 		return nil, errors.Wrapf(err, "failed to open db with dsn: %s", profile.DSN)
 	}

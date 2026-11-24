@@ -36,7 +36,7 @@ func initSlogDefault() {
 
 var (
 	rootCmd = &cobra.Command{
-		Use:           "memos",
+		Use:           "volunteer",
 		SilenceErrors: true,
 		SilenceUsage:  true,
 		RunE: func(_ *cobra.Command, _ []string) error {
@@ -45,7 +45,7 @@ var (
 	}
 	versionCmd = &cobra.Command{
 		Use:   "version",
-		Short: "Print the current Memos version",
+		Short: "Print the current volunteer system version",
 		Run: func(cmd *cobra.Command, _ []string) {
 			// Print the root's version so every form shares one source.
 			fmt.Fprintln(cmd.OutOrStdout(), cmd.Root().Version)
@@ -61,10 +61,10 @@ func init() {
 	viper.SetDefault("port", 8081)
 
 	rootCmd.Flags().Bool("demo", false, "enable demo mode")
-	rootCmd.Flags().String("addr", "", "address of server")
+	rootCmd.Flags().String("addr", "127.0.0.1", "address of server")
 	rootCmd.Flags().Int("port", 8081, "port of server")
 	rootCmd.Flags().String("unix-sock", "", "path to the unix socket, overrides --addr and --port")
-	rootCmd.Flags().String("data", "", "data directory")
+	rootCmd.Flags().String("data", "data", "data directory")
 	rootCmd.Flags().String("driver", "sqlite", "database driver (sqlite, mysql, postgres)")
 	rootCmd.Flags().String("dsn", "", "database source name (DSN)")
 	rootCmd.Flags().String("instance-url", "", "canonical external URL of the Memos instance")
@@ -118,18 +118,19 @@ func init() {
 
 func runServer() error {
 	instanceProfile := &profile.Profile{
-		Demo:           viper.GetBool("demo"),
-		Addr:           viper.GetString("addr"),
-		Port:           viper.GetInt("port"),
-		UNIXSock:       viper.GetString("unix-sock"),
-		Data:           viper.GetString("data"),
-		Driver:         viper.GetString("driver"),
-		DSN:            viper.GetString("dsn"),
-		InstanceURL:    viper.GetString("instance-url"),
-		RateLimit:      viper.GetBool("rate-limit"),
-		TrustedProxies: viper.GetStringSlice("trusted-proxies"),
-		Version:        version.GetCurrentVersion(),
-		Commit:         version.Commit,
+		Demo:              viper.GetBool("demo"),
+		Addr:              viper.GetString("addr"),
+		Port:              viper.GetInt("port"),
+		UNIXSock:          viper.GetString("unix-sock"),
+		Data:              viper.GetString("data"),
+		Driver:            viper.GetString("driver"),
+		SQLiteForeignKeys: true,
+		DSN:               viper.GetString("dsn"),
+		InstanceURL:       viper.GetString("instance-url"),
+		RateLimit:         viper.GetBool("rate-limit"),
+		TrustedProxies:    viper.GetStringSlice("trusted-proxies"),
+		Version:           version.GetCurrentVersion(),
+		Commit:            version.Commit,
 	}
 
 	allowPrivateWebhooks := viper.GetBool("allow-private-webhooks")
@@ -140,6 +141,9 @@ func runServer() error {
 	}
 	if err := webhook.ConfigurePrivateDestinationAllowlist(privateWebhookAllowlist()); err != nil {
 		return errors.Wrap(err, "failed to configure private webhook destinations")
+	}
+	if instanceProfile.Driver != "sqlite" || instanceProfile.Demo {
+		return errors.New("the volunteer server requires SQLite and its own account database")
 	}
 	if err := instanceProfile.Validate(); err != nil {
 		return errors.Wrap(err, "failed to validate profile")
@@ -181,7 +185,7 @@ func runServer() error {
 		return errors.Wrap(err, "failed to get instance access setting")
 	}
 
-	s, err := server.NewServer(ctx, instanceProfile, storeInstance)
+	s, err := server.NewVolunteerServer(ctx, instanceProfile, storeInstance)
 	if err != nil {
 		return errors.Wrap(err, "failed to create server")
 	}
@@ -213,7 +217,7 @@ func privateWebhookAllowlist() []string {
 }
 
 func printServerInfo(profile *profile.Profile, accessMode storepb.InstanceAccessMode) {
-	fmt.Printf("Memos %s started successfully!\n", profile.Version)
+	fmt.Printf("Volunteer system %s started successfully!\n", profile.Version)
 
 	if profile.Demo {
 		fmt.Fprint(os.Stderr, "Demo mode is enabled\n")
@@ -227,10 +231,10 @@ func printServerInfo(profile *profile.Profile, accessMode storepb.InstanceAccess
 	if len(profile.UNIXSock) == 0 {
 		if len(profile.Addr) == 0 {
 			fmt.Printf("Server running on port %d\n", profile.Port)
-			fmt.Printf("Access your memos at: http://localhost:%d\n", profile.Port)
+			fmt.Printf("Volunteer system: http://localhost:%d\n", profile.Port)
 		} else {
 			fmt.Printf("Server running on %s:%d\n", profile.Addr, profile.Port)
-			fmt.Printf("Access your memos at: http://%s:%d\n", profile.Addr, profile.Port)
+			fmt.Printf("Volunteer system: http://%s:%d\n", profile.Addr, profile.Port)
 		}
 	} else {
 		fmt.Printf("Server running on unix socket: %s\n", profile.UNIXSock)
