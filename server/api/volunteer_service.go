@@ -213,6 +213,15 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		return nil, serviceError(err)
 	}
 	result := &pb.VolunteerDashboard{Name: a.Name, Role: a.Role}
+	if a.Role == "teacher" {
+		profile, err := s.store.TeacherProfile(ctx, a)
+		if err != nil {
+			return nil, serviceError(err)
+		}
+		result.TeacherProfile = &pb.VolunteerTeacherProfile{
+			Faculty: profile.Faculty, Department: profile.Department, Position: profile.Position,
+		}
+	}
 	for _, t := range tasks {
 		result.Tasks = append(result.Tasks, &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
 			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim})

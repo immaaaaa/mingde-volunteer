@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/volunteer_service.proto.
  */
 export const file_api_volunteer_service: GenFile = /*@__PURE__*/
-  fileDesc("ChthcGkvdm9sdW50ZWVyX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSJiChpWb2x1bnRlZXJSZWdpc3RyYXRpb25JbnB1dBIQCgh1c2VybmFtZRgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCmNsYXNzX25hbWUYAyABKAkSEAoIcGFzc3dvcmQYBCABKAkiTgoiVm9sdW50ZWVyUmV2aWV3UmVnaXN0cmF0aW9uUmVxdWVzdBIXCg9yZWdpc3RyYXRpb25faWQYASABKAUSDwoHYXBwcm92ZRgCIAEoCCKlAQobVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvY2F0aW9uGAMgASgJEhEKCXN0YXJ0c19hdBgEIAEoCRIQCghkZWFkbGluZRgFIAEoCRIQCghjYXBhY2l0eRgGIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBSIsChlWb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAUiawogVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgdhcHByb3ZlGAIgASgIEg8KB21pbnV0ZXMYAyABKAUSDgoGcmVhc29uGAQgASgJIt4BChJWb2x1bnRlZXJEYXNoYm9hcmQSDAoEbmFtZRgBIAEoCRIMCgRyb2xlGAIgASgJEicKBXRhc2tzGAMgAygLMhgubWVtb3MuYXBpLlZvbHVudGVlclRhc2sSMwoLZW5yb2xsbWVudHMYBCADKAsyHi5tZW1vcy5hcGkuVm9sdW50ZWVyRW5yb2xsbWVudBI3Cg1yZWdpc3RyYXRpb25zGAUgAygLMiAubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbhIVCg10b3RhbF9taW51dGVzGAYgASgFIt0BCg1Wb2x1bnRlZXJUYXNrEgoKAmlkGAEgASgFEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGxvY2F0aW9uGAQgASgJEhEKCXN0YXJ0c19hdBgFIAEoCRIQCghkZWFkbGluZRgGIAEoCRIQCghjYXBhY2l0eRgHIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgIIAEoBRIPCgdjbGFpbWVkGAkgASgFEhQKDHRlYWNoZXJfbmFtZRgKIAEoCRIRCgljYW5fY2xhaW0YCyABKAgi0wEKE1ZvbHVudGVlckVucm9sbG1lbnQSCgoCaWQYASABKAUSDwoHdGFza19pZBgCIAEoBRINCgV0aXRsZRgDIAEoCRIUCgxzdHVkZW50X25hbWUYBCABKAkSDgoGc3RhdHVzGAUgASgJEhMKC2Rlc2NyaXB0aW9uGAYgASgJEhkKEWVzdGltYXRlZF9taW51dGVzGAcgASgFEhcKD2F3YXJkZWRfbWludXRlcxgIIAEoBRIOCgZyZWFzb24YCSABKAkSEQoJcHJvb2ZfaWRzGAogAygJIlcKFVZvbHVudGVlclJlZ2lzdHJhdGlvbhIKCgJpZBgBIAEoBRIQCgh1c2VybmFtZRgCIAEoCRIMCgRuYW1lGAMgASgJEhIKCmNsYXNzX25hbWUYBCABKAkyzgQKEFZvbHVudGVlclNlcnZpY2USRQoMR2V0RGFzaGJvYXJkEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Gh0ubWVtb3MuYXBpLlZvbHVudGVlckRhc2hib2FyZBJTChJTdWJtaXRSZWdpc3RyYXRpb24SJS5tZW1vcy5hcGkuVm9sdW50ZWVyUmVnaXN0cmF0aW9uSW5wdXQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSTgoNQ3JlYXRlVGVhY2hlchIlLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZWdpc3RyYXRpb25JbnB1dBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRJbChJSZXZpZXdSZWdpc3RyYXRpb24SLS5tZW1vcy5hcGkuVm9sdW50ZWVyUmV2aWV3UmVnaXN0cmF0aW9uUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRJNCgtQdWJsaXNoVGFzaxImLm1lbW9zLmFwaS5Wb2x1bnRlZXJQdWJsaXNoVGFza1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSSQoJQ2xhaW1UYXNrEiQubWVtb3MuYXBpLlZvbHVudGVlckNsYWltVGFza1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSVwoQUmV2aWV3Q29tcGxldGlvbhIrLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZXZpZXdDb21wbGV0aW9uUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eUKUAQoNY29tLm1lbW9zLmFwaUIVVm9sdW50ZWVyU2VydmljZVByb3RvUAFaJ2dpdGh1Yi5jb20vdXNlbWVtb3MvbWVtb3MvcHJvdG8vZ2VuL2FwaaICA01BWKoCCU1lbW9zLkFwacoCCU1lbW9zXEFwaeICFU1lbW9zXEFwaVxHUEJNZXRhZGF0YeoCCk1lbW9zOjpBcGliBnByb3RvMw", [file_google_protobuf_empty]);
+  fileDesc("ChthcGkvdm9sdW50ZWVyX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSJiChpWb2x1bnRlZXJSZWdpc3RyYXRpb25JbnB1dBIQCgh1c2VybmFtZRgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCmNsYXNzX25hbWUYAyABKAkSEAoIcGFzc3dvcmQYBCABKAkiTgoiVm9sdW50ZWVyUmV2aWV3UmVnaXN0cmF0aW9uUmVxdWVzdBIXCg9yZWdpc3RyYXRpb25faWQYASABKAUSDwoHYXBwcm92ZRgCIAEoCCKlAQobVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvY2F0aW9uGAMgASgJEhEKCXN0YXJ0c19hdBgEIAEoCRIQCghkZWFkbGluZRgFIAEoCRIQCghjYXBhY2l0eRgGIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBSIsChlWb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAUiawogVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgdhcHByb3ZlGAIgASgIEg8KB21pbnV0ZXMYAyABKAUSDgoGcmVhc29uGAQgASgJIpsCChJWb2x1bnRlZXJEYXNoYm9hcmQSDAoEbmFtZRgBIAEoCRIMCgRyb2xlGAIgASgJEicKBXRhc2tzGAMgAygLMhgubWVtb3MuYXBpLlZvbHVudGVlclRhc2sSMwoLZW5yb2xsbWVudHMYBCADKAsyHi5tZW1vcy5hcGkuVm9sdW50ZWVyRW5yb2xsbWVudBI3Cg1yZWdpc3RyYXRpb25zGAUgAygLMiAubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbhIVCg10b3RhbF9taW51dGVzGAYgASgFEjsKD3RlYWNoZXJfcHJvZmlsZRgHIAEoCzIiLm1lbW9zLmFwaS5Wb2x1bnRlZXJUZWFjaGVyUHJvZmlsZSLdAQoNVm9sdW50ZWVyVGFzaxIKCgJpZBgBIAEoBRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghsb2NhdGlvbhgEIAEoCRIRCglzdGFydHNfYXQYBSABKAkSEAoIZGVhZGxpbmUYBiABKAkSEAoIY2FwYWNpdHkYByABKAUSGQoRZXN0aW1hdGVkX21pbnV0ZXMYCCABKAUSDwoHY2xhaW1lZBgJIAEoBRIUCgx0ZWFjaGVyX25hbWUYCiABKAkSEQoJY2FuX2NsYWltGAsgASgIItMBChNWb2x1bnRlZXJFbnJvbGxtZW50EgoKAmlkGAEgASgFEg8KB3Rhc2tfaWQYAiABKAUSDQoFdGl0bGUYAyABKAkSFAoMc3R1ZGVudF9uYW1lGAQgASgJEg4KBnN0YXR1cxgFIAEoCRITCgtkZXNjcmlwdGlvbhgGIAEoCRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBRIXCg9hd2FyZGVkX21pbnV0ZXMYCCABKAUSDgoGcmVhc29uGAkgASgJEhEKCXByb29mX2lkcxgKIAMoCSJQChdWb2x1bnRlZXJUZWFjaGVyUHJvZmlsZRIPCgdmYWN1bHR5GAEgASgJEhIKCmRlcGFydG1lbnQYAiABKAkSEAoIcG9zaXRpb24YAyABKAki8AIKE1ZvbHVudGVlckhvdXJSZWNvcmQSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgd0YXNrX2lkGAIgASgFEhIKCnRhc2tfdGl0bGUYAyABKAkSEgoKc3R1ZGVudF9pZBgEIAEoBRIUCgxzdHVkZW50X25hbWUYBSABKAkSEgoKY2xhc3NfbmFtZRgGIAEoCRISCgp0ZWFjaGVyX2lkGAcgASgFEhQKDHRlYWNoZXJfbmFtZRgIIAEoCRIRCglzdGFydHNfYXQYCSABKAkSDgoGc3RhdHVzGAogASgJEh0KFWVzdGltYXRlZF9ob3VyX3RlbnRocxgLIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgMIAEoBRITCgthcHByb3ZlZF9hdBgNIAEoCRIkChdsZWdhY3lfYXBwcm92ZWRfbWludXRlcxgOIAEoBUgAiAEBQhoKGF9sZWdhY3lfYXBwcm92ZWRfbWludXRlcyJIChVWb2x1bnRlZXJIb3Vyc1JlY29yZHMSLwoHcmVjb3JkcxgBIAMoCzIeLm1lbW9zLmFwaS5Wb2x1bnRlZXJIb3VyUmVjb3JkIosBChVWb2x1bnRlZXJTdHVkZW50SG91cnMSEgoKc3R1ZGVudF9pZBgBIAEoBRIUCgxzdHVkZW50X25hbWUYAiABKAkSEgoKY2xhc3NfbmFtZRgDIAEoCRIWCg5hcHByb3ZlZF9jb3VudBgEIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgFIAEoBSK9AQoWVm9sdW50ZWVyQXBwcm92ZWRIb3VycxIvCgdyZWNvcmRzGAEgAygLMh4ubWVtb3MuYXBpLlZvbHVudGVlckhvdXJSZWNvcmQSMgoIc3R1ZGVudHMYAiADKAsyIC5tZW1vcy5hcGkuVm9sdW50ZWVyU3R1ZGVudEhvdXJzEiIKGnRvdGFsX2FwcHJvdmVkX2hvdXJfdGVudGhzGAMgASgFEhoKEmhhc19sZWdhY3lfY3JlZGl0cxgEIAEoCCJXChVWb2x1bnRlZXJSZWdpc3RyYXRpb24SCgoCaWQYASABKAUSEAoIdXNlcm5hbWUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpjbGFzc19uYW1lGAQgASgJMr4GChBWb2x1bnRlZXJTZXJ2aWNlEkUKDEdldERhc2hib2FyZBIWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRodLm1lbW9zLmFwaS5Wb2x1bnRlZXJEYXNoYm9hcmQSUwoSU3VibWl0UmVnaXN0cmF0aW9uEiUubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbklucHV0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Ek4KDUNyZWF0ZVRlYWNoZXISJS5tZW1vcy5hcGkuVm9sdW50ZWVyUmVnaXN0cmF0aW9uSW5wdXQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSWwoSUmV2aWV3UmVnaXN0cmF0aW9uEi0ubWVtb3MuYXBpLlZvbHVudGVlclJldmlld1JlZ2lzdHJhdGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSTQoLUHVibGlzaFRhc2sSJi5tZW1vcy5hcGkuVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5EkkKCUNsYWltVGFzaxIkLm1lbW9zLmFwaS5Wb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5ElcKEFJldmlld0NvbXBsZXRpb24SKy5tZW1vcy5hcGkuVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSUgoUVXBkYXRlVGVhY2hlclByb2ZpbGUSIi5tZW1vcy5hcGkuVm9sdW50ZWVyVGVhY2hlclByb2ZpbGUaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSSwoPR2V0SG91cnNSZWNvcmRzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiAubWVtb3MuYXBpLlZvbHVudGVlckhvdXJzUmVjb3JkcxJNChBHZXRBcHByb3ZlZEhvdXJzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiEubWVtb3MuYXBpLlZvbHVudGVlckFwcHJvdmVkSG91cnNClAEKDWNvbS5tZW1vcy5hcGlCFVZvbHVudGVlclNlcnZpY2VQcm90b1ABWidnaXRodWIuY29tL3VzZW1lbW9zL21lbW9zL3Byb3RvL2dlbi9hcGmiAgNNQViqAglNZW1vcy5BcGnKAglNZW1vc1xBcGniAhVNZW1vc1xBcGlcR1BCTWV0YWRhdGHqAgpNZW1vczo6QXBpYgZwcm90bzM", [file_google_protobuf_empty]);
 
 /**
  * @generated from message memos.api.VolunteerRegistrationInput
@@ -197,6 +197,11 @@ export type VolunteerDashboard = Message<"memos.api.VolunteerDashboard"> & {
    * @generated from field: int32 total_minutes = 6;
    */
   totalMinutes: number;
+
+  /**
+   * @generated from field: memos.api.VolunteerTeacherProfile teacher_profile = 7;
+   */
+  teacherProfile?: VolunteerTeacherProfile | undefined;
 };
 
 /**
@@ -336,6 +341,207 @@ export const VolunteerEnrollmentSchema: GenMessage<VolunteerEnrollment> = /*@__P
   messageDesc(file_api_volunteer_service, 7);
 
 /**
+ * @generated from message memos.api.VolunteerTeacherProfile
+ */
+export type VolunteerTeacherProfile = Message<"memos.api.VolunteerTeacherProfile"> & {
+  /**
+   * @generated from field: string faculty = 1;
+   */
+  faculty: string;
+
+  /**
+   * @generated from field: string department = 2;
+   */
+  department: string;
+
+  /**
+   * @generated from field: string position = 3;
+   */
+  position: string;
+};
+
+/**
+ * Describes the message memos.api.VolunteerTeacherProfile.
+ * Use `create(VolunteerTeacherProfileSchema)` to create a new message.
+ */
+export const VolunteerTeacherProfileSchema: GenMessage<VolunteerTeacherProfile> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 8);
+
+/**
+ * @generated from message memos.api.VolunteerHourRecord
+ */
+export type VolunteerHourRecord = Message<"memos.api.VolunteerHourRecord"> & {
+  /**
+   * @generated from field: int32 enrollment_id = 1;
+   */
+  enrollmentId: number;
+
+  /**
+   * @generated from field: int32 task_id = 2;
+   */
+  taskId: number;
+
+  /**
+   * @generated from field: string task_title = 3;
+   */
+  taskTitle: string;
+
+  /**
+   * @generated from field: int32 student_id = 4;
+   */
+  studentId: number;
+
+  /**
+   * @generated from field: string student_name = 5;
+   */
+  studentName: string;
+
+  /**
+   * @generated from field: string class_name = 6;
+   */
+  className: string;
+
+  /**
+   * @generated from field: int32 teacher_id = 7;
+   */
+  teacherId: number;
+
+  /**
+   * @generated from field: string teacher_name = 8;
+   */
+  teacherName: string;
+
+  /**
+   * @generated from field: string starts_at = 9;
+   */
+  startsAt: string;
+
+  /**
+   * @generated from field: string status = 10;
+   */
+  status: string;
+
+  /**
+   * One unit is 0.1 hour. Existing minute values are rounded for reporting.
+   *
+   * @generated from field: int32 estimated_hour_tenths = 11;
+   */
+  estimatedHourTenths: number;
+
+  /**
+   * @generated from field: int32 approved_hour_tenths = 12;
+   */
+  approvedHourTenths: number;
+
+  /**
+   * @generated from field: string approved_at = 13;
+   */
+  approvedAt: string;
+
+  /**
+   * Set only for historical credits that are not a multiple of 0.1 hour.
+   *
+   * @generated from field: optional int32 legacy_approved_minutes = 14;
+   */
+  legacyApprovedMinutes?: number | undefined;
+};
+
+/**
+ * Describes the message memos.api.VolunteerHourRecord.
+ * Use `create(VolunteerHourRecordSchema)` to create a new message.
+ */
+export const VolunteerHourRecordSchema: GenMessage<VolunteerHourRecord> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 9);
+
+/**
+ * @generated from message memos.api.VolunteerHoursRecords
+ */
+export type VolunteerHoursRecords = Message<"memos.api.VolunteerHoursRecords"> & {
+  /**
+   * @generated from field: repeated memos.api.VolunteerHourRecord records = 1;
+   */
+  records: VolunteerHourRecord[];
+};
+
+/**
+ * Describes the message memos.api.VolunteerHoursRecords.
+ * Use `create(VolunteerHoursRecordsSchema)` to create a new message.
+ */
+export const VolunteerHoursRecordsSchema: GenMessage<VolunteerHoursRecords> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 10);
+
+/**
+ * @generated from message memos.api.VolunteerStudentHours
+ */
+export type VolunteerStudentHours = Message<"memos.api.VolunteerStudentHours"> & {
+  /**
+   * @generated from field: int32 student_id = 1;
+   */
+  studentId: number;
+
+  /**
+   * @generated from field: string student_name = 2;
+   */
+  studentName: string;
+
+  /**
+   * @generated from field: string class_name = 3;
+   */
+  className: string;
+
+  /**
+   * @generated from field: int32 approved_count = 4;
+   */
+  approvedCount: number;
+
+  /**
+   * @generated from field: int32 approved_hour_tenths = 5;
+   */
+  approvedHourTenths: number;
+};
+
+/**
+ * Describes the message memos.api.VolunteerStudentHours.
+ * Use `create(VolunteerStudentHoursSchema)` to create a new message.
+ */
+export const VolunteerStudentHoursSchema: GenMessage<VolunteerStudentHours> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 11);
+
+/**
+ * @generated from message memos.api.VolunteerApprovedHours
+ */
+export type VolunteerApprovedHours = Message<"memos.api.VolunteerApprovedHours"> & {
+  /**
+   * @generated from field: repeated memos.api.VolunteerHourRecord records = 1;
+   */
+  records: VolunteerHourRecord[];
+
+  /**
+   * @generated from field: repeated memos.api.VolunteerStudentHours students = 2;
+   */
+  students: VolunteerStudentHours[];
+
+  /**
+   * Calculated from the exact stored credits, then rounded once.
+   *
+   * @generated from field: int32 total_approved_hour_tenths = 3;
+   */
+  totalApprovedHourTenths: number;
+
+  /**
+   * @generated from field: bool has_legacy_credits = 4;
+   */
+  hasLegacyCredits: boolean;
+};
+
+/**
+ * Describes the message memos.api.VolunteerApprovedHours.
+ * Use `create(VolunteerApprovedHoursSchema)` to create a new message.
+ */
+export const VolunteerApprovedHoursSchema: GenMessage<VolunteerApprovedHours> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 12);
+
+/**
  * @generated from message memos.api.VolunteerRegistration
  */
 export type VolunteerRegistration = Message<"memos.api.VolunteerRegistration"> & {
@@ -365,7 +571,7 @@ export type VolunteerRegistration = Message<"memos.api.VolunteerRegistration"> &
  * Use `create(VolunteerRegistrationSchema)` to create a new message.
  */
 export const VolunteerRegistrationSchema: GenMessage<VolunteerRegistration> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 8);
+  messageDesc(file_api_volunteer_service, 13);
 
 /**
  * @generated from service memos.api.VolunteerService
@@ -426,6 +632,30 @@ export const VolunteerService: GenService<{
     methodKind: "unary";
     input: typeof VolunteerReviewCompletionRequestSchema;
     output: typeof EmptySchema;
+  },
+  /**
+   * @generated from rpc memos.api.VolunteerService.UpdateTeacherProfile
+   */
+  updateTeacherProfile: {
+    methodKind: "unary";
+    input: typeof VolunteerTeacherProfileSchema;
+    output: typeof EmptySchema;
+  },
+  /**
+   * @generated from rpc memos.api.VolunteerService.GetHoursRecords
+   */
+  getHoursRecords: {
+    methodKind: "unary";
+    input: typeof EmptySchema;
+    output: typeof VolunteerHoursRecordsSchema;
+  },
+  /**
+   * @generated from rpc memos.api.VolunteerService.GetApprovedHours
+   */
+  getApprovedHours: {
+    methodKind: "unary";
+    input: typeof EmptySchema;
+    output: typeof VolunteerApprovedHoursSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_api_volunteer_service, 0);

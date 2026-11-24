@@ -1,0 +1,3 @@
+ALTER TABLE school_profile ADD COLUMN faculty TEXT NOT NULL DEFAULT '';
+ALTER TABLE school_profile ADD COLUMN department TEXT NOT NULL DEFAULT '';
+ALTER TABLE school_profile ADD COLUMN position TEXT NOT NULL DEFAULT '';

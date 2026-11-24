@@ -309,6 +309,67 @@
   margin-top: 0.5rem;
   border-radius: 0.5rem;
 }
+.school-report-nav {
+  margin-bottom: 1rem;
+}
+.school-report-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+.school-report-filter select {
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--school-line);
+  border-radius: 0.45rem;
+  background: var(--school-surface);
+  color: var(--school-ink);
+}
+.school-report-sections {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+.school-report-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+.school-report-summary dt {
+  color: var(--school-muted);
+}
+.school-report-summary dd {
+  font-weight: 650;
+  margin-top: 0.2rem;
+}
+.school-report-table {
+  overflow-x: auto;
+  border: 1px solid var(--school-line);
+  border-radius: 0.65rem;
+  background: var(--school-surface);
+}
+.school-report-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.school-report-table th,
+.school-report-table td {
+  padding: 0.65rem 0.8rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--school-line);
+}
+.school-report-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.school-report-table th[scope="row"] {
+  white-space: normal;
+  min-width: 9rem;
+}
+.school-report-table thead {
+  background: var(--mu-canvas, #f4f7f4);
+  color: var(--school-muted);
+}
 .school-avatar {
   width: 4rem;
   height: 4rem;

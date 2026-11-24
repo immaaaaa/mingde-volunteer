@@ -28,11 +28,18 @@ type Proof struct {
 	Size     int
 }
 
-type invalidTaskTime string
+const minutesPerTenthHour = 6
 
-func (e invalidTaskTime) Error() string { return string(e) }
+// HourTenths rounds positive historical minute values to the reporting unit.
+func HourTenths(minutes int64) int32 {
+	return int32((minutes + minutesPerTenthHour/2) / minutesPerTenthHour)
+}
 
-func (e invalidTaskTime) Unwrap() error { return ErrInvalid }
+func validHourMinutes(minutes int32) bool {
+	return minutes >= minutesPerTenthHour && minutes <= 1440 && minutes%minutesPerTenthHour == 0
+}
+
+const invalidHours = invalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
 
 // Publish creates a school-wide activity.
 func (s *Store) Publish(ctx context.Context, who Actor, t Task) error {
@@ -42,22 +49,25 @@ func (s *Store) Publish(ctx context.Context, who Actor, t Task) error {
 	now := time.Now()
 	start, err := time.Parse(time.RFC3339, t.StartsAt)
 	if err != nil {
-		return invalidTaskTime("请输入有效的活动时间")
+		return invalidInput("请输入有效的活动时间")
 	}
 	if !start.After(now) {
-		return invalidTaskTime("活动时间必须晚于当前时间")
+		return invalidInput("活动时间必须晚于当前时间")
 	}
 	deadline, err := time.Parse(time.RFC3339, t.Deadline)
 	if err != nil {
-		return invalidTaskTime("请输入有效的报名截止时间")
+		return invalidInput("请输入有效的报名截止时间")
 	}
 	if !deadline.After(now) {
-		return invalidTaskTime("报名截止时间必须晚于当前时间")
+		return invalidInput("报名截止时间必须晚于当前时间")
 	}
 	if deadline.After(start) {
-		return invalidTaskTime("报名截止时间不能晚于活动时间")
+		return invalidInput("报名截止时间不能晚于活动时间")
 	}
-	if t.Capacity < 1 || t.Capacity > 10000 || t.EstimatedMinutes < 1 || t.EstimatedMinutes > 1440 ||
+	if !validHourMinutes(t.EstimatedMinutes) {
+		return invalidHours
+	}
+	if t.Capacity < 1 || t.Capacity > 10000 ||
 		strings.TrimSpace(t.Title) == "" || len(t.Title) > 250 ||
 		strings.TrimSpace(t.Description) == "" || len(t.Description) > 10000 ||
 		strings.TrimSpace(t.Location) == "" || len(t.Location) > 300 {
@@ -151,11 +161,15 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 		}
 		state := "returned"
 		if approve {
+			defaultMinutes := max(1, HourTenths(int64(estimate))) * minutesPerTenthHour
 			if minutes == 0 {
-				minutes = estimate
+				minutes = defaultMinutes
 			}
-			if minutes < 1 || minutes > 1440 || (minutes != estimate && reason == "") {
-				return ErrInvalid
+			if !validHourMinutes(minutes) {
+				return invalidHours
+			}
+			if minutes != defaultMinutes && reason == "" {
+				return invalidInput("调整工时需要填写原因")
 			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit VALUES (?,?)", id, minutes); err != nil {
 				return err

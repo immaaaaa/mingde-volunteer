@@ -12,6 +12,9 @@ service VolunteerService {
   rpc PublishTask(VolunteerPublishTaskRequest) returns (google.protobuf.Empty);
   rpc ClaimTask(VolunteerClaimTaskRequest) returns (google.protobuf.Empty);
   rpc ReviewCompletion(VolunteerReviewCompletionRequest) returns (google.protobuf.Empty);
+  rpc UpdateTeacherProfile(VolunteerTeacherProfile) returns (google.protobuf.Empty);
+  rpc GetHoursRecords(google.protobuf.Empty) returns (VolunteerHoursRecords);
+  rpc GetApprovedHours(google.protobuf.Empty) returns (VolunteerApprovedHours);
 }
 
 message VolunteerRegistrationInput {
@@ -54,6 +57,7 @@ message VolunteerDashboard {
   repeated VolunteerEnrollment enrollments = 4;
   repeated VolunteerRegistration registrations = 5;
   int32 total_minutes = 6;
+  VolunteerTeacherProfile teacher_profile = 7;
 }
 
 message VolunteerTask {
@@ -81,6 +85,51 @@ message VolunteerEnrollment {
   int32 awarded_minutes = 8;
   string reason = 9;
   repeated string proof_ids = 10;
+}
+
+message VolunteerTeacherProfile {
+  string faculty = 1;
+  string department = 2;
+  string position = 3;
+}
+
+message VolunteerHourRecord {
+  int32 enrollment_id = 1;
+  int32 task_id = 2;
+  string task_title = 3;
+  int32 student_id = 4;
+  string student_name = 5;
+  string class_name = 6;
+  int32 teacher_id = 7;
+  string teacher_name = 8;
+  string starts_at = 9;
+  string status = 10;
+  // One unit is 0.1 hour. Existing minute values are rounded for reporting.
+  int32 estimated_hour_tenths = 11;
+  int32 approved_hour_tenths = 12;
+  string approved_at = 13;
+  // Set only for historical credits that are not a multiple of 0.1 hour.
+  optional int32 legacy_approved_minutes = 14;
+}
+
+message VolunteerHoursRecords {
+  repeated VolunteerHourRecord records = 1;
+}
+
+message VolunteerStudentHours {
+  int32 student_id = 1;
+  string student_name = 2;
+  string class_name = 3;
+  int32 approved_count = 4;
+  int32 approved_hour_tenths = 5;
+}
+
+message VolunteerApprovedHours {
+  repeated VolunteerHourRecord records = 1;
+  repeated VolunteerStudentHours students = 2;
+  // Calculated from the exact stored credits, then rounded once.
+  int32 total_approved_hour_tenths = 3;
+  bool has_legacy_credits = 4;
 }
 
 message VolunteerRegistration {

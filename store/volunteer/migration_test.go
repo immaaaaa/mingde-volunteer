@@ -1,0 +1,49 @@
+package volunteer
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/usememos/memos/internal/profile"
+	"github.com/usememos/memos/store"
+	"github.com/usememos/memos/store/db/sqlite"
+)
+
+func TestOpenUpgradesTeacherProfiles(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	p := &profile.Profile{Driver: "sqlite", SQLiteForeignKeys: true, Data: dir, DSN: filepath.Join(dir, "school.db")}
+	driver, err := sqlite.NewDB(p)
+	require.NoError(t, err)
+	base := store.New(driver, p)
+	t.Cleanup(func() { require.NoError(t, base.Close()) })
+	require.NoError(t, base.Migrate(ctx))
+	db := driver.GetDB()
+	_, err = db.ExecContext(ctx, schemaV1)
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, "CREATE TABLE school_schema (version INTEGER PRIMARY KEY); INSERT INTO school_schema VALUES (1)")
+	require.NoError(t, err)
+	teacher, err := base.CreateUser(ctx, &store.User{Username: "teacher", Role: store.RoleUser})
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, "INSERT INTO school_profile VALUES (?,'teacher','')", teacher.ID)
+	require.NoError(t, err)
+
+	s, err := Open(ctx, base)
+	require.NoError(t, err)
+	a, err := s.Actor(ctx, teacher)
+	require.NoError(t, err)
+	require.Equal(t, "teacher", a.Role)
+	empty, err := s.TeacherProfile(ctx, a)
+	require.NoError(t, err)
+	require.Empty(t, empty)
+	details := TeacherProfile{Faculty: "理学院", Position: "讲师"}
+	require.NoError(t, s.UpdateTeacherProfile(ctx, a, details))
+	s, err = Open(ctx, base)
+	require.NoError(t, err)
+	saved, err := s.TeacherProfile(ctx, a)
+	require.NoError(t, err)
+	require.Equal(t, details, saved)
+}

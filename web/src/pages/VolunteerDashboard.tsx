@@ -4,10 +4,12 @@ import { CalendarDays, Clock3, HandHeart, MapPin, PenLine, Users } from "lucide-
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { volunteerServiceClient as api, getRequestToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
-import { useVolunteerDashboard, volunteerDashboardKey } from "@/hooks/useVolunteerDashboard";
+import { useVolunteerDashboard, volunteerDashboardKey, volunteerHoursKey } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
-import type { VolunteerEnrollment, VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
+import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
+import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import { AccountFields, accountValues } from "./VolunteerAuth";
+import VolunteerHoursReport from "./VolunteerHoursReport";
 
 const images = "image/jpeg,image/png";
 const statusLabels: Record<string, string> = { claimed: "已领取", submitted: "待审核", approved: "已批准", returned: "退回补交" };
@@ -22,7 +24,7 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 });
 
 type Action = (operation: () => Promise<unknown>, message: string) => Promise<void>;
-type Tab = "tasks" | "records" | "accounts" | "profile";
+type Tab = "tasks" | "records" | "hours" | "accounts" | "profile";
 
 async function schoolFetch(path: string, init?: RequestInit) {
   const token = await getRequestToken();
@@ -30,10 +32,6 @@ async function schoolFetch(path: string, init?: RequestInit) {
   const res = await fetch(`/api/volunteer/${path}`, { ...init, headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new Error((await res.text()).trim());
   return res;
-}
-
-function hours(minutes: number) {
-  return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`;
 }
 
 function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolean; run: Action }) {
@@ -73,7 +71,7 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
             <Clock3 className="mu-icon-sm" />
             预计工时
           </dt>
-          <dd>{hours(task.estimatedMinutes)}</dd>
+          <dd>{formatVolunteerMinutes(task.estimatedMinutes)}</dd>
         </div>
         <div>
           <dt>
@@ -138,7 +136,7 @@ function QuickPublishForm({ run }: { run: Action }) {
         startsAt: startsAt.toISOString(),
         deadline: deadline.toISOString(),
         capacity: Number(values.get("capacity")),
-        estimatedMinutes: Number(values.get("estimatedMinutes")),
+        estimatedMinutes: Math.round(Number(values.get("estimatedHours")) * 60),
       });
       form.reset();
       setExpanded(false);
@@ -213,8 +211,8 @@ function QuickPublishForm({ run }: { run: Action }) {
             <input name="capacity" type="number" min={1} max={10000} defaultValue={10} required />
           </label>
           <label>
-            预计工时（分钟）
-            <input name="estimatedMinutes" type="number" min={1} max={1440} defaultValue={60} required />
+            预计工时（小时）
+            <input name="estimatedHours" type="number" min={0.1} max={24} step={0.1} defaultValue="1.0" required />
           </label>
         </div>
       </div>
@@ -315,7 +313,7 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
         api.reviewCompletion({
           enrollmentId: item.id,
           approve,
-          minutes: Number(data.get("minutes")),
+          minutes: Math.round(Number(data.get("approvedHours")) * 60),
           reason: String(data.get("reason")),
         }),
       approve ? "已批准并计入工时。" : "已退回补交。",
@@ -329,7 +327,7 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       </div>
       {!student && <p className="school-muted">学生 · {item.studentName}</p>}
       {item.description && <p className="school-description">{item.description}</p>}
-      {item.awardedMinutes > 0 && <p className="school-credit">已计入 {hours(item.awardedMinutes)}</p>}
+      {item.awardedMinutes > 0 && <p className="school-credit">已计入 {formatVolunteerMinutes(item.awardedMinutes)}</p>}
       {item.reason && <p className="school-muted">审核说明 · {item.reason}</p>}
       {item.proofIds.length > 0 && (
         <div className="school-proofs">
@@ -356,8 +354,15 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       {canReview && (
         <form className="school-form school-card-form" onSubmit={review}>
           <label>
-            批准工时（分钟）
-            <input type="number" name="minutes" min={1} max={1440} defaultValue={item.estimatedMinutes} />
+            批准工时（小时）
+            <input
+              type="number"
+              name="approvedHours"
+              min={0.1}
+              max={24}
+              step={0.1}
+              defaultValue={(Math.max(1, Math.round(item.estimatedMinutes / 6)) / 10).toFixed(1)}
+            />
           </label>
           <label>
             审核说明（调整工时或退回时必填）
@@ -427,6 +432,42 @@ function ImageForm({ kind, title, run }: { kind: "avatar" | "icon"; title: strin
   );
 }
 
+function TeacherProfileForm({ profile, run }: { profile: VolunteerTeacherProfile; run: Action }) {
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    void run(
+      () =>
+        api.updateTeacherProfile({
+          faculty: String(data.get("faculty")),
+          department: String(data.get("department")),
+          position: String(data.get("position")),
+        }),
+      "教师资料已保存。",
+    );
+  }
+  return (
+    <form className="school-card school-form" onSubmit={submit}>
+      <h3>教师资料</h3>
+      <label>
+        学院（选填）
+        <input name="faculty" maxLength={80} defaultValue={profile.faculty} />
+      </label>
+      <label>
+        部门（选填）
+        <input name="department" maxLength={80} defaultValue={profile.department} />
+      </label>
+      <label>
+        职位（选填）
+        <input name="position" maxLength={80} defaultValue={profile.position} />
+      </label>
+      <Button type="submit" variant="primary">
+        保存资料
+      </Button>
+    </form>
+  );
+}
+
 export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
@@ -440,7 +481,10 @@ export default function VolunteerDashboard() {
     setNotice(undefined);
     try {
       await operation();
-      await queryClient.invalidateQueries({ queryKey: volunteerDashboardKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
+      ]);
       setNotice({ message, error: false });
     } catch (error) {
       setNotice({ message: getErrorMessage(error), error: true });
@@ -469,6 +513,7 @@ export default function VolunteerDashboard() {
     ["tasks", "任务广场"],
     ["records", student ? "我的工时" : "完成审核"],
   ];
+  if (teacher || admin) tabs.push(["hours", "义工时"]);
   if (admin) tabs.push(["accounts", "账号管理"]);
   tabs.push(["profile", "个人资料"]);
 
@@ -509,7 +554,7 @@ export default function VolunteerDashboard() {
           {student && tab === "records" && (
             <div>
               <span className="school-muted">已获义工时</span>
-              <strong>{hours(data.totalMinutes)}</strong>
+              <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
             </div>
           )}
         </div>
@@ -551,6 +596,7 @@ export default function VolunteerDashboard() {
               )}
             </>
           )}
+          {tab === "hours" && (teacher || admin) && <VolunteerHoursReport dateFormatter={dateFormatter} />}
           {tab === "accounts" && admin && (
             <div className="school-grid">
               <form
@@ -600,6 +646,7 @@ export default function VolunteerDashboard() {
           )}
           {tab === "profile" && (
             <div className="school-grid">
+              {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
               <ImageForm kind="avatar" title="个人头像" run={run} />
               {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
             </div>

@@ -107,12 +107,22 @@ func TestVolunteerWorkflow(t *testing.T) {
 		"passwordCredentials": map[string]string{"username": "student1", "password": password},
 	})
 	teacher, otherTeacher := login("teacher1"), login("teacher2")
+	teacherDetails := map[string]string{"faculty": "理学院", "position": "讲师"}
+	expect(200, "VolunteerService/UpdateTeacherProfile", teacher, teacherDetails)
+	teacherProfile := expect(200, "VolunteerService/GetDashboard", teacher, map[string]any{})
+	require.Contains(t, string(teacherProfile), "理学院")
+	require.Contains(t, string(teacherProfile), "讲师")
+	otherProfile := expect(200, "VolunteerService/GetDashboard", otherTeacher, map[string]any{})
+	require.NotContains(t, string(otherProfile), "理学院")
 	expect(403, "VolunteerService/ReviewRegistration", teacher, map[string]any{"registrationId": 1, "approve": true})
 	for _, id := range []int{1, 2} {
 		expect(200, "VolunteerService/ReviewRegistration", admin, map[string]any{"registrationId": id, "approve": true})
 	}
 
 	students := []string{login("student1"), login("student2")}
+	expect(403, "VolunteerService/UpdateTeacherProfile", students[0], teacherDetails)
+	expect(403, "VolunteerService/GetHoursRecords", students[0], map[string]any{})
+	expect(403, "VolunteerService/GetApprovedHours", students[0], map[string]any{})
 	task := map[string]any{
 		"title": "图书整理", "description": "协助整理图书", "location": "图书馆",
 		"capacity": 1, "estimatedMinutes": 60,
@@ -126,6 +136,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 	task["deadline"] = now.Add(3 * time.Hour).Format(time.RFC3339)
 	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间不能晚于活动时间")
 	task["deadline"] = now.Add(time.Hour).Format(time.RFC3339)
+	task["estimatedMinutes"] = 61
+	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "0.1")
+	task["estimatedMinutes"] = 60
 	expect(200, "VolunteerService/PublishTask", teacher, task)
 	var wait sync.WaitGroup
 	statuses := make([]int, 2)
@@ -140,6 +153,10 @@ func TestVolunteerWorkflow(t *testing.T) {
 	if statuses[1] == 200 {
 		winner = students[1]
 	}
+
+	allHours := expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
+	require.Contains(t, string(allHours), `"status":"upcoming"`)
+	require.Contains(t, string(allHours), `"estimatedHourTenths":10`)
 
 	var photo bytes.Buffer
 	require.NoError(t, png.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 2, 2))))
@@ -166,6 +183,11 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, failedFiles)
 	require.Equal(t, 204, submit(false))
+	allHours = expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
+	require.Contains(t, string(allHours), `"status":"submitted"`)
+	require.NotContains(t, string(allHours), "proofIds")
+	approvedHours := expect(200, "VolunteerService/GetApprovedHours", otherTeacher, map[string]any{})
+	require.NotContains(t, string(approvedHours), "enrollmentId")
 
 	dashboard := expect(200, "VolunteerService/GetDashboard", teacher, map[string]any{})
 	var view struct {
@@ -181,14 +203,28 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 
-	review := map[string]any{"enrollmentId": 1, "approve": true, "minutes": 75}
+	review := map[string]any{"enrollmentId": 1, "approve": true, "minutes": 72}
 	expect(403, "VolunteerService/ReviewCompletion", otherTeacher, review)
 	expect(400, "VolunteerService/ReviewCompletion", teacher, review)
 	review["reason"] = "临时增补整理工作"
+	review["minutes"] = 75
+	require.Contains(t, string(expect(400, "VolunteerService/ReviewCompletion", teacher, review)), "0.1")
+	review["minutes"] = 72
 	expect(200, "VolunteerService/ReviewCompletion", teacher, review)
 	expect(400, "VolunteerService/ReviewCompletion", teacher, review)
 	winnerView := expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
-	require.Contains(t, string(winnerView), `"totalMinutes":75`)
+	require.Contains(t, string(winnerView), `"totalMinutes":72`)
+	approvedHours = expect(200, "VolunteerService/GetApprovedHours", otherTeacher, map[string]any{})
+	require.Contains(t, string(approvedHours), `"status":"approved"`)
+	require.Contains(t, string(approvedHours), `"totalApprovedHourTenths":12`)
+	require.Contains(t, string(approvedHours), `"approvedCount":1`)
+
+	// Match a previously recorded approval that predates the 0.1-hour rule.
+	_, err = base.GetDriver().GetDB().ExecContext(ctx, "UPDATE school_credit SET minutes=75 WHERE enrollment_id=1")
+	require.NoError(t, err)
+	approvedHours = expect(200, "VolunteerService/GetApprovedHours", otherTeacher, map[string]any{})
+	require.Contains(t, string(approvedHours), `"totalApprovedHourTenths":13`)
+	require.Contains(t, string(approvedHours), `"legacyApprovedMinutes":75`)
 	status, _ = call("PUT", "/api/volunteer/images/icon", winner, "image/png", bytes.NewReader(photo.Bytes()))
 	require.Equal(t, 403, status)
 	status, _ = call("PUT", "/api/volunteer/images/avatar", winner, "image/png", bytes.NewReader(photo.Bytes()))

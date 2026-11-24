@@ -14,7 +14,10 @@ import (
 )
 
 //go:embed 001.sql
-var schema string
+var schemaV1 string
+
+//go:embed 002.sql
+var schemaV2 string
 
 var (
 	// ErrConflict indicates a duplicate or stale operation.
@@ -24,6 +27,12 @@ var (
 	// ErrInvalid indicates that the supplied values cannot be applied.
 	ErrInvalid = errors.New("请检查输入内容")
 )
+
+type invalidInput string
+
+func (e invalidInput) Error() string { return string(e) }
+
+func (e invalidInput) Unwrap() error { return ErrInvalid }
 
 // Store holds the school schema and shares Memos' SQLite connection.
 type Store struct {
@@ -57,18 +66,19 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		switch version {
-		case 0:
-			if _, err := tx.ExecContext(ctx, schema); err != nil {
-				return err
-			}
-			_, err := tx.ExecContext(ctx, "INSERT INTO school_schema VALUES (1)")
-			return err
-		case 1:
-			return nil
-		default:
+		migrations := []string{schemaV1, schemaV2}
+		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
+		for i := version; i < len(migrations); i++ {
+			if _, err := tx.ExecContext(ctx, migrations[i]); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "INSERT INTO school_schema VALUES (?)", i+1); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
 	return s, err
 }
@@ -181,7 +191,7 @@ func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r Registration, r
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile VALUES (?,?,?)", account.ID, role, r.ClassName)
+	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile(user_id,role,class_name) VALUES (?,?,?)", account.ID, role, r.ClassName)
 	return err
 }
 
