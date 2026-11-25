@@ -10,12 +10,21 @@
   align-items: center;
   justify-items: center;
   padding: 1rem;
+  background: radial-gradient(ellipse at 50% 14%, var(--school-blue-soft), transparent 58%), var(--mu-canvas);
+}
+
+.school-shell,
+.school-auth {
+  --school-blue: #1d50a2;
+  --school-blue-text: light-dark(#1d50a2, #b2cdff);
+  --school-blue-soft: light-dark(#eaf0fc, #192940);
 }
 
 .school-panel {
   width: min(100%, 26rem);
   padding: clamp(1.4rem, 5vw, 2.5rem);
   border: 1px solid var(--mu-line);
+  border-block-start: 3px solid var(--school-blue);
   border-radius: var(--mu-radius-2xl);
   background: var(--mu-surface);
 }
@@ -28,7 +37,6 @@
   gap: 0.5rem 1rem;
 }
 
-.school-wordmark,
 .school-credit {
   color: var(--mu-text);
   font-weight: 650;
@@ -56,12 +64,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 1rem max(1rem, calc((100vw - 68rem) / 2));
+  padding: 0.85rem max(1rem, calc((100vw - 83rem) / 2));
   border-bottom: 1px solid var(--mu-line);
-  background: var(--mu-canvas);
+  background: var(--mu-surface);
 }
 
-.school-heading,
+.school-brand,
 .school-actions {
   display: flex;
   flex-wrap: wrap;
@@ -69,14 +77,64 @@
   gap: 0.6rem;
 }
 
-.school-heading svg {
-  width: 1.4rem;
-  height: 1.4rem;
+.school-brand {
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+}
+.school-brand img {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #fff;
+}
+.school-brand strong,
+.school-brand span {
+  display: block;
+}
+.school-brand span {
+  color: var(--mu-text-secondary);
+}
+.school-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  max-width: 85rem;
+  margin: 0 auto;
+  padding: 1rem;
 }
 .school-main {
-  max-width: 70rem;
-  padding: 1rem;
-  margin: 0 auto;
+  min-width: 0;
+}
+.school-primary-nav {
+  align-self: start;
+  margin-bottom: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-xl);
+  background: var(--mu-surface);
+}
+.school-primary-nav button {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.school-primary-nav button[aria-current="page"] {
+  background: var(--school-blue-soft);
+  color: var(--school-blue-text);
+}
+@media (min-width: 850px) {
+  .school-workspace {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 1.5rem;
+    padding-block-start: 1.5rem;
+  }
+  .school-primary-nav {
+    position: sticky;
+    top: 1rem;
+    display: grid;
+  }
 }
 
 .school-nav {

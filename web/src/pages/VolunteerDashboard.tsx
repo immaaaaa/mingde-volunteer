@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { CalendarDays, Clock3, HandHeart, MapPin, Users } from "lucide-react";
+import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -448,14 +449,12 @@ export default function VolunteerDashboard() {
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   tabs.push(["profile", "个人资料"]);
+  const tabIcons = { tasks: LayoutGrid, records: Clock3, hours: Clock3, accounts: Users, profile: UserRound };
 
   return (
     <div className="school-shell">
       <header className="school-header">
-        <div className="school-heading">
-          <HandHeart aria-hidden="true" />
-          <strong>校园志愿服务</strong>
-        </div>
+        <VolunteerBrand />
         <div className="school-actions">
           <span>
             {data.name} · {roleLabels[data.role]}
@@ -466,165 +465,171 @@ export default function VolunteerDashboard() {
           </Button>
         </div>
       </header>
-      <main className="school-main">
-        <nav className="school-nav" aria-label="校务功能">
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={key === tab ? "page" : undefined}
-              onClick={() => {
-                setTab(key);
-                setNotice(undefined);
-              }}
-            >
-              {label}
-            </button>
-          ))}
+      <div className="school-workspace">
+        <nav className="school-nav school-primary-nav" aria-label="校务功能">
+          {tabs.map(([key, label]) => {
+            const Icon = tabIcons[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-current={key === tab ? "page" : undefined}
+                onClick={() => {
+                  setTab(key);
+                  setNotice(undefined);
+                }}
+              >
+                <Icon className="mu-icon" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
         </nav>
-        <div className="school-page-title">
-          <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
-          {student && tab === "records" && studentHoursView === "mine" && (
-            <div>
-              <span className="school-muted">已获义工时</span>
-              <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
-            </div>
+        <main className="school-main">
+          <div className="school-page-title">
+            <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
+            {student && tab === "records" && studentHoursView === "mine" && (
+              <div>
+                <span className="school-muted">已获义工时</span>
+                <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
+              </div>
+            )}
+          </div>
+          {notice && (
+            <p className={notice.error ? "school-error" : "school-success"} role={notice.error ? "alert" : "status"}>
+              {notice.message}
+            </p>
           )}
-        </div>
-        {notice && (
-          <p className={notice.error ? "school-error" : "school-success"} role={notice.error ? "alert" : "status"}>
-            {notice.message}
-          </p>
-        )}
-        <fieldset className="school-content" disabled={busy} aria-busy={busy}>
-          {tab === "tasks" && (
-            <>
-              {teacher && (
-                <>
-                  <VolunteerTaskComposer run={run} />
-                  <h2 className="school-task-list-title mu-label">我发布的任务</h2>
-                </>
-              )}
-              {data.tasks.length ? (
-                <div className="school-grid">
-                  {data.tasks.map((task) => (
-                    <TaskCard key={task.id} task={task} student={student} teacher={teacher} run={run} />
-                  ))}
-                </div>
-              ) : (
-                <p className="school-empty">目前没有已发布任务。</p>
-              )}
-            </>
-          )}
-          {tab === "records" && student && (
-            <>
-              {data.canReviewDelegatedTasks && (
-                <nav className="school-nav school-report-nav" aria-label="义工时子栏">
-                  <button
-                    type="button"
-                    aria-current={studentHoursView === "mine" ? "page" : undefined}
-                    onClick={() => setStudentHoursView("mine")}
-                  >
-                    我的记录
-                  </button>
-                  <button
-                    type="button"
-                    aria-current={studentHoursView === "review" ? "page" : undefined}
-                    onClick={() => setStudentHoursView("review")}
-                  >
-                    待审批
-                  </button>
-                </nav>
-              )}
-              {data.canReviewDelegatedTasks && studentHoursView === "review" ? (
-                <EnrollmentList items={data.delegatedReviews} student={false} run={run} />
-              ) : (
-                <EnrollmentList items={data.enrollments} student run={run} />
-              )}
-            </>
-          )}
-          {tab === "hours" && (teacher || admin) && (
-            <VolunteerHoursReport
-              dateFormatter={dateFormatter}
-              review={<EnrollmentList items={data.enrollments} student={false} run={run} />}
-              run={run}
-            />
-          )}
-          {tab === "accounts" && (admin || teacher) && (
-            <div className="school-grid">
-              {admin && (
-                <form
-                  className="school-card school-form"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    void run(async () => {
-                      await api.createTeacher(accountValues(form));
-                      form.reset();
-                    }, "教师账号已创建。");
-                  }}
-                >
-                  <h3>创建教师账号</h3>
-                  <AccountFields />
-                  <Button type="submit" variant="primary">
-                    创建账号
-                  </Button>
-                </form>
-              )}
-              <section className="school-card">
-                <h3>待审核的学生注册</h3>
-                {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
-                {data.registrations.map((r) => (
-                  <div className="school-request" key={r.id}>
-                    <strong>{r.name}</strong>
-                    <p>
-                      {r.username} · {r.className}
-                      {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
-                    </p>
-                    <form
-                      className="school-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        const legacyVolunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
-                        void run(
-                          () => api.reviewRegistration({ registrationId: r.id, approve: true, legacyVolunteerNumber }),
-                          "已批准学生注册。",
-                        );
-                      }}
-                    >
-                      {!r.volunteerNumber && <VolunteerNumberField />}
-                      <div className="school-actions">
-                        <Button type="submit" variant="primary">
-                          批准
-                        </Button>
-                        {admin && (
-                          <Button
-                            variant="neutral"
-                            onClick={() =>
-                              void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
-                            }
-                          >
-                            驳回
-                          </Button>
-                        )}
-                      </div>
-                    </form>
+          <fieldset className="school-content" disabled={busy} aria-busy={busy}>
+            {tab === "tasks" && (
+              <>
+                {teacher && (
+                  <>
+                    <VolunteerTaskComposer run={run} />
+                    <h2 className="school-task-list-title mu-label">我发布的任务</h2>
+                  </>
+                )}
+                {data.tasks.length ? (
+                  <div className="school-grid">
+                    {data.tasks.map((task) => (
+                      <TaskCard key={task.id} task={task} student={student} teacher={teacher} run={run} />
+                    ))}
                   </div>
-                ))}
-              </section>
-            </div>
-          )}
-          {tab === "profile" && (
-            <div className="school-grid">
-              {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
-              {student && <StudentVolunteerNumber number={data.volunteerNumber} run={run} />}
-              <VolunteerPasswordForm />
-              <ImageForm kind="avatar" title="个人头像" run={run} />
-              {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
-            </div>
-          )}
-        </fieldset>
-      </main>
+                ) : (
+                  <p className="school-empty">目前没有已发布任务。</p>
+                )}
+              </>
+            )}
+            {tab === "records" && student && (
+              <>
+                {data.canReviewDelegatedTasks && (
+                  <nav className="school-nav school-report-nav" aria-label="义工时子栏">
+                    <button
+                      type="button"
+                      aria-current={studentHoursView === "mine" ? "page" : undefined}
+                      onClick={() => setStudentHoursView("mine")}
+                    >
+                      我的记录
+                    </button>
+                    <button
+                      type="button"
+                      aria-current={studentHoursView === "review" ? "page" : undefined}
+                      onClick={() => setStudentHoursView("review")}
+                    >
+                      待审批
+                    </button>
+                  </nav>
+                )}
+                {data.canReviewDelegatedTasks && studentHoursView === "review" ? (
+                  <EnrollmentList items={data.delegatedReviews} student={false} run={run} />
+                ) : (
+                  <EnrollmentList items={data.enrollments} student run={run} />
+                )}
+              </>
+            )}
+            {tab === "hours" && (teacher || admin) && (
+              <VolunteerHoursReport
+                dateFormatter={dateFormatter}
+                review={<EnrollmentList items={data.enrollments} student={false} run={run} />}
+                run={run}
+              />
+            )}
+            {tab === "accounts" && (admin || teacher) && (
+              <div className="school-grid">
+                {admin && (
+                  <form
+                    className="school-card school-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const form = e.currentTarget;
+                      void run(async () => {
+                        await api.createTeacher(accountValues(form));
+                        form.reset();
+                      }, "教师账号已创建。");
+                    }}
+                  >
+                    <h3>创建教师账号</h3>
+                    <AccountFields />
+                    <Button type="submit" variant="primary">
+                      创建账号
+                    </Button>
+                  </form>
+                )}
+                <section className="school-card">
+                  <h3>待审核的学生注册</h3>
+                  {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
+                  {data.registrations.map((r) => (
+                    <div className="school-request" key={r.id}>
+                      <strong>{r.name}</strong>
+                      <p>
+                        {r.username} · {r.className}
+                        {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
+                      </p>
+                      <form
+                        className="school-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          const legacyVolunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
+                          void run(
+                            () => api.reviewRegistration({ registrationId: r.id, approve: true, legacyVolunteerNumber }),
+                            "已批准学生注册。",
+                          );
+                        }}
+                      >
+                        {!r.volunteerNumber && <VolunteerNumberField />}
+                        <div className="school-actions">
+                          <Button type="submit" variant="primary">
+                            批准
+                          </Button>
+                          {admin && (
+                            <Button
+                              variant="neutral"
+                              onClick={() =>
+                                void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
+                              }
+                            >
+                              驳回
+                            </Button>
+                          )}
+                        </div>
+                      </form>
+                    </div>
+                  ))}
+                </section>
+              </div>
+            )}
+            {tab === "profile" && (
+              <div className="school-grid">
+                {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
+                {student && <StudentVolunteerNumber number={data.volunteerNumber} run={run} />}
+                <VolunteerPasswordForm />
+                <ImageForm kind="avatar" title="个人头像" run={run} />
+                {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
+              </div>
+            )}
+          </fieldset>
+        </main>
+      </div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 /data/
 /bin/
 /tmp/
+/release/*/
 /memos
 /memos.exe
 coverage.out

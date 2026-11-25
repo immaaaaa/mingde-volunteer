@@ -1,0 +1,37 @@
+# 明德书院志愿服务发布与部署
+
+源码和版本标签由 Git 管理。书院版本使用 `school/YY.MM.N`。`release/YY.MM.N/` 存放 Windows 和 Linux x86-64 二进制、systemd 单元、SHA256 和对应提交号。构建产物由发布目录保管，Git 跟踪源码、打包脚本和部署配置。
+
+## 生成版本
+
+在 Windows 安装 Go、Node.js 和 pnpm，把 `go.exe` 放进 `PATH`，在干净的已提交源码上执行。下面用 `26.11.3` 举例。
+
+```powershell
+git tag -a school/26.11.3 -m '明德书院志愿服务 26.11.3'
+.\scripts\package-volunteer.ps1 -Version 26.11.3
+```
+
+## 在 Linux x86-64 安装
+
+将版本目录上传到服务器，进入该目录并校验文件。以下命令在服务器执行。
+
+```sh
+sha256sum -c SHA256SUMS
+sudo useradd --system --home-dir /var/lib/volunteer --shell /usr/sbin/nologin volunteer
+sudo install -d -o volunteer -g volunteer -m 0750 /var/lib/volunteer
+sudo install -d -m 0755 /opt/volunteer/releases/26.11.3
+sudo install -m 0755 volunteer-linux-amd64 /opt/volunteer/releases/26.11.3/
+sudo ln -sfn /opt/volunteer/releases/26.11.3 /opt/volunteer/current
+sudo install -m 0644 volunteer.service /etc/systemd/system/volunteer.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now volunteer
+curl --fail http://127.0.0.1:8081/healthz
+```
+
+已有账号和工时需要迁移时，先停源服务，再复制完整数据目录，包括 SQLite、`proofs` 和 `task-files`。在目标服务停止时放到 `/var/lib/volunteer`，所有者设置为 `volunteer:volunteer`。全新数据库请通过 SSH 本地转发访问服务器的 `127.0.0.1:8081`，从转发端口初始化管理员，然后再配置对外访问。
+
+对外访问由服务器的 HTTPS 反向代理提供。代理上游为 `127.0.0.1:8081`，保留原始 Host，覆盖客户端转发地址与协议头。把代理地址限制为实际代理节点，可在 `/etc/volunteer/volunteer.env` 设置 `MEMOS_TRUSTED_PROXIES=127.0.0.1/32`（适用于 IPv4 同机代理），并在同一文件中把 `MEMOS_INSTANCE_URL` 设为实际 HTTPS 地址。域名、TLS 和代理配置由目标服务器决定。
+
+## 更新与回退
+
+更新前停止服务并备份整个 `/var/lib/volunteer`，保留上一个版本目录。校验并安装新版本后切换 `current` 链接，再启动服务。检查 `/healthz`、登录和工时页面。若新版本已执行数据库迁移，回退时需在停机状态下恢复升级前的数据备份，再切回旧版。

@@ -6,7 +6,7 @@ repo. If a fact here conflicts with source files or CI config, trust the source 
 ## School application
 
 This repository is an independent derivative of Memos 26.11.2. The command starts the school application through `server.NewVolunteerServer`.
-The school schema is SQLite-only and applies through `store/volunteer` after the inherited migrations. Keep its migrations separate from the original cross-driver schema.
+The school repository contract is `store/volunteer.Repository`. The SQLite implementation and its migrations live in `store/volunteer/sqlite` and run after the inherited migrations. Keep school migrations separate from the original cross-driver schema.
 The school browser router is `web/src/router/volunteer.tsx`. See `README.md` for the Windows build, workflow, and backup commands.
 
 ## Inherited Memos Foundation
