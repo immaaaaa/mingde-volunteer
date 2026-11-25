@@ -638,7 +638,7 @@ export default function VolunteerDashboard() {
                     aria-current={studentHoursView === "review" ? "page" : undefined}
                     onClick={() => setStudentHoursView("review")}
                   >
-                    完成审核
+                    待审批
                   </button>
                 </nav>
               )}

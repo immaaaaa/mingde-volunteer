@@ -162,7 +162,7 @@ export default function VolunteerHoursReport({ dateFormatter, review }: { dateFo
           已批准统计
         </button>
         <button type="button" aria-current={view === "review" ? "page" : undefined} onClick={() => setView("review")}>
-          完成审核
+          待审批
         </button>
       </nav>
       {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
