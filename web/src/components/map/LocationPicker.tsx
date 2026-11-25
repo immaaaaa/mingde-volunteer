@@ -207,6 +207,7 @@ const MapCleanup = () => {
 interface LocationPickerProps {
   readonly?: boolean;
   latlng?: MapPoint;
+  initialView?: { center: MapPoint; zoom: number };
   onChange?: (position: MapPoint) => void;
   className?: string;
 }
@@ -214,8 +215,15 @@ interface LocationPickerProps {
 const DEFAULT_CENTER: MapPoint = { lat: 48.8584, lng: 2.2945 };
 const noopOnLocationChange = () => {};
 
-const LocationPicker = ({ readonly: readOnly = false, latlng, onChange = noopOnLocationChange, className }: LocationPickerProps) => {
-  const mapCenter = useMemo(() => toLatLng(latlng ?? DEFAULT_CENTER), [latlng?.lat, latlng?.lng]);
+const LocationPicker = ({
+  readonly: readOnly = false,
+  latlng,
+  initialView,
+  onChange = noopOnLocationChange,
+  className,
+}: LocationPickerProps) => {
+  const { lat, lng } = latlng ?? initialView?.center ?? DEFAULT_CENTER;
+  const mapCenter = useMemo(() => toLatLng({ lat, lng }), [lat, lng]);
   const markerPosition = latlng ? mapCenter : undefined;
   const t = useTranslate();
   const statusLabel = latlng ? t("common.selected-location") : t("common.choose-location");
@@ -230,7 +238,7 @@ const LocationPicker = ({ readonly: readOnly = false, latlng, onChange = noopOnL
       <MapContainer
         className="map-attribution-minimal h-full w-full !bg-mu-well"
         center={mapCenter}
-        zoom={13}
+        zoom={latlng ? 13 : (initialView?.zoom ?? 13)}
         scrollWheelZoom={false}
         zoomControl={false}
         attributionControl={false}

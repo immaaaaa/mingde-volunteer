@@ -1,24 +1,33 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { CalendarDays, Clock3, HandHeart, MapPin, PenLine, Users } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
-import { volunteerServiceClient as api, getRequestToken } from "@/connect";
+import { CalendarDays, Clock3, HandHeart, MapPin, Users } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useVolunteerDashboard,
-  useVolunteerReviewerCandidates,
   volunteerDashboardKey,
   volunteerHoursKey,
   volunteerReviewerCandidatesKey,
 } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
+import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import { AccountFields, accountValues } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
+import VolunteerTaskComposer from "./VolunteerTaskComposer";
+import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
 
 const images = "image/jpeg,image/png";
-const statusLabels: Record<string, string> = { claimed: "已领取", submitted: "待审核", approved: "已批准", returned: "退回补交" };
+const statusLabels: Record<string, string> = {
+  claimed: "已领取",
+  submitted: "待审核",
+  approved: "已批准",
+  returned: "退回补交",
+  cancelled: "任务已取消",
+};
 const roleLabels: Record<string, string> = { student: "学生", teacher: "教师", admin: "管理员" };
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -29,18 +38,12 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   minute: "2-digit",
 });
 
-type Action = (operation: () => Promise<unknown>, message: string) => Promise<void>;
 type Tab = "tasks" | "records" | "hours" | "accounts" | "profile";
 
-async function schoolFetch(path: string, init?: RequestInit) {
-  const token = await getRequestToken();
-  if (!token) throw new Error("登录已过期，请重新登录。");
-  const res = await fetch(`/api/volunteer/${path}`, { ...init, headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error((await res.text()).trim());
-  return res;
-}
-
-function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolean; run: Action }) {
+function TaskCard({ task, student, teacher, run }: { task: VolunteerTask; student: boolean; teacher: boolean; run: Action }) {
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} />;
   return (
     <article className="school-card">
       <div className="school-card-title">
@@ -57,6 +60,7 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
             地点
           </dt>
           <dd>{task.location}</dd>
+          <TaskLocationPreview task={task} />
         </div>
         <div>
           <dt>
@@ -93,6 +97,35 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
           </div>
         )}
       </dl>
+      {task.attachments.length > 0 && (
+        <div className="school-task-attachments" aria-label="任务附件">
+          {task.attachments.map((file) => (
+            <TaskFilePreview key={file.id} file={file} />
+          ))}
+        </div>
+      )}
+      {teacher && (
+        <>
+          <div className="school-actions">
+            <Button variant="neutral" onClick={() => setEditing(true)}>
+              修改任务
+            </Button>
+            <Button variant="ghost" onClick={() => setDeleting(true)}>
+              删除任务
+            </Button>
+          </div>
+          <ConfirmDialog
+            open={deleting}
+            onOpenChange={setDeleting}
+            title="删除任务？"
+            description="任务将从广场移除，停止报名和新的完成申请。已提交的申请仍可审批，已批准工时会保留。"
+            confirmLabel="确认删除"
+            cancelLabel="取消"
+            confirmVariant="danger"
+            onConfirm={() => run(() => schoolFetch(`tasks/${task.id}`, { method: "DELETE" }), "任务已删除。")}
+          />
+        </>
+      )}
       {student && (
         <Button
           variant="primary"
@@ -103,176 +136,6 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
         </Button>
       )}
     </article>
-  );
-}
-
-function QuickPublishForm({ run }: { run: Action }) {
-  const titleId = useId();
-  const detailsId = useId();
-  const titleInput = useRef<HTMLInputElement>(null);
-  const publishButton = useRef<HTMLElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const reviewers = useVolunteerReviewerCandidates(expanded);
-  const [dateErrors, setDateErrors] = useState<{ startsAt?: string; deadline?: string }>({});
-
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const values = new FormData(form);
-    const startsAt = new Date(`${values.get("startsAt")}+08:00`);
-    const deadline = new Date(`${values.get("deadline")}+08:00`);
-    const now = Date.now();
-    const errors: typeof dateErrors = {};
-    if (Number.isNaN(startsAt.getTime())) {
-      errors.startsAt = "请输入有效的活动时间。";
-    } else if (startsAt.getTime() <= now) {
-      errors.startsAt = "活动时间必须晚于当前时间。";
-    }
-    if (Number.isNaN(deadline.getTime())) {
-      errors.deadline = "请输入有效的报名截止时间。";
-    } else if (deadline.getTime() <= now) {
-      errors.deadline = "报名截止时间必须晚于当前时间。";
-    } else if (!errors.startsAt && deadline > startsAt) {
-      errors.deadline = "报名截止时间不能晚于活动时间。";
-    }
-    setDateErrors(errors);
-    if (errors.startsAt || errors.deadline) {
-      const field = form.elements.namedItem(errors.startsAt ? "startsAt" : "deadline");
-      if (field instanceof HTMLInputElement) field.focus();
-      return;
-    }
-    void run(async () => {
-      await api.publishTask({
-        title: String(values.get("title")),
-        description: String(values.get("description")),
-        location: String(values.get("location")),
-        startsAt: startsAt.toISOString(),
-        deadline: deadline.toISOString(),
-        capacity: Number(values.get("capacity")),
-        estimatedMinutes: Math.round(Number(values.get("estimatedHours")) * 60),
-        reviewerStudentId: Number(values.get("reviewerStudentId")),
-      });
-      form.reset();
-      setExpanded(false);
-    }, "任务已发布。");
-  }
-  return (
-    <form className="school-card school-quick-publish" data-expanded={expanded} aria-label="快捷发布任务" onSubmit={submit}>
-      <div className="school-compose-title">
-        <PenLine className="mu-icon" aria-hidden="true" />
-        <label htmlFor={titleId} className="mu-visually-hidden">
-          任务名称
-        </label>
-        <input
-          ref={titleInput}
-          id={titleId}
-          name="title"
-          className="mu-focus"
-          placeholder={expanded ? "任务名称" : "写下要发布的任务…"}
-          onFocus={() => setExpanded(true)}
-          required
-          maxLength={80}
-        />
-      </div>
-      <div id={detailsId} className="school-form school-compose-details" hidden={!expanded}>
-        <label>
-          任务说明
-          <textarea name="description" required maxLength={3000} />
-        </label>
-        <label>
-          活动地点
-          <input name="location" required maxLength={90} />
-        </label>
-        <div className="school-columns">
-          <div className="school-date-field">
-            <label>
-              活动时间（北京时间）
-              <input
-                name="startsAt"
-                type="datetime-local"
-                required
-                aria-invalid={Boolean(dateErrors.startsAt)}
-                aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
-                onChange={() => setDateErrors({})}
-              />
-            </label>
-            {dateErrors.startsAt && (
-              <span id={`${detailsId}-starts-error`} className="school-field-error" role="alert">
-                {dateErrors.startsAt}
-              </span>
-            )}
-          </div>
-          <div className="school-date-field">
-            <label>
-              报名截止（北京时间）
-              <input
-                name="deadline"
-                type="datetime-local"
-                required
-                aria-invalid={Boolean(dateErrors.deadline)}
-                aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
-                onChange={() => setDateErrors(({ startsAt }) => ({ startsAt }))}
-              />
-            </label>
-            {dateErrors.deadline && (
-              <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
-                {dateErrors.deadline}
-              </span>
-            )}
-          </div>
-          <label>
-            招募人数
-            <input name="capacity" type="number" min={1} max={10000} defaultValue={10} required />
-          </label>
-          <label>
-            预计工时（小时）
-            <input name="estimatedHours" type="number" min={0.1} max={24} step={0.1} defaultValue="1.0" required />
-          </label>
-        </div>
-        <label>
-          学生负责人（选填）
-          <select name="reviewerStudentId" disabled={!reviewers.data}>
-            <option value="0">{reviewers.isFetching ? "正在读取学生…" : "不指派负责人"}</option>
-            {reviewers.data?.students.map((student) => (
-              <option key={student.studentId} value={student.studentId}>
-                {student.name} · {student.className} · {student.username}
-              </option>
-            ))}
-          </select>
-        </label>
-        {reviewers.isError && (
-          <p className="school-field-error" role="alert">
-            无法读取学生名单。
-          </p>
-        )}
-      </div>
-      <div className="school-compose-actions">
-        {expanded && (
-          <Button
-            type="button"
-            variant="ghost"
-            aria-controls={detailsId}
-            aria-expanded={true}
-            onClick={() => {
-              publishButton.current?.focus();
-              setExpanded(false);
-            }}
-          >
-            收起
-          </Button>
-        )}
-        <Button
-          ref={publishButton}
-          type={expanded ? "submit" : "button"}
-          variant="primary"
-          aria-controls={expanded ? undefined : detailsId}
-          aria-expanded={expanded ? undefined : false}
-          onClick={expanded ? undefined : () => titleInput.current?.focus()}
-        >
-          发布任务
-        </Button>
-      </div>
-    </form>
   );
 }
 
@@ -607,14 +470,14 @@ export default function VolunteerDashboard() {
             <>
               {teacher && (
                 <>
-                  <QuickPublishForm run={run} />
+                  <VolunteerTaskComposer run={run} />
                   <h2 className="school-task-list-title mu-label">我发布的任务</h2>
                 </>
               )}
               {data.tasks.length ? (
                 <div className="school-grid">
                   {data.tasks.map((task) => (
-                    <TaskCard key={task.id} task={task} student={student} run={run} />
+                    <TaskCard key={task.id} task={task} student={student} teacher={teacher} run={run} />
                   ))}
                 </div>
               ) : (

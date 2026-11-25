@@ -6,6 +6,7 @@ import type { MapPoint } from "./types";
 interface LazyLocationPickerProps {
   readonly?: boolean;
   latlng?: MapPoint;
+  initialView?: { center: MapPoint; zoom: number };
   onChange?: (position: MapPoint) => void;
   className?: string;
 }

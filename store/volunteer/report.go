@@ -51,7 +51,8 @@ func (s *Store) HoursRecords(ctx context.Context, who Actor, approvedOnly bool) 
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,student.id,COALESCE(NULLIF(student.nickname,''),student.username),
 		COALESCE(p.class_name,''),teacher.id,COALESCE(NULLIF(teacher.nickname,''),teacher.username),t.starts_at,
-		CASE WHEN e.status='claimed' AND t.starts_at>? THEN 'upcoming' ELSE e.status END,
+		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled'
+			WHEN e.status='claimed' AND t.starts_at>? THEN 'upcoming' ELSE e.status END,
 		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id

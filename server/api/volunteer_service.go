@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -23,9 +24,10 @@ import (
 )
 
 type volunteerService struct {
-	api      *APIService
-	store    *school.Store
-	proofDir string
+	api         *APIService
+	store       *school.Store
+	proofDir    string
+	taskFileDir string
 }
 
 // NewVolunteerHandler exposes school routes and only the upstream calls needed for sign-in and local setup.
@@ -34,11 +36,15 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, err
 	if err != nil {
 		return nil, err
 	}
-	files, err := openProofDirectory(ctx, s.Store.GetDataDir(), db)
+	files, err := openManagedDirectory(ctx, filepath.Join(s.Store.GetDataDir(), "proofs"), db.HasProof)
 	if err != nil {
 		return nil, err
 	}
-	service := &volunteerService{api: s, store: db, proofDir: files}
+	taskFiles, err := openManagedDirectory(ctx, filepath.Join(s.Store.GetDataDir(), "task-files"), db.HasTaskAttachment)
+	if err != nil {
+		return nil, err
+	}
+	service := &volunteerService{api: s, store: db, proofDir: files, taskFileDir: taskFiles}
 	upstream, err := s.NewHandler(ctx)
 	if err != nil {
 		return nil, err
@@ -49,6 +55,10 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, err
 		connect.WithReadMaxBytes(64<<10))
 	mux := http.NewServeMux()
 	mux.Handle(rpcPath, rpc)
+	mux.HandleFunc("POST /api/volunteer/tasks", service.saveTask)
+	mux.HandleFunc("PUT /api/volunteer/tasks/{id}", service.saveTask)
+	mux.HandleFunc("DELETE /api/volunteer/tasks/{id}", service.deleteTask)
+	mux.HandleFunc("GET /api/volunteer/task-files/{id}", service.readTaskAttachment)
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/submission", service.submit)
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
 	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)
@@ -177,10 +187,7 @@ func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	t := req.Msg
-	return emptyResponse(s.store.Publish(ctx, a, school.Task{Title: t.GetTitle(), Description: t.GetDescription(), Location: t.GetLocation(),
-		StartsAt: t.GetStartsAt(), Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes(),
-		ReviewerStudentID: t.GetReviewerStudentId()}))
+	return emptyResponse(s.store.Publish(ctx, a, taskFromMessage(req.Msg)))
 }
 
 func (s *volunteerService) ListReviewerCandidates(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[pb.VolunteerReviewerCandidates], error) {
@@ -246,17 +253,25 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim}
 		if a.Role != "student" || t.ReviewerStudentID == a.ID {
 			task.ReviewerName = t.ReviewerName
+			task.ReviewerStudentId = t.ReviewerStudentID
+		}
+		if p := t.Coordinates; p != nil {
+			task.Coordinates = &pb.VolunteerTaskCoordinates{Latitude: p.Latitude, Longitude: p.Longitude}
+		}
+		for _, file := range t.Attachments {
+			task.Attachments = append(task.Attachments, &pb.VolunteerTaskAttachment{Id: file.ID, Name: file.Name, Mime: file.MIME, Size: int32(file.Size)})
 		}
 		if a.Role == "student" && t.ReviewerStudentID == a.ID {
 			result.CanReviewDelegatedTasks = true
 		}
 		result.Tasks = append(result.Tasks, task)
 	}
-	if result.CanReviewDelegatedTasks {
+	if a.Role == "student" {
 		delegated, err := s.store.Enrollments(ctx, a, true)
 		if err != nil {
 			return nil, serviceError(err)
 		}
+		result.CanReviewDelegatedTasks = result.CanReviewDelegatedTasks || len(delegated) > 0
 		for _, e := range delegated {
 			result.DelegatedReviews = append(result.DelegatedReviews, enrollmentMessage(e))
 		}

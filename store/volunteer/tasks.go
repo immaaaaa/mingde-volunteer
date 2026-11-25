@@ -3,13 +3,15 @@ package volunteer
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
-	"time"
 )
 
 // Task is a published activity with its enrollment period and capacity.
 type Task struct {
+	Coordinates                                                   *TaskCoordinates
+	Attachments                                                   []TaskAttachment
 	ReviewerStudentID                                             int32
 	ReviewerName                                                  string
 	ID, Capacity, EstimatedMinutes, Claimed                       int32
@@ -43,51 +45,6 @@ func validHourMinutes(minutes int32) bool {
 
 const invalidHours = invalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
 
-// Publish creates a school-wide activity.
-func (s *Store) Publish(ctx context.Context, who Actor, t Task) error {
-	if who.Role != "teacher" {
-		return ErrForbidden
-	}
-	now := time.Now()
-	start, err := time.Parse(time.RFC3339, t.StartsAt)
-	if err != nil {
-		return invalidInput("请输入有效的活动时间")
-	}
-	if !start.After(now) {
-		return invalidInput("活动时间必须晚于当前时间")
-	}
-	deadline, err := time.Parse(time.RFC3339, t.Deadline)
-	if err != nil {
-		return invalidInput("请输入有效的报名截止时间")
-	}
-	if !deadline.After(now) {
-		return invalidInput("报名截止时间必须晚于当前时间")
-	}
-	if deadline.After(start) {
-		return invalidInput("报名截止时间不能晚于活动时间")
-	}
-	if !validHourMinutes(t.EstimatedMinutes) {
-		return invalidHours
-	}
-	if t.Capacity < 1 || t.Capacity > 10000 ||
-		strings.TrimSpace(t.Title) == "" || len(t.Title) > 250 ||
-		strings.TrimSpace(t.Description) == "" || len(t.Description) > 10000 ||
-		strings.TrimSpace(t.Location) == "" || len(t.Location) > 300 {
-		return ErrInvalid
-	}
-	row, err := s.db.ExecContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes,reviewer_student_id)
-		SELECT ?,?,?,?,?,?,?,?,NULLIF(?,0) WHERE ?=0 OR EXISTS (
-			SELECT 1 FROM school_profile p JOIN user u ON u.id=p.user_id
-			WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' AND u.role='USER'
-		)`, who.ID, t.Title, t.Description, t.Location, start.UTC().Format(time.RFC3339),
-		deadline.UTC().Format(time.RFC3339), t.Capacity, t.EstimatedMinutes, t.ReviewerStudentID, t.ReviewerStudentID, t.ReviewerStudentID)
-	if err := changed(row, err); errors.Is(err, ErrConflict) {
-		return invalidInput("请从已启用的学生账号中选择负责人")
-	} else {
-		return err
-	}
-}
-
 // Claim inserts one enrollment while holding the SQLite write transaction.
 func (s *Store) Claim(ctx context.Context, who Actor, taskID int32) error {
 	if who.Role != "student" {
@@ -95,7 +52,7 @@ func (s *Store) Claim(ctx context.Context, who Actor, taskID int32) error {
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `INSERT INTO school_enrollment(task_id,student_id)
-			SELECT t.id, ? FROM school_task t WHERE t.id=? AND t.deadline>?
+			SELECT t.id, ? FROM school_task t WHERE t.id=? AND t.deleted_at IS NULL AND t.deadline>?
 			AND (SELECT COUNT(*) FROM school_enrollment e WHERE e.task_id=t.id) < t.capacity
 			ON CONFLICT(task_id,student_id) DO NOTHING`, who.ID, taskID, now())
 		return changed(result, err)
@@ -113,7 +70,8 @@ func (s *Store) Submit(ctx context.Context, who Actor, id int32, description str
 	var replaced []string
 	err := s.transact(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `UPDATE school_enrollment SET status='submitted',description=?
-			WHERE id=? AND student_id=? AND status IN ('claimed','returned')`, description, id, who.ID)
+			WHERE id=? AND student_id=? AND status IN ('claimed','returned')
+				AND EXISTS(SELECT 1 FROM school_task t WHERE t.id=school_enrollment.task_id AND t.deleted_at IS NULL)`, description, id, who.ID)
 		if err := changed(result, err); err != nil {
 			return err
 		}
@@ -202,10 +160,12 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.capacity,t.estimated_minutes,
 		COUNT(e.id),u.nickname, ?='student' AND t.deadline>? AND COUNT(e.id)<t.capacity AND
 		NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?),
-		COALESCE(t.reviewer_student_id,0),COALESCE(NULLIF(reviewer.nickname,''),reviewer.username,'')
+		COALESCE(t.reviewer_student_id,0),COALESCE(NULLIF(reviewer.nickname,''),reviewer.username,''),
+		t.location_lat,t.location_lng,COALESCE((SELECT json_group_array(json_object('id',a.id,'name',a.name,'mime',a.mime,'size',a.size))
+			FROM school_task_attachment a WHERE a.task_id=t.id),'[]')
 		FROM school_task t JOIN user u ON u.id=t.teacher_id LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user reviewer ON reviewer.id=t.reviewer_student_id
-		WHERE ?<>'teacher' OR t.teacher_id=? GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.Role, who.ID)
+		WHERE t.deleted_at IS NULL AND (?<>'teacher' OR t.teacher_id=?) GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.Role, who.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -213,8 +173,16 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 	var items []Task
 	for rows.Next() {
 		var t Task
+		var latitude, longitude sql.NullFloat64
+		var attachments []byte
 		if err := rows.Scan(&t.ID, &t.Title, &t.Description, &t.Location, &t.StartsAt, &t.Deadline, &t.Capacity, &t.EstimatedMinutes,
-			&t.Claimed, &t.TeacherName, &t.CanClaim, &t.ReviewerStudentID, &t.ReviewerName); err != nil {
+			&t.Claimed, &t.TeacherName, &t.CanClaim, &t.ReviewerStudentID, &t.ReviewerName, &latitude, &longitude, &attachments); err != nil {
+			return nil, err
+		}
+		if latitude.Valid && longitude.Valid {
+			t.Coordinates = &TaskCoordinates{Latitude: latitude.Float64, Longitude: longitude.Float64}
+		}
+		if err := json.Unmarshal(attachments, &t.Attachments); err != nil {
 			return nil, err
 		}
 		items = append(items, t)
@@ -231,7 +199,8 @@ func (s *Store) Enrollments(ctx context.Context, who Actor, delegated bool) ([]E
 		}
 		scope = "delegate"
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,u.nickname,e.status,e.description,t.estimated_minutes,
+	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,u.nickname,
+		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled' ELSE e.status END,e.description,t.estimated_minutes,
 		COALESCE(c.minutes,0),e.review_reason,
 		COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'')
 		FROM school_enrollment e JOIN school_task t ON e.task_id=t.id JOIN user u ON e.student_id=u.id

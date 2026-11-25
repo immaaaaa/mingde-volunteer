@@ -287,6 +287,88 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.NoError(t, base.GetDriver().GetDB().QueryRowContext(ctx, "SELECT reviewed_by FROM school_enrollment WHERE id=2").Scan(&reviewedBy))
 	require.Equal(t, reviewerID, reviewedBy)
 
+	task["title"] = "附件测试任务"
+	task["coordinates"] = map[string]float64{"latitude": 31.2, "longitude": 121.5}
+	task["reviewerStudentId"] = 0
+	wav := []byte{82, 73, 70, 70, 38, 0, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 64, 31, 0, 0, 128, 62, 0, 0, 2, 0, 16, 0, 100, 97, 116, 97, 2, 0, 0, 0, 0, 0}
+	sendTask := func(method, path, token string, keep []string, files map[string][]byte) (int, []byte) {
+		var payload bytes.Buffer
+		writer := multipart.NewWriter(&payload)
+		fields, err := json.Marshal(task)
+		require.NoError(t, err)
+		require.NoError(t, writer.WriteField("task", string(fields)))
+		for _, id := range keep {
+			require.NoError(t, writer.WriteField("keep", id))
+		}
+		for name, contents := range files {
+			part, err := writer.CreateFormFile("attachment", name)
+			require.NoError(t, err)
+			_, err = part.Write(contents)
+			require.NoError(t, err)
+		}
+		require.NoError(t, writer.Close())
+		return call(method, path, token, writer.FormDataContentType(), &payload)
+	}
+	status, body = sendTask("POST", "/api/volunteer/tasks", teacher, nil, map[string][]byte{"photo.png": photo.Bytes(), "intro.wav": wav})
+	require.Equal(t, 204, status, "%s", body)
+	listing := expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
+	var taskView struct {
+		Tasks []struct {
+			Id          int
+			Coordinates struct{ Latitude, Longitude float64 }
+			Attachments []struct{ Id, Name, Mime string }
+		}
+	}
+	require.NoError(t, json.Unmarshal(listing, &taskView))
+	require.Equal(t, 3, taskView.Tasks[0].Id)
+	require.Equal(t, 31.2, taskView.Tasks[0].Coordinates.Latitude)
+	require.Len(t, taskView.Tasks[0].Attachments, 2)
+	var photoID, wavID string
+	for _, file := range taskView.Tasks[0].Attachments {
+		if file.Name == "photo.png" {
+			photoID = file.Id
+			require.Equal(t, "image/png", file.Mime)
+		}
+		if file.Name == "intro.wav" {
+			wavID = file.Id
+			require.Equal(t, "audio/wav", file.Mime)
+		}
+	}
+	require.NotEmpty(t, photoID)
+	require.NotEmpty(t, wavID)
+	status, _ = call("GET", "/api/volunteer/task-files/"+wavID, "", "", nil)
+	require.Equal(t, 401, status)
+	status, body = call("GET", "/api/volunteer/task-files/"+wavID, winner, "", nil)
+	require.Equal(t, 200, status)
+	require.Equal(t, wav, body)
+	status, _ = sendTask("PUT", "/api/volunteer/tasks/3", otherTeacher, []string{photoID}, nil)
+	require.Equal(t, 403, status)
+	task["title"] = "修改过的任务"
+	delete(task, "coordinates")
+	status, body = sendTask("PUT", "/api/volunteer/tasks/3", teacher, []string{photoID}, nil)
+	require.Equal(t, 204, status, "%s", body)
+	edited := expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
+	require.Contains(t, string(edited), "修改过的任务")
+	require.NotContains(t, string(edited), wavID)
+	require.NoFileExists(t, filepath.Join(dir, "task-files", wavID))
+	expect(200, "VolunteerService/ClaimTask", winner, map[string]int{"taskId": 3})
+	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]int{"taskId": 3})
+	require.Equal(t, 204, submit(winner, "4", false))
+	status, _ = call("DELETE", "/api/volunteer/tasks/3", otherTeacher, "", nil)
+	require.Equal(t, 403, status)
+	status, _ = call("DELETE", "/api/volunteer/tasks/3", teacher, "", nil)
+	require.Equal(t, 204, status)
+	cancelled := expect(200, "VolunteerService/GetDashboard", reviewer, map[string]any{})
+	require.Contains(t, string(cancelled), `"status":"cancelled"`)
+	require.NotContains(t, string(cancelled), photoID)
+	require.Equal(t, 409, submit(reviewer, "5", false))
+	expect(200, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 4, "approve": true})
+	status, _ = call("DELETE", "/api/volunteer/tasks/2", teacher, "", nil)
+	require.Equal(t, 204, status)
+	credited := expect(200, "VolunteerService/GetApprovedHours", teacher, map[string]any{})
+	require.Contains(t, string(credited), "校园清洁")
+	require.Contains(t, string(credited), "修改过的任务")
+
 	server.Close()
 	require.NoError(t, base.Close())
 	restore := t.TempDir()
@@ -298,5 +380,5 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 	winnerView = expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
-	require.Contains(t, string(winnerView), `"totalMinutes":132`)
+	require.Contains(t, string(winnerView), `"totalMinutes":192`)
 }

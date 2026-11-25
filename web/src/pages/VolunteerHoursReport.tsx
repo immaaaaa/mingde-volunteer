@@ -10,6 +10,7 @@ const reportStatuses = {
   submitted: "待审批",
   returned: "退回补交",
   approved: "已批准",
+  cancelled: "任务已取消",
 };
 
 function RecordTable({

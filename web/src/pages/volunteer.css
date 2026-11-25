@@ -310,6 +310,44 @@
   margin-top: 0.5rem;
   border-radius: 0.5rem;
 }
+.school-task-tools {
+  padding-block: 0.25rem;
+}
+.school-draft-files,
+.school-task-attachments {
+  display: grid;
+  gap: 0.5rem;
+}
+.school-task-attachments {
+  margin-block: 0.75rem;
+}
+.school-draft-files li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school-task-file {
+  min-width: 0;
+}
+.school-task-audio {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+.school-task-file .school-auth-link {
+  margin-top: 0.35rem;
+}
+.school-location-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  --school-ink: var(--mu-text);
+  --school-line: var(--mu-line);
+}
+.school-location-fields {
+  margin-block: 0.75rem;
+}
+
 .school-report-nav {
   margin-bottom: 1rem;
 }

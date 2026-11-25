@@ -22,6 +22,9 @@ var schemaV2 string
 //go:embed 003.sql
 var schemaV3 string
 
+//go:embed 004.sql
+var schemaV4 string
+
 var (
 	// ErrConflict indicates a duplicate or stale operation.
 	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")
@@ -69,7 +72,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}

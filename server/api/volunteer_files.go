@@ -27,8 +27,7 @@ import (
 const proofLimit = 10 << 20
 const smallImageLimit = 512 << 10
 
-func openProofDirectory(ctx context.Context, data string, s *school.Store) (string, error) {
-	dir := filepath.Join(data, "proofs")
+func openManagedDirectory(ctx context.Context, dir string, exists func(context.Context, string) (bool, error)) (string, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
 	}
@@ -48,7 +47,7 @@ func openProofDirectory(ctx context.Context, data string, s *school.Store) (stri
 		if !validProofID(name) {
 			continue
 		}
-		known, err := s.HasProof(ctx, name)
+		known, err := exists(ctx, name)
 		if err != nil {
 			return "", err
 		}
@@ -84,23 +83,29 @@ func imageType(r io.Reader, maxPixels int) (string, error) {
 }
 
 func (s *volunteerService) saveProof(r io.Reader) (school.Proof, error) {
-	file, err := os.CreateTemp(s.proofDir, ".upload-")
+	return saveManagedFile(s.proofDir, r, proofLimit, func(file io.ReadSeeker) (string, error) {
+		return imageType(file, 40_000_000)
+	})
+}
+
+func saveManagedFile(dir string, r io.Reader, limit int64, validate func(io.ReadSeeker) (string, error)) (school.Proof, error) {
+	file, err := os.CreateTemp(dir, ".upload-")
 	if err != nil {
 		return school.Proof{}, err
 	}
 	defer removeFile(file.Name())
 	defer file.Close()
-	size, err := io.Copy(file, io.LimitReader(r, proofLimit+1))
+	size, err := io.Copy(file, io.LimitReader(r, limit+1))
 	if err != nil {
 		return school.Proof{}, err
 	}
-	if size < 1 || size > proofLimit {
+	if size < 1 || size > limit {
 		return school.Proof{}, school.ErrInvalid
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return school.Proof{}, err
 	}
-	mime, err := imageType(file, 40_000_000)
+	mime, err := validate(file)
 	if err != nil {
 		return school.Proof{}, err
 	}
@@ -111,7 +116,7 @@ func (s *volunteerService) saveProof(r io.Reader) (school.Proof, error) {
 		return school.Proof{}, err
 	}
 	id := strings.ReplaceAll(uuid.NewV4().String(), "-", "")
-	if err := os.Rename(file.Name(), filepath.Join(s.proofDir, id)); err != nil {
+	if err := os.Rename(file.Name(), filepath.Join(dir, id)); err != nil {
 		return school.Proof{}, err
 	}
 	return school.Proof{ID: id, MIME: mime, Size: int(size)}, nil

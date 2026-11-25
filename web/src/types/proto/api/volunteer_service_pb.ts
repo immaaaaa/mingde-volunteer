@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/volunteer_service.proto.
  */
 export const file_api_volunteer_service: GenFile = /*@__PURE__*/
-  fileDesc("ChthcGkvdm9sdW50ZWVyX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSJiChpWb2x1bnRlZXJSZWdpc3RyYXRpb25JbnB1dBIQCgh1c2VybmFtZRgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCmNsYXNzX25hbWUYAyABKAkSEAoIcGFzc3dvcmQYBCABKAkiTgoiVm9sdW50ZWVyUmV2aWV3UmVnaXN0cmF0aW9uUmVxdWVzdBIXCg9yZWdpc3RyYXRpb25faWQYASABKAUSDwoHYXBwcm92ZRgCIAEoCCLCAQobVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvY2F0aW9uGAMgASgJEhEKCXN0YXJ0c19hdBgEIAEoCRIQCghkZWFkbGluZRgFIAEoCRIQCghjYXBhY2l0eRgGIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBRIbChNyZXZpZXdlcl9zdHVkZW50X2lkGAggASgFIiwKGVZvbHVudGVlckNsYWltVGFza1JlcXVlc3QSDwoHdGFza19pZBgBIAEoBSJrCiBWb2x1bnRlZXJSZXZpZXdDb21wbGV0aW9uUmVxdWVzdBIVCg1lbnJvbGxtZW50X2lkGAEgASgFEg8KB2FwcHJvdmUYAiABKAgSDwoHbWludXRlcxgDIAEoBRIOCgZyZWFzb24YBCABKAki+gIKElZvbHVudGVlckRhc2hib2FyZBIMCgRuYW1lGAEgASgJEgwKBHJvbGUYAiABKAkSJwoFdGFza3MYAyADKAsyGC5tZW1vcy5hcGkuVm9sdW50ZWVyVGFzaxIzCgtlbnJvbGxtZW50cxgEIAMoCzIeLm1lbW9zLmFwaS5Wb2x1bnRlZXJFbnJvbGxtZW50EjcKDXJlZ2lzdHJhdGlvbnMYBSADKAsyIC5tZW1vcy5hcGkuVm9sdW50ZWVyUmVnaXN0cmF0aW9uEhUKDXRvdGFsX21pbnV0ZXMYBiABKAUSOwoPdGVhY2hlcl9wcm9maWxlGAcgASgLMiIubWVtb3MuYXBpLlZvbHVudGVlclRlYWNoZXJQcm9maWxlEiIKGmNhbl9yZXZpZXdfZGVsZWdhdGVkX3Rhc2tzGAggASgIEjkKEWRlbGVnYXRlZF9yZXZpZXdzGAkgAygLMh4ubWVtb3MuYXBpLlZvbHVudGVlckVucm9sbG1lbnQi9AEKDVZvbHVudGVlclRhc2sSCgoCaWQYASABKAUSDQoFdGl0bGUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEAoIbG9jYXRpb24YBCABKAkSEQoJc3RhcnRzX2F0GAUgASgJEhAKCGRlYWRsaW5lGAYgASgJEhAKCGNhcGFjaXR5GAcgASgFEhkKEWVzdGltYXRlZF9taW51dGVzGAggASgFEg8KB2NsYWltZWQYCSABKAUSFAoMdGVhY2hlcl9uYW1lGAogASgJEhEKCWNhbl9jbGFpbRgLIAEoCBIVCg1yZXZpZXdlcl9uYW1lGAwgASgJItMBChNWb2x1bnRlZXJFbnJvbGxtZW50EgoKAmlkGAEgASgFEg8KB3Rhc2tfaWQYAiABKAUSDQoFdGl0bGUYAyABKAkSFAoMc3R1ZGVudF9uYW1lGAQgASgJEg4KBnN0YXR1cxgFIAEoCRITCgtkZXNjcmlwdGlvbhgGIAEoCRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBRIXCg9hd2FyZGVkX21pbnV0ZXMYCCABKAUSDgoGcmVhc29uGAkgASgJEhEKCXByb29mX2lkcxgKIAMoCSJQChdWb2x1bnRlZXJUZWFjaGVyUHJvZmlsZRIPCgdmYWN1bHR5GAEgASgJEhIKCmRlcGFydG1lbnQYAiABKAkSEAoIcG9zaXRpb24YAyABKAkitAIKE1ZvbHVudGVlckhvdXJSZWNvcmQSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgd0YXNrX2lkGAIgASgFEhIKCnRhc2tfdGl0bGUYAyABKAkSEgoKc3R1ZGVudF9pZBgEIAEoBRIUCgxzdHVkZW50X25hbWUYBSABKAkSEgoKY2xhc3NfbmFtZRgGIAEoCRISCgp0ZWFjaGVyX2lkGAcgASgFEhQKDHRlYWNoZXJfbmFtZRgIIAEoCRIRCglzdGFydHNfYXQYCSABKAkSDgoGc3RhdHVzGAogASgJEh0KFWVzdGltYXRlZF9ob3VyX3RlbnRocxgLIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgMIAEoBRITCgthcHByb3ZlZF9hdBgNIAEoCUoECA4QDyJIChVWb2x1bnRlZXJIb3Vyc1JlY29yZHMSLwoHcmVjb3JkcxgBIAMoCzIeLm1lbW9zLmFwaS5Wb2x1bnRlZXJIb3VyUmVjb3JkIosBChVWb2x1bnRlZXJTdHVkZW50SG91cnMSEgoKc3R1ZGVudF9pZBgBIAEoBRIUCgxzdHVkZW50X25hbWUYAiABKAkSEgoKY2xhc3NfbmFtZRgDIAEoCRIWCg5hcHByb3ZlZF9jb3VudBgEIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgFIAEoBSKnAQoWVm9sdW50ZWVyQXBwcm92ZWRIb3VycxIvCgdyZWNvcmRzGAEgAygLMh4ubWVtb3MuYXBpLlZvbHVudGVlckhvdXJSZWNvcmQSMgoIc3R1ZGVudHMYAiADKAsyIC5tZW1vcy5hcGkuVm9sdW50ZWVyU3R1ZGVudEhvdXJzEiIKGnRvdGFsX2FwcHJvdmVkX2hvdXJfdGVudGhzGAMgASgFSgQIBBAFImQKGlZvbHVudGVlclJldmlld2VyQ2FuZGlkYXRlEhIKCnN0dWRlbnRfaWQYASABKAUSEAoIdXNlcm5hbWUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpjbGFzc19uYW1lGAQgASgJIlYKG1ZvbHVudGVlclJldmlld2VyQ2FuZGlkYXRlcxI3CghzdHVkZW50cxgBIAMoCzIlLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZXZpZXdlckNhbmRpZGF0ZSJXChVWb2x1bnRlZXJSZWdpc3RyYXRpb24SCgoCaWQYASABKAUSEAoIdXNlcm5hbWUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpjbGFzc19uYW1lGAQgASgJMpgHChBWb2x1bnRlZXJTZXJ2aWNlEkUKDEdldERhc2hib2FyZBIWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRodLm1lbW9zLmFwaS5Wb2x1bnRlZXJEYXNoYm9hcmQSUwoSU3VibWl0UmVnaXN0cmF0aW9uEiUubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbklucHV0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Ek4KDUNyZWF0ZVRlYWNoZXISJS5tZW1vcy5hcGkuVm9sdW50ZWVyUmVnaXN0cmF0aW9uSW5wdXQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSWwoSUmV2aWV3UmVnaXN0cmF0aW9uEi0ubWVtb3MuYXBpLlZvbHVudGVlclJldmlld1JlZ2lzdHJhdGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSTQoLUHVibGlzaFRhc2sSJi5tZW1vcy5hcGkuVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5EkkKCUNsYWltVGFzaxIkLm1lbW9zLmFwaS5Wb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5ElcKEFJldmlld0NvbXBsZXRpb24SKy5tZW1vcy5hcGkuVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSUgoUVXBkYXRlVGVhY2hlclByb2ZpbGUSIi5tZW1vcy5hcGkuVm9sdW50ZWVyVGVhY2hlclByb2ZpbGUaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSSwoPR2V0SG91cnNSZWNvcmRzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiAubWVtb3MuYXBpLlZvbHVudGVlckhvdXJzUmVjb3JkcxJNChBHZXRBcHByb3ZlZEhvdXJzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiEubWVtb3MuYXBpLlZvbHVudGVlckFwcHJvdmVkSG91cnMSWAoWTGlzdFJldmlld2VyQ2FuZGlkYXRlcxIWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRomLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZXZpZXdlckNhbmRpZGF0ZXNClAEKDWNvbS5tZW1vcy5hcGlCFVZvbHVudGVlclNlcnZpY2VQcm90b1ABWidnaXRodWIuY29tL3VzZW1lbW9zL21lbW9zL3Byb3RvL2dlbi9hcGmiAgNNQViqAglNZW1vcy5BcGnKAglNZW1vc1xBcGniAhVNZW1vc1xBcGlcR1BCTWV0YWRhdGHqAgpNZW1vczo6QXBpYgZwcm90bzM", [file_google_protobuf_empty]);
+  fileDesc("ChthcGkvdm9sdW50ZWVyX3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSJiChpWb2x1bnRlZXJSZWdpc3RyYXRpb25JbnB1dBIQCgh1c2VybmFtZRgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCmNsYXNzX25hbWUYAyABKAkSEAoIcGFzc3dvcmQYBCABKAkiTgoiVm9sdW50ZWVyUmV2aWV3UmVnaXN0cmF0aW9uUmVxdWVzdBIXCg9yZWdpc3RyYXRpb25faWQYASABKAUSDwoHYXBwcm92ZRgCIAEoCCL8AQobVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvY2F0aW9uGAMgASgJEhEKCXN0YXJ0c19hdBgEIAEoCRIQCghkZWFkbGluZRgFIAEoCRIQCghjYXBhY2l0eRgGIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBRIbChNyZXZpZXdlcl9zdHVkZW50X2lkGAggASgFEjgKC2Nvb3JkaW5hdGVzGAkgASgLMiMubWVtb3MuYXBpLlZvbHVudGVlclRhc2tDb29yZGluYXRlcyIsChlWb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0Eg8KB3Rhc2tfaWQYASABKAUiawogVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgdhcHByb3ZlGAIgASgIEg8KB21pbnV0ZXMYAyABKAUSDgoGcmVhc29uGAQgASgJIvoCChJWb2x1bnRlZXJEYXNoYm9hcmQSDAoEbmFtZRgBIAEoCRIMCgRyb2xlGAIgASgJEicKBXRhc2tzGAMgAygLMhgubWVtb3MuYXBpLlZvbHVudGVlclRhc2sSMwoLZW5yb2xsbWVudHMYBCADKAsyHi5tZW1vcy5hcGkuVm9sdW50ZWVyRW5yb2xsbWVudBI3Cg1yZWdpc3RyYXRpb25zGAUgAygLMiAubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbhIVCg10b3RhbF9taW51dGVzGAYgASgFEjsKD3RlYWNoZXJfcHJvZmlsZRgHIAEoCzIiLm1lbW9zLmFwaS5Wb2x1bnRlZXJUZWFjaGVyUHJvZmlsZRIiChpjYW5fcmV2aWV3X2RlbGVnYXRlZF90YXNrcxgIIAEoCBI5ChFkZWxlZ2F0ZWRfcmV2aWV3cxgJIAMoCzIeLm1lbW9zLmFwaS5Wb2x1bnRlZXJFbnJvbGxtZW50IoQDCg1Wb2x1bnRlZXJUYXNrEgoKAmlkGAEgASgFEg0KBXRpdGxlGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGxvY2F0aW9uGAQgASgJEhEKCXN0YXJ0c19hdBgFIAEoCRIQCghkZWFkbGluZRgGIAEoCRIQCghjYXBhY2l0eRgHIAEoBRIZChFlc3RpbWF0ZWRfbWludXRlcxgIIAEoBRIPCgdjbGFpbWVkGAkgASgFEhQKDHRlYWNoZXJfbmFtZRgKIAEoCRIRCgljYW5fY2xhaW0YCyABKAgSFQoNcmV2aWV3ZXJfbmFtZRgMIAEoCRIbChNyZXZpZXdlcl9zdHVkZW50X2lkGA0gASgFEjgKC2Nvb3JkaW5hdGVzGA4gASgLMiMubWVtb3MuYXBpLlZvbHVudGVlclRhc2tDb29yZGluYXRlcxI3CgthdHRhY2htZW50cxgPIAMoCzIiLm1lbW9zLmFwaS5Wb2x1bnRlZXJUYXNrQXR0YWNobWVudCI/ChhWb2x1bnRlZXJUYXNrQ29vcmRpbmF0ZXMSEAoIbGF0aXR1ZGUYASABKAESEQoJbG9uZ2l0dWRlGAIgASgBIk8KF1ZvbHVudGVlclRhc2tBdHRhY2htZW50EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDAoEbWltZRgDIAEoCRIMCgRzaXplGAQgASgFItMBChNWb2x1bnRlZXJFbnJvbGxtZW50EgoKAmlkGAEgASgFEg8KB3Rhc2tfaWQYAiABKAUSDQoFdGl0bGUYAyABKAkSFAoMc3R1ZGVudF9uYW1lGAQgASgJEg4KBnN0YXR1cxgFIAEoCRITCgtkZXNjcmlwdGlvbhgGIAEoCRIZChFlc3RpbWF0ZWRfbWludXRlcxgHIAEoBRIXCg9hd2FyZGVkX21pbnV0ZXMYCCABKAUSDgoGcmVhc29uGAkgASgJEhEKCXByb29mX2lkcxgKIAMoCSJQChdWb2x1bnRlZXJUZWFjaGVyUHJvZmlsZRIPCgdmYWN1bHR5GAEgASgJEhIKCmRlcGFydG1lbnQYAiABKAkSEAoIcG9zaXRpb24YAyABKAkitAIKE1ZvbHVudGVlckhvdXJSZWNvcmQSFQoNZW5yb2xsbWVudF9pZBgBIAEoBRIPCgd0YXNrX2lkGAIgASgFEhIKCnRhc2tfdGl0bGUYAyABKAkSEgoKc3R1ZGVudF9pZBgEIAEoBRIUCgxzdHVkZW50X25hbWUYBSABKAkSEgoKY2xhc3NfbmFtZRgGIAEoCRISCgp0ZWFjaGVyX2lkGAcgASgFEhQKDHRlYWNoZXJfbmFtZRgIIAEoCRIRCglzdGFydHNfYXQYCSABKAkSDgoGc3RhdHVzGAogASgJEh0KFWVzdGltYXRlZF9ob3VyX3RlbnRocxgLIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgMIAEoBRITCgthcHByb3ZlZF9hdBgNIAEoCUoECA4QDyJIChVWb2x1bnRlZXJIb3Vyc1JlY29yZHMSLwoHcmVjb3JkcxgBIAMoCzIeLm1lbW9zLmFwaS5Wb2x1bnRlZXJIb3VyUmVjb3JkIosBChVWb2x1bnRlZXJTdHVkZW50SG91cnMSEgoKc3R1ZGVudF9pZBgBIAEoBRIUCgxzdHVkZW50X25hbWUYAiABKAkSEgoKY2xhc3NfbmFtZRgDIAEoCRIWCg5hcHByb3ZlZF9jb3VudBgEIAEoBRIcChRhcHByb3ZlZF9ob3VyX3RlbnRocxgFIAEoBSKnAQoWVm9sdW50ZWVyQXBwcm92ZWRIb3VycxIvCgdyZWNvcmRzGAEgAygLMh4ubWVtb3MuYXBpLlZvbHVudGVlckhvdXJSZWNvcmQSMgoIc3R1ZGVudHMYAiADKAsyIC5tZW1vcy5hcGkuVm9sdW50ZWVyU3R1ZGVudEhvdXJzEiIKGnRvdGFsX2FwcHJvdmVkX2hvdXJfdGVudGhzGAMgASgFSgQIBBAFImQKGlZvbHVudGVlclJldmlld2VyQ2FuZGlkYXRlEhIKCnN0dWRlbnRfaWQYASABKAUSEAoIdXNlcm5hbWUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpjbGFzc19uYW1lGAQgASgJIlYKG1ZvbHVudGVlclJldmlld2VyQ2FuZGlkYXRlcxI3CghzdHVkZW50cxgBIAMoCzIlLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZXZpZXdlckNhbmRpZGF0ZSJXChVWb2x1bnRlZXJSZWdpc3RyYXRpb24SCgoCaWQYASABKAUSEAoIdXNlcm5hbWUYAiABKAkSDAoEbmFtZRgDIAEoCRISCgpjbGFzc19uYW1lGAQgASgJMpgHChBWb2x1bnRlZXJTZXJ2aWNlEkUKDEdldERhc2hib2FyZBIWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRodLm1lbW9zLmFwaS5Wb2x1bnRlZXJEYXNoYm9hcmQSUwoSU3VibWl0UmVnaXN0cmF0aW9uEiUubWVtb3MuYXBpLlZvbHVudGVlclJlZ2lzdHJhdGlvbklucHV0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5Ek4KDUNyZWF0ZVRlYWNoZXISJS5tZW1vcy5hcGkuVm9sdW50ZWVyUmVnaXN0cmF0aW9uSW5wdXQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSWwoSUmV2aWV3UmVnaXN0cmF0aW9uEi0ubWVtb3MuYXBpLlZvbHVudGVlclJldmlld1JlZ2lzdHJhdGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSTQoLUHVibGlzaFRhc2sSJi5tZW1vcy5hcGkuVm9sdW50ZWVyUHVibGlzaFRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5EkkKCUNsYWltVGFzaxIkLm1lbW9zLmFwaS5Wb2x1bnRlZXJDbGFpbVRhc2tSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5ElcKEFJldmlld0NvbXBsZXRpb24SKy5tZW1vcy5hcGkuVm9sdW50ZWVyUmV2aWV3Q29tcGxldGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSUgoUVXBkYXRlVGVhY2hlclByb2ZpbGUSIi5tZW1vcy5hcGkuVm9sdW50ZWVyVGVhY2hlclByb2ZpbGUaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSSwoPR2V0SG91cnNSZWNvcmRzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiAubWVtb3MuYXBpLlZvbHVudGVlckhvdXJzUmVjb3JkcxJNChBHZXRBcHByb3ZlZEhvdXJzEhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5GiEubWVtb3MuYXBpLlZvbHVudGVlckFwcHJvdmVkSG91cnMSWAoWTGlzdFJldmlld2VyQ2FuZGlkYXRlcxIWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRomLm1lbW9zLmFwaS5Wb2x1bnRlZXJSZXZpZXdlckNhbmRpZGF0ZXNClAEKDWNvbS5tZW1vcy5hcGlCFVZvbHVudGVlclNlcnZpY2VQcm90b1ABWidnaXRodWIuY29tL3VzZW1lbW9zL21lbW9zL3Byb3RvL2dlbi9hcGmiAgNNQViqAglNZW1vcy5BcGnKAglNZW1vc1xBcGniAhVNZW1vc1xBcGlcR1BCTWV0YWRhdGHqAgpNZW1vczo6QXBpYgZwcm90bzM", [file_google_protobuf_empty]);
 
 /**
  * @generated from message memos.api.VolunteerRegistrationInput
@@ -111,6 +111,11 @@ export type VolunteerPublishTaskRequest = Message<"memos.api.VolunteerPublishTas
    * @generated from field: int32 reviewer_student_id = 8;
    */
   reviewerStudentId: number;
+
+  /**
+   * @generated from field: memos.api.VolunteerTaskCoordinates coordinates = 9;
+   */
+  coordinates?: VolunteerTaskCoordinates | undefined;
 };
 
 /**
@@ -289,6 +294,21 @@ export type VolunteerTask = Message<"memos.api.VolunteerTask"> & {
    * @generated from field: string reviewer_name = 12;
    */
   reviewerName: string;
+
+  /**
+   * @generated from field: int32 reviewer_student_id = 13;
+   */
+  reviewerStudentId: number;
+
+  /**
+   * @generated from field: memos.api.VolunteerTaskCoordinates coordinates = 14;
+   */
+  coordinates?: VolunteerTaskCoordinates | undefined;
+
+  /**
+   * @generated from field: repeated memos.api.VolunteerTaskAttachment attachments = 15;
+   */
+  attachments: VolunteerTaskAttachment[];
 };
 
 /**
@@ -297,6 +317,60 @@ export type VolunteerTask = Message<"memos.api.VolunteerTask"> & {
  */
 export const VolunteerTaskSchema: GenMessage<VolunteerTask> = /*@__PURE__*/
   messageDesc(file_api_volunteer_service, 6);
+
+/**
+ * @generated from message memos.api.VolunteerTaskCoordinates
+ */
+export type VolunteerTaskCoordinates = Message<"memos.api.VolunteerTaskCoordinates"> & {
+  /**
+   * @generated from field: double latitude = 1;
+   */
+  latitude: number;
+
+  /**
+   * @generated from field: double longitude = 2;
+   */
+  longitude: number;
+};
+
+/**
+ * Describes the message memos.api.VolunteerTaskCoordinates.
+ * Use `create(VolunteerTaskCoordinatesSchema)` to create a new message.
+ */
+export const VolunteerTaskCoordinatesSchema: GenMessage<VolunteerTaskCoordinates> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 7);
+
+/**
+ * @generated from message memos.api.VolunteerTaskAttachment
+ */
+export type VolunteerTaskAttachment = Message<"memos.api.VolunteerTaskAttachment"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string mime = 3;
+   */
+  mime: string;
+
+  /**
+   * @generated from field: int32 size = 4;
+   */
+  size: number;
+};
+
+/**
+ * Describes the message memos.api.VolunteerTaskAttachment.
+ * Use `create(VolunteerTaskAttachmentSchema)` to create a new message.
+ */
+export const VolunteerTaskAttachmentSchema: GenMessage<VolunteerTaskAttachment> = /*@__PURE__*/
+  messageDesc(file_api_volunteer_service, 8);
 
 /**
  * @generated from message memos.api.VolunteerEnrollment
@@ -358,7 +432,7 @@ export type VolunteerEnrollment = Message<"memos.api.VolunteerEnrollment"> & {
  * Use `create(VolunteerEnrollmentSchema)` to create a new message.
  */
 export const VolunteerEnrollmentSchema: GenMessage<VolunteerEnrollment> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 7);
+  messageDesc(file_api_volunteer_service, 9);
 
 /**
  * @generated from message memos.api.VolunteerTeacherProfile
@@ -385,7 +459,7 @@ export type VolunteerTeacherProfile = Message<"memos.api.VolunteerTeacherProfile
  * Use `create(VolunteerTeacherProfileSchema)` to create a new message.
  */
 export const VolunteerTeacherProfileSchema: GenMessage<VolunteerTeacherProfile> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 8);
+  messageDesc(file_api_volunteer_service, 10);
 
 /**
  * @generated from message memos.api.VolunteerHourRecord
@@ -464,7 +538,7 @@ export type VolunteerHourRecord = Message<"memos.api.VolunteerHourRecord"> & {
  * Use `create(VolunteerHourRecordSchema)` to create a new message.
  */
 export const VolunteerHourRecordSchema: GenMessage<VolunteerHourRecord> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 9);
+  messageDesc(file_api_volunteer_service, 11);
 
 /**
  * @generated from message memos.api.VolunteerHoursRecords
@@ -481,7 +555,7 @@ export type VolunteerHoursRecords = Message<"memos.api.VolunteerHoursRecords"> &
  * Use `create(VolunteerHoursRecordsSchema)` to create a new message.
  */
 export const VolunteerHoursRecordsSchema: GenMessage<VolunteerHoursRecords> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 10);
+  messageDesc(file_api_volunteer_service, 12);
 
 /**
  * @generated from message memos.api.VolunteerStudentHours
@@ -518,7 +592,7 @@ export type VolunteerStudentHours = Message<"memos.api.VolunteerStudentHours"> &
  * Use `create(VolunteerStudentHoursSchema)` to create a new message.
  */
 export const VolunteerStudentHoursSchema: GenMessage<VolunteerStudentHours> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 11);
+  messageDesc(file_api_volunteer_service, 13);
 
 /**
  * @generated from message memos.api.VolunteerApprovedHours
@@ -545,7 +619,7 @@ export type VolunteerApprovedHours = Message<"memos.api.VolunteerApprovedHours">
  * Use `create(VolunteerApprovedHoursSchema)` to create a new message.
  */
 export const VolunteerApprovedHoursSchema: GenMessage<VolunteerApprovedHours> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 12);
+  messageDesc(file_api_volunteer_service, 14);
 
 /**
  * @generated from message memos.api.VolunteerReviewerCandidate
@@ -577,7 +651,7 @@ export type VolunteerReviewerCandidate = Message<"memos.api.VolunteerReviewerCan
  * Use `create(VolunteerReviewerCandidateSchema)` to create a new message.
  */
 export const VolunteerReviewerCandidateSchema: GenMessage<VolunteerReviewerCandidate> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 13);
+  messageDesc(file_api_volunteer_service, 15);
 
 /**
  * @generated from message memos.api.VolunteerReviewerCandidates
@@ -594,7 +668,7 @@ export type VolunteerReviewerCandidates = Message<"memos.api.VolunteerReviewerCa
  * Use `create(VolunteerReviewerCandidatesSchema)` to create a new message.
  */
 export const VolunteerReviewerCandidatesSchema: GenMessage<VolunteerReviewerCandidates> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 14);
+  messageDesc(file_api_volunteer_service, 16);
 
 /**
  * @generated from message memos.api.VolunteerRegistration
@@ -626,7 +700,7 @@ export type VolunteerRegistration = Message<"memos.api.VolunteerRegistration"> &
  * Use `create(VolunteerRegistrationSchema)` to create a new message.
  */
 export const VolunteerRegistrationSchema: GenMessage<VolunteerRegistration> = /*@__PURE__*/
-  messageDesc(file_api_volunteer_service, 15);
+  messageDesc(file_api_volunteer_service, 17);
 
 /**
  * @generated from service memos.api.VolunteerService

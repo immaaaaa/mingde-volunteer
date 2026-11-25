@@ -115,6 +115,7 @@ export const useAudioRecorder = (options: UseAudioRecorderOptions) => {
     setError(undefined);
 
     return () => {
+      startRequestIdRef.current += 1;
       resetRecorderRefs();
     };
     // Mount-only: detect support once and tear down on unmount.

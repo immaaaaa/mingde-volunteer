@@ -39,6 +39,7 @@ message VolunteerPublishTaskRequest {
   int32 capacity = 6;
   int32 estimated_minutes = 7;
   int32 reviewer_student_id = 8;
+  VolunteerTaskCoordinates coordinates = 9;
 }
 
 message VolunteerClaimTaskRequest {
@@ -77,6 +78,21 @@ message VolunteerTask {
   string teacher_name = 10;
   bool can_claim = 11;
   string reviewer_name = 12;
+  int32 reviewer_student_id = 13;
+  VolunteerTaskCoordinates coordinates = 14;
+  repeated VolunteerTaskAttachment attachments = 15;
+}
+
+message VolunteerTaskCoordinates {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+message VolunteerTaskAttachment {
+  string id = 1;
+  string name = 2;
+  string mime = 3;
+  int32 size = 4;
 }
 
 message VolunteerEnrollment {
