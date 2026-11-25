@@ -23,7 +23,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
         $env:CGO_ENABLED = '0'
         $env:GOARCH = 'amd64'
-        $stage = New-Item -ItemType Directory -Path (Join-Path $root ('tmp/package-' + [guid]::NewGuid().ToString('N')))
+        $scratch = New-Item -ItemType Directory -Path (Join-Path $root 'tmp') -Force
+        $stage = New-Item -ItemType Directory -Path (Join-Path $scratch.FullName ('package-' + [guid]::NewGuid().ToString('N')))
         foreach ($platform in @('linux', 'windows')) {
             $env:GOOS = $platform
             $name = if ($platform -eq 'windows') { 'volunteer-windows-amd64.exe' } else { 'volunteer-linux-amd64' }

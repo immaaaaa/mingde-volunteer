@@ -4,11 +4,11 @@
 
 ## 生成版本
 
-在 Windows 安装 Go、Node.js 和 pnpm，把 `go.exe` 放进 `PATH`，在干净的已提交源码上执行。下面用 `26.11.3` 举例。
+在 Windows 安装 Go、Node.js 和 pnpm，把 `go.exe` 放进 `PATH`，在干净的已提交源码上执行。下面用 `26.11.4` 举例。
 
 ```powershell
-git tag -a school/26.11.3 -m '明德书院志愿服务 26.11.3'
-.\scripts\package-volunteer.ps1 -Version 26.11.3
+git tag -a school/26.11.4 -m '明德书院志愿服务 26.11.4'
+.\scripts\package-volunteer.ps1 -Version 26.11.4
 ```
 
 ## 在 Linux x86-64 安装
@@ -19,9 +19,9 @@ git tag -a school/26.11.3 -m '明德书院志愿服务 26.11.3'
 sha256sum -c SHA256SUMS
 sudo useradd --system --home-dir /var/lib/volunteer --shell /usr/sbin/nologin volunteer
 sudo install -d -o volunteer -g volunteer -m 0750 /var/lib/volunteer
-sudo install -d -m 0755 /opt/volunteer/releases/26.11.3
-sudo install -m 0755 volunteer-linux-amd64 /opt/volunteer/releases/26.11.3/
-sudo ln -sfn /opt/volunteer/releases/26.11.3 /opt/volunteer/current
+sudo install -d -m 0755 /opt/volunteer/releases/26.11.4
+sudo install -m 0755 volunteer-linux-amd64 /opt/volunteer/releases/26.11.4/
+sudo ln -sfn /opt/volunteer/releases/26.11.4 /opt/volunteer/current
 sudo install -m 0644 volunteer.service /etc/systemd/system/volunteer.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now volunteer

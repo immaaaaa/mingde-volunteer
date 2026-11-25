@@ -107,7 +107,7 @@
 .school-main {
   min-width: 0;
 }
-.school-primary-nav {
+.school-nav.school-primary-nav {
   align-self: start;
   margin-bottom: 0;
   padding: 0.5rem;
@@ -120,7 +120,7 @@
   align-items: center;
   gap: 0.55rem;
 }
-.school-primary-nav button[aria-current="page"] {
+.school-nav.school-primary-nav button[aria-current="page"] {
   background: var(--school-blue-soft);
   color: var(--school-blue-text);
 }
@@ -130,7 +130,7 @@
     gap: 1.5rem;
     padding-block-start: 1.5rem;
   }
-  .school-primary-nav {
+  .school-nav.school-primary-nav {
     position: sticky;
     top: 1rem;
     display: grid;
