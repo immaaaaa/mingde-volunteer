@@ -32,6 +32,19 @@ type HoursExportRow struct {
 	HourTenths                         int32
 }
 
+// ActivityDate is the published activity shown on the school calendar.
+type ActivityDate struct {
+	ID       int32  `json:"id"`
+	Title    string `json:"title"`
+	StartsAt string `json:"startsAt"`
+}
+
+// AttendanceEntry is an enrollment on the task's downloadable roster.
+type AttendanceEntry struct {
+	Number, Name    string
+	ApprovedMinutes int32
+}
+
 // TeacherProfile holds the teacher's optional personal details.
 type TeacherProfile struct {
 	Faculty, Department, Position string

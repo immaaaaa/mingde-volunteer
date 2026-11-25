@@ -28,6 +28,8 @@ type Repository interface {
 	SaveTask(context.Context, Actor, Task, []string, []TaskAttachment) ([]string, error)
 	DeleteTask(context.Context, Actor, int32) error
 	Tasks(context.Context, Actor) ([]Task, error)
+	ActivityDates(context.Context, Actor) ([]ActivityDate, error)
+	TaskAttendance(context.Context, Actor, int32) (ActivityDate, []AttendanceEntry, error)
 	Claim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
 	Review(context.Context, Actor, int32, bool, int32, string) error

@@ -26,6 +26,10 @@ const workbookDocumentNS = "http://schemas.openxmlformats.org/officeDocument/200
 const workbookPackageNS = "http://schemas.openxmlformats.org/package/2006/relationships"
 
 func hoursWorkbook(batch school.HoursExport, records []school.HoursExportRow) ([]byte, error) {
+	return singleSheetWorkbook("Sheet1", hoursWorkbookStyles, hoursWorkbookTheme, hoursWorksheet(batch, records))
+}
+
+func singleSheetWorkbook(name, styles, theme, sheet string) ([]byte, error) {
 	var data bytes.Buffer
 	book := zip.NewWriter(&data)
 	parts := []struct{ name, content string }{
@@ -37,15 +41,15 @@ func hoursWorkbook(batch school.HoursExport, records []school.HoursExportRow) ([
 <Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>
 </Types>`},
 		{"_rels/.rels", `<Relationships xmlns="` + workbookPackageNS + `"><Relationship Id="rId1" Type="` + workbookDocumentNS + `/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-		{"xl/workbook.xml", `<workbook xmlns="` + workbookSheetNS + `" xmlns:r="` + workbookDocumentNS + `"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+		{"xl/workbook.xml", `<workbook xmlns="` + workbookSheetNS + `" xmlns:r="` + workbookDocumentNS + `"><sheets><sheet name="` + name + `" sheetId="1" r:id="rId1"/></sheets></workbook>`},
 		{"xl/_rels/workbook.xml.rels", `<Relationships xmlns="` + workbookPackageNS + `">
 <Relationship Id="rId1" Type="` + workbookDocumentNS + `/worksheet" Target="worksheets/sheet1.xml"/>
 <Relationship Id="rId2" Type="` + workbookDocumentNS + `/styles" Target="styles.xml"/>
 <Relationship Id="rId3" Type="` + workbookDocumentNS + `/theme" Target="theme/theme1.xml"/>
 </Relationships>`},
-		{"xl/styles.xml", hoursWorkbookStyles},
-		{"xl/theme/theme1.xml", hoursWorkbookTheme},
-		{"xl/worksheets/sheet1.xml", hoursWorksheet(batch, records)},
+		{"xl/styles.xml", styles},
+		{"xl/theme/theme1.xml", theme},
+		{"xl/worksheets/sheet1.xml", sheet},
 	}
 	for _, part := range parts {
 		entry, err := book.Create(part.name)

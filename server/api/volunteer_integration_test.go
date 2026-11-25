@@ -83,6 +83,17 @@ func TestVolunteerWorkflow(t *testing.T) {
 		require.Equal(t, code, status, "%s: %s", path, response)
 		return response
 	}
+	worksheet := func(workbook []byte) string {
+		t.Helper()
+		book, err := zip.NewReader(bytes.NewReader(workbook), int64(len(workbook)))
+		require.NoError(t, err)
+		sheet, err := book.Open("xl/worksheets/sheet1.xml")
+		require.NoError(t, err)
+		content, err := io.ReadAll(sheet)
+		require.NoError(t, err)
+		require.NoError(t, sheet.Close())
+		return string(content)
+	}
 	const password = "School-Test-123"
 	login := func(name string) string {
 		response := expect(200, "AuthService/SignIn", "", map[string]any{
@@ -108,6 +119,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(400, "VolunteerService/SubmitRegistration", "", account("student1"))
 	for i, name := range []string{"student1", "student2", "reviewer1"} {
 		studentAccount := account(name)
+		if i == 0 {
+			delete(studentAccount, "className")
+		}
 		studentAccount["volunteerNumber"] = "00000" + strconv.Itoa(i+1)
 		expect(200, "VolunteerService/SubmitRegistration", "", studentAccount)
 	}
@@ -176,6 +190,22 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "0.1")
 	task["estimatedMinutes"] = 60
 	expect(200, "VolunteerService/PublishTask", teacher, task)
+	const datesPath = "/api/volunteer/activity-dates"
+	const attendancePath = "/api/volunteer/tasks/1/attendance.xlsx"
+	for _, restricted := range []string{datesPath, attendancePath} {
+		code, _ := call("GET", restricted, "", "", nil)
+		require.Equal(t, 401, code)
+		code, _ = call("GET", restricted, students[0], "", nil)
+		require.Equal(t, 403, code)
+	}
+	code, dates := call("GET", datesPath, otherTeacher, "", nil)
+	require.Equal(t, 200, code)
+	require.Contains(t, string(dates), "图书整理")
+	code, _ = call("GET", attendancePath, otherTeacher, "", nil)
+	require.Equal(t, 403, code)
+	code, blankRoster := call("GET", attendancePath, admin, "", nil)
+	require.Equal(t, 200, code)
+	require.Contains(t, worksheet(blankRoster), "报名 0 人")
 	var wait sync.WaitGroup
 	statuses := make([]int, 2)
 	for i, token := range students {
@@ -259,6 +289,14 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(approvedHours), `"status":"approved"`)
 	require.Contains(t, string(approvedHours), `"totalApprovedHourTenths":12`)
 	require.Contains(t, string(approvedHours), `"approvedCount":1`)
+	code, attendance := call("GET", attendancePath, teacher, "", nil)
+	require.Equal(t, 200, code)
+	signInSheet := worksheet(attendance)
+	require.Contains(t, signInSheet, "明德书院义工服务签到表")
+	require.Contains(t, signInSheet, "时长（小时）")
+	require.Contains(t, signInSheet, `t="inlineStr"><is><t xml:space="preserve">00000`)
+	require.Contains(t, signInSheet, `<c r="D4" s="4"/><c r="E4" s="4"/><c r="F4" s="5"><v>1.2</v></c>`)
+	require.Contains(t, signInSheet, `<mergeCell ref="G4:G14"/>`)
 
 	status, _ = call("PUT", "/api/volunteer/images/icon", winner, "image/png", bytes.NewReader(photo.Bytes()))
 	require.Equal(t, 403, status)
@@ -405,17 +443,11 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 403, status)
 	status, workbook := call("GET", exportPath, teacher, "", nil)
 	require.Equal(t, 200, status)
-	book, err := zip.NewReader(bytes.NewReader(workbook), int64(len(workbook)))
-	require.NoError(t, err)
-	sheet, err := book.Open("xl/worksheets/sheet1.xml")
-	require.NoError(t, err)
-	xmlBytes, err := io.ReadAll(sheet)
-	require.NoError(t, err)
-	require.NoError(t, sheet.Close())
-	require.Contains(t, string(xmlBytes), `t="inlineStr"><is><t xml:space="preserve">00000`)
-	require.Contains(t, string(xmlBytes), `<v>3.2</v>`)
-	require.Contains(t, string(xmlBytes), `李伯威`)
-	require.NotContains(t, string(xmlBytes), `<f>`)
+	exportSheet := worksheet(workbook)
+	require.Contains(t, exportSheet, `t="inlineStr"><is><t xml:space="preserve">00000`)
+	require.Contains(t, exportSheet, `<v>3.2</v>`)
+	require.Contains(t, exportSheet, `李伯威`)
+	require.NotContains(t, exportSheet, `<f>`)
 	batchID := map[string]int{"exportId": 1}
 	expect(403, "VolunteerService/ArchiveHoursExport", winner, batchID)
 	expect(200, "VolunteerService/ArchiveHoursExport", teacher, batchID)

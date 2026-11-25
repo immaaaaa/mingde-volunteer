@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
+import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
@@ -14,8 +14,9 @@ import {
   volunteerReviewerCandidatesKey,
 } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
+import { showErrorToast } from "@/lib/toast";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
-import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
+import { type VolunteerAction as Action, downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
@@ -43,9 +44,34 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 
 type Tab = "tasks" | "records" | "hours" | "accounts" | "profile";
 
-function TaskCard({ task, student, teacher, run }: { task: VolunteerTask; student: boolean; teacher: boolean; run: Action }) {
+function TaskCard({
+  task,
+  student,
+  teacher,
+  canExport,
+  run,
+}: {
+  task: VolunteerTask;
+  student: boolean;
+  teacher: boolean;
+  canExport: boolean;
+  run: Action;
+}) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  async function downloadAttendance() {
+    setDownloading(true);
+    try {
+      const title = task.title.replace(/[^\p{L}\p{N} _-]/gu, "_").slice(0, 64);
+      await downloadSchoolFile(`tasks/${task.id}/attendance.xlsx`, `签到表_${title}_${task.id}.xlsx`);
+    } catch (error) {
+      showErrorToast(getErrorMessage(error, "下载签到表失败。"));
+    } finally {
+      setDownloading(false);
+    }
+  }
   if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} />;
   return (
     <article className="school-card">
@@ -107,27 +133,35 @@ function TaskCard({ task, student, teacher, run }: { task: VolunteerTask; studen
           ))}
         </div>
       )}
+      {canExport && (
+        <div className="school-actions">
+          <Button variant="neutral" disabled={downloading} onClick={() => void downloadAttendance()}>
+            <Download />
+            {downloading ? "正在导出…" : "导出签到表"}
+          </Button>
+          {teacher && (
+            <>
+              <Button variant="ghost" onClick={() => setEditing(true)}>
+                修改任务
+              </Button>
+              <Button variant="ghost" onClick={() => setDeleting(true)}>
+                删除任务
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       {teacher && (
-        <>
-          <div className="school-actions">
-            <Button variant="neutral" onClick={() => setEditing(true)}>
-              修改任务
-            </Button>
-            <Button variant="ghost" onClick={() => setDeleting(true)}>
-              删除任务
-            </Button>
-          </div>
-          <ConfirmDialog
-            open={deleting}
-            onOpenChange={setDeleting}
-            title="删除任务？"
-            description="任务将从广场移除，停止报名和新的完成申请。已提交的申请仍可审批，已批准工时会保留。"
-            confirmLabel="确认删除"
-            cancelLabel="取消"
-            confirmVariant="danger"
-            onConfirm={() => run(() => schoolFetch(`tasks/${task.id}`, { method: "DELETE" }), "任务已删除。")}
-          />
-        </>
+        <ConfirmDialog
+          open={deleting}
+          onOpenChange={setDeleting}
+          title="删除任务？"
+          description="任务将从广场移除，停止报名和新的完成申请。已提交的申请仍可审批，已批准工时会保留。"
+          confirmLabel="确认删除"
+          cancelLabel="取消"
+          confirmVariant="danger"
+          onConfirm={() => run(() => schoolFetch(`tasks/${task.id}`, { method: "DELETE" }), "任务已删除。")}
+        />
       )}
       {student && (
         <Button
@@ -512,7 +546,7 @@ export default function VolunteerDashboard() {
                 {data.tasks.length ? (
                   <div className="school-grid">
                     {data.tasks.map((task) => (
-                      <TaskCard key={task.id} task={task} student={student} teacher={teacher} run={run} />
+                      <TaskCard key={task.id} task={task} student={student} teacher={teacher} canExport={teacher || admin} run={run} />
                     ))}
                   </div>
                 ) : (
@@ -582,7 +616,8 @@ export default function VolunteerDashboard() {
                     <div className="school-request" key={r.id}>
                       <strong>{r.name}</strong>
                       <p>
-                        {r.username} · {r.className}
+                        {r.username}
+                        {r.className ? ` · ${r.className}` : ""}
                         {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
                       </p>
                       <form

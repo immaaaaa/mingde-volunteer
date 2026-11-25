@@ -9,3 +9,13 @@ export async function schoolFetch(path: string, init?: RequestInit) {
   if (!res.ok) throw new Error((await res.text()).trim());
   return res;
 }
+
+export async function downloadSchoolFile(path: string, filename: string) {
+  const response = await schoolFetch(path);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

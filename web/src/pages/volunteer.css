@@ -438,7 +438,9 @@
   gap: 0.6rem;
   margin-bottom: 1rem;
 }
-.school-report-filter select {
+.school-report-filter select,
+.school-overview-filters select,
+.school-calendar-metric select {
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--mu-edge);
   border-radius: var(--mu-radius-md);
@@ -446,7 +448,9 @@
   color: var(--mu-text);
 }
 
-.school-report-filter select:focus-visible {
+.school-report-filter select:focus-visible,
+.school-overview-filters select:focus-visible,
+.school-calendar-metric select:focus-visible {
   border-color: var(--mu-focus);
 }
 .school-report-sections {
@@ -465,6 +469,175 @@
 .school-report-summary dd {
   font-weight: 650;
   margin-top: 0.2rem;
+}
+.school-overview-filters {
+  display: grid;
+  grid-template-columns: minmax(6rem, 0.55fr) repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.school-overview-filters > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+.school-overview-filters label {
+  color: var(--mu-text-secondary);
+}
+.school-overview-filters select {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+}
+.school-overview-summary,
+.school-overview-profiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.school-overview-summary dt,
+.school-overview-heading,
+.school-calendar-metric,
+.school-heatmap-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.school-overview-heading {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.school-overview-summary dt {
+  color: var(--mu-text-secondary);
+}
+.school-overview-summary dd {
+  margin-top: 0.55rem;
+}
+.school-overview-icon {
+  display: grid;
+  width: 1.85rem;
+  height: 1.85rem;
+  place-items: center;
+  border-radius: var(--mu-radius-md);
+  background: var(--school-blue-soft);
+  color: var(--school-blue-text);
+}
+.school-card.school-calendar {
+  gap: 1.05rem;
+  min-width: 0;
+}
+.school-heatmap-scroll {
+  overflow-x: auto;
+  padding: 0.2rem 0.25rem 0.55rem;
+}
+.school-heatmap {
+  --day-size: 1rem;
+  --day-gap: 0.22rem;
+  display: flex;
+  width: max-content;
+  gap: 0.65rem;
+}
+.school-heatmap-weeks,
+.school-heatmap-weekdays {
+  display: grid;
+  gap: var(--day-gap);
+  grid-template-rows: 1.15rem repeat(7, var(--day-size));
+}
+.school-heatmap-weeks {
+  grid-template-columns: repeat(var(--weeks), var(--day-size));
+}
+.school-heatmap-weekdays,
+.school-heatmap-month,
+.school-heatmap-legend {
+  color: var(--mu-text-secondary);
+}
+.school-heatmap-weekdays {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding-inline-end: 0.2rem;
+  background: var(--mu-surface);
+}
+.school-heatmap-weekdays span:nth-child(1) {
+  grid-row: 2;
+}
+.school-heatmap-weekdays span:nth-child(2) {
+  grid-row: 4;
+}
+.school-heatmap-weekdays span:nth-child(3) {
+  grid-row: 6;
+}
+.school-heatmap-weekdays span:nth-child(4) {
+  grid-row: 8;
+}
+.school-heatmap-month {
+  grid-row: 1;
+  white-space: nowrap;
+}
+.school-heatmap-day {
+  display: inline-block;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.22rem;
+  background: var(--mu-line);
+}
+button.school-heatmap-day {
+  cursor: pointer;
+}
+.school-heatmap-day[data-level="1"] {
+  background: light-dark(#cedcf7, #263e62);
+}
+.school-heatmap-day[data-level="2"] {
+  background: light-dark(#9ab8ef, #335b96);
+}
+.school-heatmap-day[data-level="3"] {
+  background: light-dark(#5483d3, #578ad9);
+}
+.school-heatmap-day[data-level="4"] {
+  background: light-dark(#2350a3, #9ebefa);
+}
+.school-heatmap-day[aria-pressed="true"],
+button.school-heatmap-day:hover {
+  border-color: var(--mu-text);
+}
+.school-heatmap-day[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--mu-surface);
+}
+.school-heatmap-legend {
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+.school-heatmap-legend .school-heatmap-day {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.school-activity-list {
+  margin: 0;
+  padding: 0.25rem 0.85rem;
+  list-style: none;
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-md);
+  background: var(--mu-surface);
+}
+.school-activity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0;
+}
+.school-activity-list li + li {
+  border-top: 1px solid var(--mu-line);
+}
+@media (max-width: 700px) {
+  .school-overview-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .school-overview-profiles {
+    grid-template-columns: 1fr;
+  }
+  .school-overview-summary dt {
+    flex-wrap: wrap;
+  }
 }
 .school-report-table {
   overflow-x: auto;

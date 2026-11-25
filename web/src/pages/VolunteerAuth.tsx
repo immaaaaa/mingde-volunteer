@@ -20,15 +20,7 @@ export function AccountFields({ student = false }: { student?: boolean }) {
         {student ? "学号" : "账号"}
         <input name="username" required maxLength={36} pattern="[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?" autoComplete="username" />
       </label>
-      {student && (
-        <>
-          <VolunteerNumberField />
-          <label>
-            班级
-            <input name="className" required maxLength={40} />
-          </label>
-        </>
-      )}
+      {student && <VolunteerNumberField />}
       <label>
         密码
         <input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
@@ -51,7 +43,6 @@ export function accountValues(form: HTMLFormElement) {
   return {
     name: String(data.get("name") ?? ""),
     username: String(data.get("username") ?? ""),
-    className: String(data.get("className") ?? ""),
     volunteerNumber: String(data.get("volunteerNumber") ?? ""),
     password: String(data.get("password") ?? ""),
   };

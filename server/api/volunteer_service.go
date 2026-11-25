@@ -59,6 +59,8 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("POST /api/volunteer/tasks", service.saveTask)
 	mux.HandleFunc("PUT /api/volunteer/tasks/{id}", service.saveTask)
 	mux.HandleFunc("DELETE /api/volunteer/tasks/{id}", service.deleteTask)
+	mux.HandleFunc("GET /api/volunteer/tasks/{id}/attendance.xlsx", service.downloadAttendance)
+	mux.HandleFunc("GET /api/volunteer/activity-dates", service.activityDates)
 	mux.HandleFunc("GET /api/volunteer/task-files/{id}", service.readTaskAttachment)
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/submission", service.submit)
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
@@ -129,7 +131,7 @@ func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school
 	}
 	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < schoolPasswordMinBytes || len(req.GetPassword()) > schoolPasswordMaxBytes ||
 		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
-		(student && application.ClassName == "") || utf8.RuneCountInString(application.ClassName) > 40 {
+		utf8.RuneCountInString(application.ClassName) > 40 {
 		return application, school.ErrInvalid
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)

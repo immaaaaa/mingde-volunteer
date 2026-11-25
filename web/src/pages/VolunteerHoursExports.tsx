@@ -1,4 +1,4 @@
-import { Button, Collapsible, Field, Input, Radio, RadioGroup } from "@usememos/ui";
+import { Button, Field, Input } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { volunteerServiceClient as api } from "@/connect";
@@ -6,19 +6,14 @@ import { useVolunteerApprovedHours, useVolunteerHoursExports } from "@/hooks/use
 import { getErrorMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
 import { formatHourTenths } from "@/lib/volunteer-hours";
-import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
+import { downloadSchoolFile, type VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHoursExport } from "@/types/proto/api/volunteer_service_pb";
 
 const exportStates: Record<string, string> = { pending: "待确认导入", archived: "已归档", restored: "已恢复" };
+const exportScopes = { month: "按月", task: "按活动", dates: "按日期" } as const;
 
-async function download(batch: VolunteerHoursExport) {
-  const response = await schoolFetch(`hours-exports/${batch.id}`);
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `义工时_${batch.startDate}_${batch.endDate}_${batch.id}.xlsx`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function download(batch: VolunteerHoursExport) {
+  return downloadSchoolFile(`hours-exports/${batch.id}`, `义工时_${batch.startDate}_${batch.endDate}_${batch.id}.xlsx`);
 }
 
 export default function VolunteerHoursExports({ run, dateFormatter }: { run: VolunteerAction; dateFormatter: Intl.DateTimeFormat }) {
@@ -62,21 +57,19 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
         <p className="mu-body text-mu-text-secondary">
           按活动日期（北京时间）汇总，每个学生一行。跨日期的服务日期及未记录的签到、签退时间留空。
         </p>
-        <RadioGroup
-          aria-label="导出范围"
-          value={scope === "dates" ? "" : scope}
-          onValueChange={(value) => setScope(value === "task" ? "task" : "month")}
-          className="flex flex-wrap gap-4"
-        >
-          <label className="mu-label flex items-center gap-2">
-            <Radio value="month" aria-label="按月" />
-            按月
-          </label>
-          <label className="mu-label flex items-center gap-2">
-            <Radio value="task" aria-label="按志愿活动" />
-            按志愿活动
-          </label>
-        </RadioGroup>
+        <div role="group" aria-label="导出范围" className="school-actions">
+          {(Object.keys(exportScopes) as (keyof typeof exportScopes)[]).map((value) => (
+            <Button
+              key={value}
+              type="button"
+              variant={scope === value ? "primary" : "neutral"}
+              aria-pressed={scope === value}
+              onClick={() => setScope(value)}
+            >
+              {exportScopes[value]}
+            </Button>
+          ))}
+        </div>
         {scope === "month" && (
           <Field.Root name="month">
             <Field.Label>活动月份</Field.Label>
@@ -110,23 +103,18 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
         {scope === "task" && approved.data && activityOptions.length === 0 && (
           <p className="mu-body text-mu-text-secondary">暂无含可导出工时的活动。</p>
         )}
-        <Collapsible.Root open={scope === "dates"} onOpenChange={(open) => setScope(open ? "dates" : "month")}>
-          <Collapsible.Trigger render={<Button variant="ghost" />}>更多选项 · 自定义日期</Collapsible.Trigger>
-          <Collapsible.Panel>
-            {scope === "dates" && (
-              <div className="school-columns mt-2">
-                <Field.Root name="startDate">
-                  <Field.Label>开始日期</Field.Label>
-                  <Input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-                </Field.Root>
-                <Field.Root name="endDate">
-                  <Field.Label>结束日期（含当天）</Field.Label>
-                  <Input type="date" min={startDate || undefined} required />
-                </Field.Root>
-              </div>
-            )}
-          </Collapsible.Panel>
-        </Collapsible.Root>
+        {scope === "dates" && (
+          <div className="school-columns">
+            <Field.Root name="startDate">
+              <Field.Label>开始日期</Field.Label>
+              <Input type="date" required value={startDate} onChange={(event) => setStartDate(event.target.value)} />
+            </Field.Root>
+            <Field.Root name="endDate">
+              <Field.Label>结束日期（含当天）</Field.Label>
+              <Input type="date" min={startDate || undefined} required />
+            </Field.Root>
+          </div>
+        )}
         <div className="school-columns">
           <Field.Root name="proofBy">
             <Field.Label>证明人</Field.Label>

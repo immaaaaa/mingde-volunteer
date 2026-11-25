@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { volunteerServiceClient } from "@/connect";
+import { schoolFetch } from "@/lib/volunteer-http";
 
 export const volunteerDashboardKey = ["volunteer-dashboard"] as const;
 export const volunteerHoursKey = ["volunteer-hours"] as const;
@@ -29,6 +30,18 @@ export const useVolunteerApprovedHours = (enabled = true) =>
     queryKey: [...volunteerHoursKey, "approved"],
     queryFn: () => volunteerServiceClient.getApprovedHours({}),
     enabled,
+  });
+
+export interface VolunteerActivityDate {
+  id: number;
+  title: string;
+  startsAt: string;
+}
+
+export const useVolunteerActivityDates = () =>
+  useQuery({
+    queryKey: [...volunteerHoursKey, "activity-dates"],
+    queryFn: async (): Promise<VolunteerActivityDate[]> => (await schoolFetch("activity-dates")).json(),
   });
 
 export const useVolunteerHoursExports = () =>

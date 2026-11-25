@@ -4,66 +4,9 @@ import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/use
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import type { VolunteerAction } from "@/lib/volunteer-http";
-import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
+import VolunteerHourRecordTable, { reportStatuses } from "./VolunteerHourRecordTable";
 import VolunteerHoursExports from "./VolunteerHoursExports";
-
-const reportStatuses = {
-  upcoming: "活动未开始",
-  claimed: "待提交",
-  submitted: "待审批",
-  returned: "退回补交",
-  approved: "已批准",
-  cancelled: "任务已取消",
-};
-
-function RecordTable({
-  records,
-  dateFormatter,
-  approved = false,
-}: {
-  records: VolunteerHourRecord[];
-  dateFormatter: Intl.DateTimeFormat;
-  approved?: boolean;
-}) {
-  if (records.length === 0) return <p className="school-empty">目前没有符合条件的工时记录。</p>;
-
-  return (
-    <div className="school-report-table">
-      <table aria-label={approved ? "已批准义工时明细" : "全部义工时记录"}>
-        <thead>
-          <tr>
-            <th scope="col">任务</th>
-            <th scope="col">学生</th>
-            <th scope="col">班级</th>
-            <th scope="col">发布老师</th>
-            <th scope="col">活动时间</th>
-            {!approved && <th scope="col">状态</th>}
-            {!approved && <th scope="col">预计工时</th>}
-            <th scope="col">批准工时</th>
-            {approved && <th scope="col">批准时间</th>}
-            <th scope="col">归档状态</th>
-          </tr>
-        </thead>
-        <tbody>
-          {records.map((record) => (
-            <tr key={record.enrollmentId}>
-              <th scope="row">{record.taskTitle}</th>
-              <td>{record.studentName}</td>
-              <td>{record.className || "—"}</td>
-              <td>{record.teacherName}</td>
-              <td>{dateFormatter.format(new Date(record.startsAt))}</td>
-              {!approved && <td>{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
-              {!approved && <td>{formatHourTenths(record.estimatedHourTenths)}</td>}
-              <td>{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
-              {approved && <td>{record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : "—"}</td>}
-              <td>{record.exportState === "archived" ? "已归档" : record.exportState === "pending" ? "待确认导入" : "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+import VolunteerHoursOverview from "./VolunteerHoursOverview";
 
 function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
   const [status, setStatus] = useState("all");
@@ -112,7 +55,7 @@ function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
           ))}
         </select>
       </div>
-      <RecordTable records={records} dateFormatter={dateFormatter} />
+      <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} />
     </>
   );
 }
@@ -172,7 +115,7 @@ function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat
       )}
       <section className="school-report-sections">
         <h2 className="mu-label">已批准明细</h2>
-        <RecordTable records={data.records} dateFormatter={dateFormatter} approved />
+        <VolunteerHourRecordTable records={data.records} dateFormatter={dateFormatter} approved />
       </section>
     </div>
   );
@@ -187,10 +130,13 @@ export default function VolunteerHoursReport({
   review: ReactNode;
   run: VolunteerAction;
 }) {
-  const [view, setView] = useState<"all" | "approved" | "review" | "exports">("all");
+  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "exports">("overview");
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">
+        <button type="button" aria-current={view === "overview" ? "page" : undefined} onClick={() => setView("overview")}>
+          活动总览
+        </button>
         <button type="button" aria-current={view === "all" ? "page" : undefined} onClick={() => setView("all")}>
           全部记录
         </button>
@@ -204,6 +150,7 @@ export default function VolunteerHoursReport({
           导出与归档
         </button>
       </nav>
+      {view === "overview" && <VolunteerHoursOverview dateFormatter={dateFormatter} />}
       {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} />}
       {view === "review" && review}

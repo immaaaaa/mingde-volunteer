@@ -91,10 +91,13 @@ func (s *volunteerService) downloadHoursExport(w http.ResponseWriter, r *http.Re
 		httpFailure(w, err)
 		return
 	}
+	writeWorkbookDownload(w, fmt.Sprintf("义工时_%s_%s_%d.xlsx", batch.StartDate, batch.EndDate, batch.ID), data)
+}
+
+func writeWorkbookDownload(w http.ResponseWriter, filename string, data []byte) {
+	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
-		"filename": fmt.Sprintf("义工时_%s_%s_%d.xlsx", batch.StartDate, batch.EndDate, batch.ID),
-	}))
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
 	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
 	_, _ = w.Write(data)
 }
