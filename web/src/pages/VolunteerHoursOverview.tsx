@@ -10,6 +10,8 @@ import VolunteerHourRecordTable from "./VolunteerHourRecordTable";
 const beijingDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" });
 const dateKey = (value: string) => beijingDate.format(new Date(value));
 const calendarMetrics = { activities: "活动数", students: "获批学生数", hours: "获批工时" } as const;
+const countScale = [0, 1, 3, 7, Infinity];
+const hourScale = [0, 10, 30, 70, Infinity];
 type CalendarMetric = keyof typeof calendarMetrics;
 type CalendarDay = { activities: VolunteerActivityDate[]; students: Set<number>; hours: number };
 
@@ -46,7 +48,7 @@ function Heatmap({
     const value = metric === "activities" ? count?.activities.length : metric === "students" ? count?.students.size : count?.hours;
     dates.push({ key, monthStart: day.getUTCDate() === 1, month: day.getUTCMonth() + 1, value: value ?? 0 });
   }
-  const max = Math.max(1, ...dates.map((day) => day.value));
+  const scale = metric === "hours" ? hourScale : countScale;
   const weekCount = Math.ceil((dates.length + leadingDays) / 7);
   const tabStop = focusedDate || selectedDate || dates.find((day) => day.value > 0)?.key || dates[0].key;
 
@@ -74,7 +76,7 @@ function Heatmap({
             const row = ((index + leadingDays) % 7) + 2;
             const count = metric === "hours" ? formatHourTenths(day.value) : `${day.value} ${metric === "activities" ? "项" : "人"}`;
             const label = `${day.key} · ${calendarMetrics[metric]} ${count}`;
-            const level = day.value === 0 ? 0 : Math.ceil((day.value / max) * 4);
+            const level = scale.findIndex((limit) => day.value <= limit);
             return (
               <div key={day.key} className="contents">
                 {day.monthStart && (
@@ -186,6 +188,8 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
     { label: "获批学生", value: `${new Set(records.map((record) => record.studentId)).size} 人`, icon: Users },
     { label: "获批工时", value: formatHourTenths(hours), icon: Clock3 },
   ];
+  const scale = metric === "hours" ? hourScale : countScale;
+  const formatBoundary = (value: number) => (metric === "hours" && value !== 0 ? (value / 10).toFixed(1) : String(value));
   return (
     <div className="school-report-sections">
       <div className="school-overview-filters">
@@ -308,12 +312,22 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
             setShowAll(false);
           }}
         />
-        <div className="school-heatmap-legend mu-caption" aria-label="颜色越深，数量越多">
-          少
-          {[0, 1, 2, 3, 4].map((level) => (
-            <span key={level} className="school-heatmap-day" data-level={level} aria-hidden="true" />
-          ))}
-          多
+        <div className="school-heatmap-legend mu-caption" role="group" aria-label={`${calendarMetrics[metric]}色阶`}>
+          {scale.map((limit, level) => {
+            const minimum = level === 0 ? 0 : scale[level - 1] + 1;
+            const label =
+              limit === Infinity
+                ? `${formatBoundary(minimum)}+`
+                : minimum === limit
+                  ? formatBoundary(limit)
+                  : `${formatBoundary(minimum)}–${formatBoundary(limit)}`;
+            return (
+              <span className="school-heatmap-legend-band" key={limit}>
+                <span className="school-heatmap-day" data-level={level} aria-hidden="true" />
+                {label}
+              </span>
+            );
+          })}
         </div>
       </section>
       {studentFilter && (

@@ -603,7 +603,13 @@ button.school-heatmap-day:hover {
   box-shadow: inset 0 0 0 1px var(--mu-surface);
 }
 .school-heatmap-legend {
+  flex-wrap: wrap;
   justify-content: flex-end;
+  gap: 0.35rem 0.65rem;
+}
+.school-heatmap-legend-band {
+  display: inline-flex;
+  align-items: center;
   gap: 0.25rem;
 }
 .school-heatmap-legend .school-heatmap-day {

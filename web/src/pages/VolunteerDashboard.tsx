@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
-import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
+import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
@@ -136,7 +136,6 @@ function TaskCard({
       {canExport && (
         <div className="school-actions">
           <Button variant="neutral" disabled={downloading} onClick={() => void downloadAttendance()}>
-            <Download />
             {downloading ? "正在导出…" : "导出签到表"}
           </Button>
           {teacher && (
