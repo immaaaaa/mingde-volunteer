@@ -2,6 +2,7 @@ import { Button } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
+import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { userServiceClient, volunteerServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -80,7 +81,10 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
   return (
     <main className="school-auth">
       <section className="school-panel">
-        <div className="school-wordmark">校园志愿服务</div>
+        <div className="school-panel-heading">
+          <div className="school-wordmark">校园志愿服务</div>
+          <VolunteerThemeSwitch />
+        </div>
         <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
         {notice && (
           <p className="school-success" role="status">

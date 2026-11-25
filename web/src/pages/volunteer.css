@@ -1,12 +1,8 @@
 .school-shell,
 .school-auth {
-  --school-ink: var(--mu-text, #182b22);
-  --school-line: var(--mu-line, #d8e1da);
-  --school-surface: var(--mu-surface, #fff);
-  --school-muted: var(--mu-text-secondary, #4c6156);
   min-height: 100svh;
-  color: var(--school-ink);
-  background: var(--mu-canvas, #f4f7f4);
+  color: var(--mu-text);
+  background: var(--mu-canvas);
 }
 
 .school-auth {
@@ -19,14 +15,22 @@
 .school-panel {
   width: min(100%, 26rem);
   padding: clamp(1.4rem, 5vw, 2.5rem);
-  border: 1px solid var(--school-line);
-  border-radius: 1.25rem;
-  background: var(--school-surface);
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-2xl);
+  background: var(--mu-surface);
+}
+
+.school-panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 
 .school-wordmark,
 .school-credit {
-  color: var(--school-ink);
+  color: var(--mu-text);
   font-weight: 650;
 }
 
@@ -41,6 +45,7 @@
 .school-auth-link {
   display: inline-block;
   margin-top: 1.25rem;
+  color: var(--mu-accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
@@ -52,8 +57,8 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 1rem max(1rem, calc((100vw - 68rem) / 2));
-  border-bottom: 1px solid var(--school-line);
-  background: var(--school-surface);
+  border-bottom: 1px solid var(--mu-line);
+  background: var(--mu-canvas);
 }
 
 .school-heading,
@@ -84,16 +89,24 @@
 .school-nav button {
   padding: 0.5rem 0.8rem;
   border: 1px solid transparent;
-  border-radius: 0.55rem;
-  color: var(--school-muted);
+  border-radius: var(--mu-radius-md);
+  color: var(--mu-text-secondary);
   cursor: pointer;
 }
 
+.school-nav button:hover {
+  background: var(--mu-hover);
+  color: var(--mu-text);
+}
+
 .school-nav button[aria-current="page"] {
-  border-color: var(--school-line);
-  background: var(--school-surface);
-  color: var(--school-ink);
+  background: var(--mu-selected);
+  color: var(--mu-text);
   font-weight: 650;
+}
+
+.school-nav button:focus-visible {
+  border-color: var(--mu-focus);
 }
 
 .school-page-title {
@@ -119,9 +132,9 @@
 .school-card {
   min-width: 0;
   padding: 1.25rem;
-  border: 1px solid var(--school-line);
-  border-radius: 0.8rem;
-  background: var(--school-surface);
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-xl);
+  background: var(--mu-surface);
   overflow-wrap: anywhere;
 }
 
@@ -137,8 +150,10 @@
 }
 .school-tag {
   white-space: nowrap;
-  border: 1px solid var(--school-line);
-  border-radius: 0.5rem;
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  background: var(--mu-well);
+  color: var(--mu-text-secondary);
   padding: 0.15rem 0.5rem;
   font-size: 0.85rem;
 }
@@ -165,7 +180,7 @@
 }
 .school-meta dt,
 .school-muted {
-  color: var(--school-muted);
+  color: var(--mu-text-secondary);
 }
 
 .school-form,
@@ -187,10 +202,14 @@
   min-width: 0;
   width: 100%;
   padding: 0.52rem 0.65rem;
-  border: 1px solid var(--school-line);
-  border-radius: 0.45rem;
-  background: var(--mu-canvas, #f4f7f4);
-  color: var(--school-ink);
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  background: var(--mu-surface);
+  color: var(--mu-text);
+}
+
+.school-form select:focus-visible {
+  border-color: var(--mu-focus);
 }
 
 .school-date-field {
@@ -200,10 +219,10 @@
 }
 .school-field-error {
   font-size: 0.875rem;
-  color: var(--mu-danger, #a62929);
+  color: var(--mu-danger);
 }
 .school-date-field input[aria-invalid="true"] {
-  border-color: var(--mu-danger, #a62929);
+  border-color: var(--mu-danger);
 }
 
 .school-form textarea {
@@ -229,7 +248,7 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  color: var(--school-muted);
+  color: var(--mu-text-secondary);
 }
 .school-compose-title svg {
   flex-shrink: 0;
@@ -238,13 +257,13 @@
   width: 100%;
   min-width: 0;
   border: 1px solid transparent;
-  border-radius: 0.45rem;
+  border-radius: var(--mu-radius-md);
   padding: 0.5rem;
   background: transparent;
-  color: var(--school-ink);
+  color: var(--mu-text);
 }
 .school-compose-title input::placeholder {
-  color: var(--school-muted);
+  color: var(--mu-text-secondary);
 }
 .school-quick-publish[data-expanded="true"] .school-compose-title,
 .school-compose-details,
@@ -253,7 +272,7 @@
 }
 .school-compose-details {
   padding: 0.75rem 0.15rem 0;
-  border-top: 1px solid var(--school-line);
+  border-top: 1px solid var(--mu-line);
 }
 .school-compose-details[hidden] {
   display: none;
@@ -266,7 +285,7 @@
 }
 .school-quick-publish[data-expanded="true"] .school-compose-actions {
   padding-top: 0.65rem;
-  border-top: 1px solid var(--school-line);
+  border-top: 1px solid var(--mu-line);
 }
 .school-task-list-title {
   margin-bottom: 0.65rem;
@@ -275,16 +294,16 @@
 .school-request {
   margin-top: 1rem;
   padding-top: 1rem;
-  border-top: 1px solid var(--school-line);
+  border-top: 1px solid var(--mu-line);
 }
 .school-request p {
   margin-block: 0.25rem 0.6rem;
 }
 .school-empty {
-  border: 1px dashed var(--school-line);
-  border-radius: 0.8rem;
+  border: 1px dashed var(--mu-line);
+  border-radius: var(--mu-radius-xl);
   padding: 1.5rem;
-  color: var(--school-muted);
+  color: var(--mu-text-secondary);
 }
 .school-success,
 .school-error {
@@ -294,7 +313,13 @@
   margin-bottom: 1rem;
 }
 .school-error {
-  color: var(--mu-danger, #a62929);
+  background: var(--mu-danger-soft);
+  color: var(--mu-danger);
+}
+
+.school-success {
+  background: var(--mu-success-soft);
+  color: var(--mu-success);
 }
 .school-proofs {
   display: flex;
@@ -341,8 +366,6 @@
 }
 .school-location-dialog {
   width: min(32rem, calc(100vw - 2rem));
-  --school-ink: var(--mu-text);
-  --school-line: var(--mu-line);
 }
 .school-location-fields {
   margin-block: 0.75rem;
@@ -359,10 +382,14 @@
 }
 .school-report-filter select {
   padding: 0.4rem 0.5rem;
-  border: 1px solid var(--school-line);
-  border-radius: 0.45rem;
-  background: var(--school-surface);
-  color: var(--school-ink);
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  background: var(--mu-key);
+  color: var(--mu-text);
+}
+
+.school-report-filter select:focus-visible {
+  border-color: var(--mu-focus);
 }
 .school-report-sections {
   display: grid;
@@ -375,7 +402,7 @@
   gap: 0.75rem 2rem;
 }
 .school-report-summary dt {
-  color: var(--school-muted);
+  color: var(--mu-text-secondary);
 }
 .school-report-summary dd {
   font-weight: 650;
@@ -383,9 +410,9 @@
 }
 .school-report-table {
   overflow-x: auto;
-  border: 1px solid var(--school-line);
+  border: 1px solid var(--mu-line);
   border-radius: 0.65rem;
-  background: var(--school-surface);
+  background: var(--mu-surface);
 }
 .school-report-table table {
   width: 100%;
@@ -396,7 +423,7 @@
 .school-report-table td {
   padding: 0.65rem 0.8rem;
   white-space: nowrap;
-  border-bottom: 1px solid var(--school-line);
+  border-bottom: 1px solid var(--mu-line);
 }
 .school-report-table tbody tr:last-child > * {
   border-bottom: 0;
@@ -406,8 +433,8 @@
   min-width: 9rem;
 }
 .school-report-table thead {
-  background: var(--mu-canvas, #f4f7f4);
-  color: var(--school-muted);
+  background: var(--mu-canvas);
+  color: var(--mu-text-secondary);
 }
 .school-avatar {
   width: 4rem;

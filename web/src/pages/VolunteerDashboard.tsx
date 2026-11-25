@@ -3,6 +3,7 @@ import { Button } from "@usememos/ui";
 import { CalendarDays, Clock3, HandHeart, MapPin, Users } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -430,6 +431,7 @@ export default function VolunteerDashboard() {
           <span>
             {data.name} · {roleLabels[data.role]}
           </span>
+          <VolunteerThemeSwitch />
           <Button variant="neutral" onClick={() => void logout()}>
             退出
           </Button>
