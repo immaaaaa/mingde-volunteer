@@ -18,6 +18,9 @@ var ErrUserHasSpaceMembership = stderrors.New("user still has space memberships"
 // without an active administrator.
 var ErrLastInstanceAdmin = stderrors.New("cannot remove the last instance admin")
 
+// ErrUserPasswordChanged indicates that a guarded update found a changed or inactive account.
+var ErrUserPasswordChanged = stderrors.New("user password or account state changed")
+
 // RemovesInstanceAdmin reports whether the update can take the user out of
 // the set of active instance administrators.
 func (update *UpdateUser) RemovesInstanceAdmin() bool {
@@ -74,6 +77,9 @@ type UpdateUser struct {
 	AvatarURL    *string
 	PasswordHash *string
 	Description  *string
+
+	// ExpectedPasswordHash restricts the update to an active user with this hash.
+	ExpectedPasswordHash *string
 }
 
 type FindUser struct {

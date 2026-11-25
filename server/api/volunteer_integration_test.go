@@ -381,4 +381,27 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, photo.Bytes(), body)
 	winnerView = expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
 	require.Contains(t, string(winnerView), `"totalMinutes":192`)
+
+	const changePassword = "VolunteerService/ChangePassword"
+	const newPassword = "School-New-456"
+	change := map[string]string{"currentPassword": password, "newPassword": newPassword}
+	expect(401, changePassword, "", change)
+	for _, account := range []struct{ name, token string }{
+		{"admin", admin}, {"teacher1", teacher}, {"student1", students[0]},
+	} {
+		wrong := expect(400, changePassword, account.token, map[string]string{"currentPassword": "wrong", "newPassword": newPassword})
+		require.Contains(t, string(wrong), "当前密码不正确")
+		expect(400, changePassword, account.token, map[string]string{"currentPassword": password, "newPassword": "short"})
+		expect(400, changePassword, account.token, map[string]string{"currentPassword": password, "newPassword": password})
+		expect(200, changePassword, account.token, change)
+		expect(401, "VolunteerService/GetDashboard", account.token, map[string]any{})
+		expect(400, "AuthService/SignIn", "", map[string]any{
+			"passwordCredentials": map[string]string{"username": account.name, "password": password},
+		})
+		expect(200, "AuthService/SignIn", "", map[string]any{
+			"passwordCredentials": map[string]string{"username": account.name, "password": newPassword},
+		})
+	}
+	// Another user's credentials remain usable after those three changes.
+	login("teacher2")
 }

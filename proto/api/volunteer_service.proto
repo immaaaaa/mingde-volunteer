@@ -4,6 +4,8 @@ package memos.api;
 
 import "google/protobuf/empty.proto";
 
+option go_package = "gen/api";
+
 service VolunteerService {
   rpc GetDashboard(google.protobuf.Empty) returns (VolunteerDashboard);
   rpc SubmitRegistration(VolunteerRegistrationInput) returns (google.protobuf.Empty);
@@ -16,6 +18,7 @@ service VolunteerService {
   rpc GetHoursRecords(google.protobuf.Empty) returns (VolunteerHoursRecords);
   rpc GetApprovedHours(google.protobuf.Empty) returns (VolunteerApprovedHours);
   rpc ListReviewerCandidates(google.protobuf.Empty) returns (VolunteerReviewerCandidates);
+  rpc ChangePassword(VolunteerChangePasswordRequest) returns (google.protobuf.Empty);
 }
 
 message VolunteerRegistrationInput {
@@ -167,4 +170,9 @@ message VolunteerRegistration {
   string username = 2;
   string name = 3;
   string class_name = 4;
+}
+
+message VolunteerChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
 }

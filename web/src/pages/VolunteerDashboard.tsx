@@ -18,6 +18,7 @@ import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-htt
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import { AccountFields, accountValues } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
+import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
 
@@ -576,6 +577,7 @@ export default function VolunteerDashboard() {
           {tab === "profile" && (
             <div className="school-grid">
               {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
+              <VolunteerPasswordForm />
               <ImageForm kind="avatar" title="个人头像" run={run} />
               {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
             </div>

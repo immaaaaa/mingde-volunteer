@@ -30,6 +30,11 @@ type volunteerService struct {
 	taskFileDir string
 }
 
+const (
+	schoolPasswordMinBytes = 8
+	schoolPasswordMaxBytes = 72
+)
+
 // NewVolunteerHandler exposes school routes and only the upstream calls needed for sign-in and local setup.
 func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, error) {
 	db, err := school.Open(ctx, s.Store)
@@ -118,7 +123,7 @@ func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school
 	application := school.Registration{
 		Username: strings.TrimSpace(req.GetUsername()), Name: strings.TrimSpace(req.GetName()), ClassName: strings.TrimSpace(req.GetClassName()),
 	}
-	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < 8 || len(req.GetPassword()) > 72 ||
+	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < schoolPasswordMinBytes || len(req.GetPassword()) > schoolPasswordMaxBytes ||
 		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
 		(student && application.ClassName == "") || utf8.RuneCountInString(application.ClassName) > 40 {
 		return application, school.ErrInvalid

@@ -106,8 +106,22 @@ func updateUser(ctx context.Context, tx *sql.Tx, update *store.UpdateUser) (*sto
 	args = append(args, update.ID)
 
 	query := "UPDATE `user` SET " + strings.Join(set, ", ") + " WHERE `id` = ?"
-	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+	if hash := update.ExpectedPasswordHash; hash != nil {
+		query += " AND `row_status` = 'NORMAL' AND CAST(`password_hash` AS BINARY) = ?"
+		args = append(args, *hash)
+	}
+	result, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
 		return nil, err
+	}
+	if update.ExpectedPasswordHash != nil {
+		count, err := result.RowsAffected()
+		if err != nil {
+			return nil, err
+		}
+		if count == 0 {
+			return nil, store.ErrUserPasswordChanged
+		}
 	}
 	user := &store.User{}
 	var email sql.NullString

@@ -88,11 +88,16 @@ func updateUser(ctx context.Context, tx *sql.Tx, update *store.UpdateUser) (*sto
 		set, args = append(set, "role = ?"), append(args, *v)
 	}
 	args = append(args, update.ID)
+	where := "id = ?"
+	if hash := update.ExpectedPasswordHash; hash != nil {
+		where += " AND row_status = 'NORMAL' AND password_hash = ?"
+		args = append(args, *hash)
+	}
 
 	query := `
 		UPDATE user
 		SET ` + strings.Join(set, ", ") + `
-		WHERE id = ?
+		WHERE ` + where + `
 		RETURNING id, username, role, email, nickname, password_hash, avatar_url, description, created_ts, updated_ts, row_status
 	`
 	user := &store.User{}
@@ -110,6 +115,9 @@ func updateUser(ctx context.Context, tx *sql.Tx, update *store.UpdateUser) (*sto
 		&user.UpdatedTs,
 		&user.RowStatus,
 	); err != nil {
+		if update.ExpectedPasswordHash != nil && errors.Is(err, sql.ErrNoRows) {
+			return nil, store.ErrUserPasswordChanged
+		}
 		return nil, err
 	}
 	user.Email = email.String

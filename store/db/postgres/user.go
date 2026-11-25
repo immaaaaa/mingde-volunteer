@@ -88,13 +88,18 @@ func updateUser(ctx context.Context, tx *sql.Tx, update *store.UpdateUser) (*sto
 		set, args = append(set, "role = "+placeholder(len(args)+1)), append(args, *v)
 	}
 
+	where := "id = " + placeholder(len(args)+1)
+	args = append(args, update.ID)
+	if hash := update.ExpectedPasswordHash; hash != nil {
+		where += " AND row_status = 'NORMAL' AND password_hash = " + placeholder(len(args)+1)
+		args = append(args, *hash)
+	}
 	query := `
 		UPDATE "user"
 		SET ` + strings.Join(set, ", ") + `
-		WHERE id = ` + placeholder(len(args)+1) + `
+		WHERE ` + where + `
 		RETURNING id, username, role, email, nickname, password_hash, avatar_url, description, created_ts, updated_ts, row_status
 	`
-	args = append(args, update.ID)
 	user := &store.User{}
 	var email sql.NullString
 	if err := tx.QueryRowContext(ctx, query, args...).Scan(
@@ -110,6 +115,9 @@ func updateUser(ctx context.Context, tx *sql.Tx, update *store.UpdateUser) (*sto
 		&user.UpdatedTs,
 		&user.RowStatus,
 	); err != nil {
+		if update.ExpectedPasswordHash != nil && errors.Is(err, sql.ErrNoRows) {
+			return nil, store.ErrUserPasswordChanged
+		}
 		return nil, err
 	}
 	user.Email = email.String

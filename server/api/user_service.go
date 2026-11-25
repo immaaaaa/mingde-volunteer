@@ -474,12 +474,16 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 		if currentUser.ID == user.ID {
 			keepTokenID = currentRefreshTokenID(ctx, s.Secret)
 		}
-		if err := s.Store.RemoveUserRefreshTokensExcept(ctx, user.ID, keepTokenID); err != nil {
-			slog.Warn("failed to revoke sessions after password change", "user_id", user.ID, "error", err)
-		}
+		s.revokePasswordSessions(ctx, user.ID, keepTokenID)
 	}
 
 	return convertUserFromStore(updatedUser, currentUser), nil
+}
+
+func (s *APIService) revokePasswordSessions(ctx context.Context, userID int32, keepTokenID string) {
+	if err := s.Store.RemoveUserRefreshTokensExcept(ctx, userID, keepTokenID); err != nil {
+		slog.Warn("failed to revoke sessions after password change", "user_id", userID, "error", err)
+	}
 }
 
 func (s *APIService) DeleteUser(ctx context.Context, request *apipb.DeleteUserRequest) (*emptypb.Empty, error) {

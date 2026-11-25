@@ -67,6 +67,9 @@ const (
 	// VolunteerServiceListReviewerCandidatesProcedure is the fully-qualified name of the
 	// VolunteerService's ListReviewerCandidates RPC.
 	VolunteerServiceListReviewerCandidatesProcedure = "/memos.api.VolunteerService/ListReviewerCandidates"
+	// VolunteerServiceChangePasswordProcedure is the fully-qualified name of the VolunteerService's
+	// ChangePassword RPC.
+	VolunteerServiceChangePasswordProcedure = "/memos.api.VolunteerService/ChangePassword"
 )
 
 // VolunteerServiceClient is a client for the memos.api.VolunteerService service.
@@ -82,6 +85,7 @@ type VolunteerServiceClient interface {
 	GetHoursRecords(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursRecords], error)
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
 	ListReviewerCandidates(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerReviewerCandidates], error)
+	ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewVolunteerServiceClient constructs a client for the memos.api.VolunteerService service. By
@@ -161,6 +165,12 @@ func NewVolunteerServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(volunteerServiceMethods.ByName("ListReviewerCandidates")),
 			connect.WithClientOptions(opts...),
 		),
+		changePassword: connect.NewClient[api.VolunteerChangePasswordRequest, emptypb.Empty](
+			httpClient,
+			baseURL+VolunteerServiceChangePasswordProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("ChangePassword")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -177,6 +187,7 @@ type volunteerServiceClient struct {
 	getHoursRecords        *connect.Client[emptypb.Empty, api.VolunteerHoursRecords]
 	getApprovedHours       *connect.Client[emptypb.Empty, api.VolunteerApprovedHours]
 	listReviewerCandidates *connect.Client[emptypb.Empty, api.VolunteerReviewerCandidates]
+	changePassword         *connect.Client[api.VolunteerChangePasswordRequest, emptypb.Empty]
 }
 
 // GetDashboard calls memos.api.VolunteerService.GetDashboard.
@@ -234,6 +245,11 @@ func (c *volunteerServiceClient) ListReviewerCandidates(ctx context.Context, req
 	return c.listReviewerCandidates.CallUnary(ctx, req)
 }
 
+// ChangePassword calls memos.api.VolunteerService.ChangePassword.
+func (c *volunteerServiceClient) ChangePassword(ctx context.Context, req *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.changePassword.CallUnary(ctx, req)
+}
+
 // VolunteerServiceHandler is an implementation of the memos.api.VolunteerService service.
 type VolunteerServiceHandler interface {
 	GetDashboard(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerDashboard], error)
@@ -247,6 +263,7 @@ type VolunteerServiceHandler interface {
 	GetHoursRecords(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursRecords], error)
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
 	ListReviewerCandidates(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerReviewerCandidates], error)
+	ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewVolunteerServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -322,6 +339,12 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 		connect.WithSchema(volunteerServiceMethods.ByName("ListReviewerCandidates")),
 		connect.WithHandlerOptions(opts...),
 	)
+	volunteerServiceChangePasswordHandler := connect.NewUnaryHandler(
+		VolunteerServiceChangePasswordProcedure,
+		svc.ChangePassword,
+		connect.WithSchema(volunteerServiceMethods.ByName("ChangePassword")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.VolunteerService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case VolunteerServiceGetDashboardProcedure:
@@ -346,6 +369,8 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 			volunteerServiceGetApprovedHoursHandler.ServeHTTP(w, r)
 		case VolunteerServiceListReviewerCandidatesProcedure:
 			volunteerServiceListReviewerCandidatesHandler.ServeHTTP(w, r)
+		case VolunteerServiceChangePasswordProcedure:
+			volunteerServiceChangePasswordHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -397,4 +422,8 @@ func (UnimplementedVolunteerServiceHandler) GetApprovedHours(context.Context, *c
 
 func (UnimplementedVolunteerServiceHandler) ListReviewerCandidates(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerReviewerCandidates], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ListReviewerCandidates is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ChangePassword is not implemented"))
 }

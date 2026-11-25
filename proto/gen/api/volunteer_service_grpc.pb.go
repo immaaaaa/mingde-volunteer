@@ -31,6 +31,7 @@ const (
 	VolunteerService_GetHoursRecords_FullMethodName        = "/memos.api.VolunteerService/GetHoursRecords"
 	VolunteerService_GetApprovedHours_FullMethodName       = "/memos.api.VolunteerService/GetApprovedHours"
 	VolunteerService_ListReviewerCandidates_FullMethodName = "/memos.api.VolunteerService/ListReviewerCandidates"
+	VolunteerService_ChangePassword_FullMethodName         = "/memos.api.VolunteerService/ChangePassword"
 )
 
 // VolunteerServiceClient is the client API for VolunteerService service.
@@ -48,6 +49,7 @@ type VolunteerServiceClient interface {
 	GetHoursRecords(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerHoursRecords, error)
 	GetApprovedHours(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerApprovedHours, error)
 	ListReviewerCandidates(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerReviewerCandidates, error)
+	ChangePassword(ctx context.Context, in *VolunteerChangePasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type volunteerServiceClient struct {
@@ -168,6 +170,16 @@ func (c *volunteerServiceClient) ListReviewerCandidates(ctx context.Context, in 
 	return out, nil
 }
 
+func (c *volunteerServiceClient) ChangePassword(ctx context.Context, in *VolunteerChangePasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, VolunteerService_ChangePassword_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VolunteerServiceServer is the server API for VolunteerService service.
 // All implementations must embed UnimplementedVolunteerServiceServer
 // for forward compatibility.
@@ -183,6 +195,7 @@ type VolunteerServiceServer interface {
 	GetHoursRecords(context.Context, *emptypb.Empty) (*VolunteerHoursRecords, error)
 	GetApprovedHours(context.Context, *emptypb.Empty) (*VolunteerApprovedHours, error)
 	ListReviewerCandidates(context.Context, *emptypb.Empty) (*VolunteerReviewerCandidates, error)
+	ChangePassword(context.Context, *VolunteerChangePasswordRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedVolunteerServiceServer()
 }
 
@@ -225,6 +238,9 @@ func (UnimplementedVolunteerServiceServer) GetApprovedHours(context.Context, *em
 }
 func (UnimplementedVolunteerServiceServer) ListReviewerCandidates(context.Context, *emptypb.Empty) (*VolunteerReviewerCandidates, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListReviewerCandidates not implemented")
+}
+func (UnimplementedVolunteerServiceServer) ChangePassword(context.Context, *VolunteerChangePasswordRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
 }
 func (UnimplementedVolunteerServiceServer) mustEmbedUnimplementedVolunteerServiceServer() {}
 func (UnimplementedVolunteerServiceServer) testEmbeddedByValue()                          {}
@@ -445,6 +461,24 @@ func _VolunteerService_ListReviewerCandidates_Handler(srv interface{}, ctx conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VolunteerService_ChangePassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerChangePasswordRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).ChangePassword(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_ChangePassword_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).ChangePassword(ctx, req.(*VolunteerChangePasswordRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VolunteerService_ServiceDesc is the grpc.ServiceDesc for VolunteerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -495,6 +529,10 @@ var VolunteerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListReviewerCandidates",
 			Handler:    _VolunteerService_ListReviewerCandidates_Handler,
+		},
+		{
+			MethodName: "ChangePassword",
+			Handler:    _VolunteerService_ChangePassword_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
