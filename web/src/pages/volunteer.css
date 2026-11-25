@@ -182,7 +182,8 @@
 }
 
 .school-form input,
-.school-form textarea {
+.school-form textarea,
+.school-form select {
   min-width: 0;
   width: 100%;
   padding: 0.52rem 0.65rem;

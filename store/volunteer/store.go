@@ -19,6 +19,9 @@ var schemaV1 string
 //go:embed 002.sql
 var schemaV2 string
 
+//go:embed 003.sql
+var schemaV3 string
+
 var (
 	// ErrConflict indicates a duplicate or stale operation.
 	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")
@@ -66,7 +69,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2}
+		migrations := []string{schemaV1, schemaV2, schemaV3}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -151,7 +154,7 @@ func (s *Store) CreateTeacher(ctx context.Context, who Actor, r Registration) er
 
 // ReviewRegistration activates a student account only after approval.
 func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, approve bool) error {
-	if who.Role != "admin" {
+	if who.Role != "admin" && !(who.Role == "teacher" && approve) {
 		return ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {

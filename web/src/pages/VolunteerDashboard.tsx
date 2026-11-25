@@ -4,7 +4,13 @@ import { CalendarDays, Clock3, HandHeart, MapPin, PenLine, Users } from "lucide-
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { volunteerServiceClient as api, getRequestToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
-import { useVolunteerDashboard, volunteerDashboardKey, volunteerHoursKey } from "@/hooks/useVolunteerDashboard";
+import {
+  useVolunteerDashboard,
+  useVolunteerReviewerCandidates,
+  volunteerDashboardKey,
+  volunteerHoursKey,
+  volunteerReviewerCandidatesKey,
+} from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
@@ -80,6 +86,12 @@ function TaskCard({ task, student, run }: { task: VolunteerTask; student: boolea
           </dt>
           <dd>{task.teacherName}</dd>
         </div>
+        {task.reviewerName && (
+          <div>
+            <dt>学生负责人</dt>
+            <dd>{task.reviewerName}</dd>
+          </div>
+        )}
       </dl>
       {student && (
         <Button
@@ -100,6 +112,7 @@ function QuickPublishForm({ run }: { run: Action }) {
   const titleInput = useRef<HTMLInputElement>(null);
   const publishButton = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const reviewers = useVolunteerReviewerCandidates(expanded);
   const [dateErrors, setDateErrors] = useState<{ startsAt?: string; deadline?: string }>({});
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -137,6 +150,7 @@ function QuickPublishForm({ run }: { run: Action }) {
         deadline: deadline.toISOString(),
         capacity: Number(values.get("capacity")),
         estimatedMinutes: Math.round(Number(values.get("estimatedHours")) * 60),
+        reviewerStudentId: Number(values.get("reviewerStudentId")),
       });
       form.reset();
       setExpanded(false);
@@ -215,6 +229,22 @@ function QuickPublishForm({ run }: { run: Action }) {
             <input name="estimatedHours" type="number" min={0.1} max={24} step={0.1} defaultValue="1.0" required />
           </label>
         </div>
+        <label>
+          学生负责人（选填）
+          <select name="reviewerStudentId" disabled={!reviewers.data}>
+            <option value="0">{reviewers.isFetching ? "正在读取学生…" : "不指派负责人"}</option>
+            {reviewers.data?.students.map((student) => (
+              <option key={student.studentId} value={student.studentId}>
+                {student.name} · {student.className} · {student.username}
+              </option>
+            ))}
+          </select>
+        </label>
+        {reviewers.isError && (
+          <p className="school-field-error" role="alert">
+            无法读取学生名单。
+          </p>
+        )}
       </div>
       <div className="school-compose-actions">
         {expanded && (
@@ -382,6 +412,17 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
   );
 }
 
+function EnrollmentList({ items, student, run }: { items: VolunteerEnrollment[]; student: boolean; run: Action }) {
+  if (!items.length) return <p className="school-empty">{student ? "目前没有任务记录。" : "目前没有审核记录。"}</p>;
+  return (
+    <div className="school-grid">
+      {items.map((item) => (
+        <EnrollmentCard key={item.id} item={item} student={student} run={run} />
+      ))}
+    </div>
+  );
+}
+
 function ImageForm({ kind, title, run }: { kind: "avatar" | "icon"; title: string; run: Action }) {
   const [url, setURL] = useState("");
   const [revision, setRevision] = useState(0);
@@ -473,6 +514,7 @@ export default function VolunteerDashboard() {
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
   const [tab, setTab] = useState<Tab>("tasks");
+  const [studentHoursView, setStudentHoursView] = useState<"mine" | "review">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
   const run: Action = async (operation, message) => {
@@ -484,6 +526,7 @@ export default function VolunteerDashboard() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
       ]);
       setNotice({ message, error: false });
     } catch (error) {
@@ -509,12 +552,8 @@ export default function VolunteerDashboard() {
   const student = data.role === "student";
   const teacher = data.role === "teacher";
   const admin = data.role === "admin";
-  const tabs: [Tab, string][] = [
-    ["tasks", "任务广场"],
-    ["records", student ? "我的工时" : "完成审核"],
-  ];
-  if (teacher || admin) tabs.push(["hours", "义工时"]);
-  if (admin) tabs.push(["accounts", "账号管理"]);
+  const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
+  if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   tabs.push(["profile", "个人资料"]);
 
   return (
@@ -551,7 +590,7 @@ export default function VolunteerDashboard() {
         </nav>
         <div className="school-page-title">
           <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
-          {student && tab === "records" && (
+          {student && tab === "records" && studentHoursView === "mine" && (
             <div>
               <span className="school-muted">已获义工时</span>
               <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
@@ -583,39 +622,60 @@ export default function VolunteerDashboard() {
               )}
             </>
           )}
-          {tab === "records" && (
+          {tab === "records" && student && (
             <>
-              {data.enrollments.length ? (
-                <div className="school-grid">
-                  {data.enrollments.map((item) => (
-                    <EnrollmentCard key={item.id} item={item} student={student} run={run} />
-                  ))}
-                </div>
+              {data.canReviewDelegatedTasks && (
+                <nav className="school-nav school-report-nav" aria-label="义工时子栏">
+                  <button
+                    type="button"
+                    aria-current={studentHoursView === "mine" ? "page" : undefined}
+                    onClick={() => setStudentHoursView("mine")}
+                  >
+                    我的记录
+                  </button>
+                  <button
+                    type="button"
+                    aria-current={studentHoursView === "review" ? "page" : undefined}
+                    onClick={() => setStudentHoursView("review")}
+                  >
+                    完成审核
+                  </button>
+                </nav>
+              )}
+              {data.canReviewDelegatedTasks && studentHoursView === "review" ? (
+                <EnrollmentList items={data.delegatedReviews} student={false} run={run} />
               ) : (
-                <p className="school-empty">目前没有任务记录。</p>
+                <EnrollmentList items={data.enrollments} student run={run} />
               )}
             </>
           )}
-          {tab === "hours" && (teacher || admin) && <VolunteerHoursReport dateFormatter={dateFormatter} />}
-          {tab === "accounts" && admin && (
+          {tab === "hours" && (teacher || admin) && (
+            <VolunteerHoursReport
+              dateFormatter={dateFormatter}
+              review={<EnrollmentList items={data.enrollments} student={false} run={run} />}
+            />
+          )}
+          {tab === "accounts" && (admin || teacher) && (
             <div className="school-grid">
-              <form
-                className="school-card school-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const form = e.currentTarget;
-                  void run(async () => {
-                    await api.createTeacher(accountValues(form));
-                    form.reset();
-                  }, "教师账号已创建。");
-                }}
-              >
-                <h3>创建教师账号</h3>
-                <AccountFields />
-                <Button type="submit" variant="primary">
-                  创建账号
-                </Button>
-              </form>
+              {admin && (
+                <form
+                  className="school-card school-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    void run(async () => {
+                      await api.createTeacher(accountValues(form));
+                      form.reset();
+                    }, "教师账号已创建。");
+                  }}
+                >
+                  <h3>创建教师账号</h3>
+                  <AccountFields />
+                  <Button type="submit" variant="primary">
+                    创建账号
+                  </Button>
+                </form>
+              )}
               <section className="school-card">
                 <h3>待审核的学生注册</h3>
                 {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
@@ -632,12 +692,16 @@ export default function VolunteerDashboard() {
                       >
                         批准
                       </Button>
-                      <Button
-                        variant="neutral"
-                        onClick={() => void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")}
-                      >
-                        驳回
-                      </Button>
+                      {admin && (
+                        <Button
+                          variant="neutral"
+                          onClick={() =>
+                            void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
+                          }
+                        >
+                          驳回
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -15,6 +15,7 @@ service VolunteerService {
   rpc UpdateTeacherProfile(VolunteerTeacherProfile) returns (google.protobuf.Empty);
   rpc GetHoursRecords(google.protobuf.Empty) returns (VolunteerHoursRecords);
   rpc GetApprovedHours(google.protobuf.Empty) returns (VolunteerApprovedHours);
+  rpc ListReviewerCandidates(google.protobuf.Empty) returns (VolunteerReviewerCandidates);
 }
 
 message VolunteerRegistrationInput {
@@ -37,6 +38,7 @@ message VolunteerPublishTaskRequest {
   string deadline = 5;
   int32 capacity = 6;
   int32 estimated_minutes = 7;
+  int32 reviewer_student_id = 8;
 }
 
 message VolunteerClaimTaskRequest {
@@ -58,6 +60,8 @@ message VolunteerDashboard {
   repeated VolunteerRegistration registrations = 5;
   int32 total_minutes = 6;
   VolunteerTeacherProfile teacher_profile = 7;
+  bool can_review_delegated_tasks = 8;
+  repeated VolunteerEnrollment delegated_reviews = 9;
 }
 
 message VolunteerTask {
@@ -72,6 +76,7 @@ message VolunteerTask {
   int32 claimed = 9;
   string teacher_name = 10;
   bool can_claim = 11;
+  string reviewer_name = 12;
 }
 
 message VolunteerEnrollment {
@@ -128,6 +133,17 @@ message VolunteerApprovedHours {
   repeated VolunteerStudentHours students = 2;
   int32 total_approved_hour_tenths = 3;
   reserved 4;
+}
+
+message VolunteerReviewerCandidate {
+  int32 student_id = 1;
+  string username = 2;
+  string name = 3;
+  string class_name = 4;
+}
+
+message VolunteerReviewerCandidates {
+  repeated VolunteerReviewerCandidate students = 1;
 }
 
 message VolunteerRegistration {

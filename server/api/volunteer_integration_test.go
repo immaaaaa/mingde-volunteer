@@ -100,7 +100,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	for _, name := range []string{"teacher1", "teacher2"} {
 		expect(200, "VolunteerService/CreateTeacher", admin, account(name))
 	}
-	for _, name := range []string{"student1", "student2"} {
+	for _, name := range []string{"student1", "student2", "reviewer1"} {
 		expect(200, "VolunteerService/SubmitRegistration", "", account(name))
 	}
 	expect(400, "AuthService/SignIn", "", map[string]any{
@@ -114,12 +114,33 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(teacherProfile), "讲师")
 	otherProfile := expect(200, "VolunteerService/GetDashboard", otherTeacher, map[string]any{})
 	require.NotContains(t, string(otherProfile), "理学院")
-	expect(403, "VolunteerService/ReviewRegistration", teacher, map[string]any{"registrationId": 1, "approve": true})
-	for _, id := range []int{1, 2} {
+	require.Contains(t, string(teacherProfile), "reviewer1")
+	expect(403, "VolunteerService/ReviewRegistration", teacher, map[string]any{"registrationId": 1, "approve": false})
+	expect(200, "VolunteerService/ReviewRegistration", teacher, map[string]any{"registrationId": 1, "approve": true})
+	for _, id := range []int{2, 3} {
 		expect(200, "VolunteerService/ReviewRegistration", admin, map[string]any{"registrationId": id, "approve": true})
 	}
 
 	students := []string{login("student1"), login("student2")}
+	reviewer := login("reviewer1")
+	expect(403, "VolunteerService/ListReviewerCandidates", reviewer, map[string]any{})
+	expect(403, "VolunteerService/ReviewRegistration", reviewer, map[string]any{"registrationId": 4, "approve": true})
+	candidates := expect(200, "VolunteerService/ListReviewerCandidates", teacher, map[string]any{})
+	var roster struct {
+		Students []struct {
+			StudentId int
+			Username  string
+		}
+	}
+	require.NoError(t, json.Unmarshal(candidates, &roster))
+	require.Len(t, roster.Students, 3)
+	var reviewerID int
+	for _, candidate := range roster.Students {
+		if candidate.Username == "reviewer1" {
+			reviewerID = candidate.StudentId
+		}
+	}
+	require.Positive(t, reviewerID)
 	expect(403, "VolunteerService/UpdateTeacherProfile", students[0], teacherDetails)
 	expect(403, "VolunteerService/GetHoursRecords", students[0], map[string]any{})
 	expect(403, "VolunteerService/GetApprovedHours", students[0], map[string]any{})
@@ -160,7 +181,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 
 	var photo bytes.Buffer
 	require.NoError(t, png.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 2, 2))))
-	submit := func(secondInvalid bool) int {
+	submit := func(token, enrollmentID string, secondInvalid bool) int {
 		var payload bytes.Buffer
 		writer := multipart.NewWriter(&payload)
 		require.NoError(t, writer.WriteField("description", "已完成图书整理"))
@@ -175,14 +196,14 @@ func TestVolunteerWorkflow(t *testing.T) {
 			require.NoError(t, err)
 		}
 		require.NoError(t, writer.Close())
-		status, _ := call("POST", "/api/volunteer/enrollments/1/submission", winner, writer.FormDataContentType(), &payload)
+		status, _ := call("POST", "/api/volunteer/enrollments/"+enrollmentID+"/submission", token, writer.FormDataContentType(), &payload)
 		return status
 	}
-	require.Equal(t, 400, submit(true))
+	require.Equal(t, 400, submit(winner, "1", true))
 	failedFiles, err := os.ReadDir(filepath.Join(dir, "proofs"))
 	require.NoError(t, err)
 	require.Empty(t, failedFiles)
-	require.Equal(t, 204, submit(false))
+	require.Equal(t, 204, submit(winner, "1", false))
 	allHours = expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
 	require.Contains(t, string(allHours), `"status":"submitted"`)
 	require.NotContains(t, string(allHours), "proofIds")
@@ -199,12 +220,15 @@ func TestVolunteerWorkflow(t *testing.T) {
 	path := "/api/volunteer/proofs/" + view.Enrollments[0].ProofIds[0]
 	status, _ := call("GET", path, otherTeacher, "", nil)
 	require.Equal(t, 403, status)
+	status, _ = call("GET", path, reviewer, "", nil)
+	require.Equal(t, 403, status)
 	status, body := call("GET", path, teacher, "", nil)
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 
 	review := map[string]any{"enrollmentId": 1, "approve": true, "minutes": 72}
 	expect(403, "VolunteerService/ReviewCompletion", otherTeacher, review)
+	expect(403, "VolunteerService/ReviewCompletion", reviewer, review)
 	expect(400, "VolunteerService/ReviewCompletion", teacher, review)
 	review["reason"] = "临时增补整理工作"
 	review["minutes"] = 75
@@ -227,6 +251,42 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 
+	task["title"] = "校园清洁"
+	task["capacity"] = 2
+	task["reviewerStudentId"] = 1
+	expect(400, "VolunteerService/PublishTask", teacher, task)
+	task["reviewerStudentId"] = reviewerID
+	expect(200, "VolunteerService/PublishTask", teacher, task)
+	expect(200, "VolunteerService/ClaimTask", winner, map[string]int{"taskId": 2})
+	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]int{"taskId": 2})
+	require.Equal(t, 204, submit(winner, "2", false))
+	require.Equal(t, 204, submit(reviewer, "3", false))
+	delegated := expect(200, "VolunteerService/GetDashboard", reviewer, map[string]any{})
+	var queue struct {
+		CanReviewDelegatedTasks bool
+		DelegatedReviews        []struct {
+			Id       int
+			ProofIds []string
+		}
+	}
+	require.NoError(t, json.Unmarshal(delegated, &queue))
+	require.True(t, queue.CanReviewDelegatedTasks)
+	require.Len(t, queue.DelegatedReviews, 1)
+	require.Equal(t, 2, queue.DelegatedReviews[0].Id)
+	require.Len(t, queue.DelegatedReviews[0].ProofIds, 1)
+	delegatedProof := "/api/volunteer/proofs/" + queue.DelegatedReviews[0].ProofIds[0]
+	status, _ = call("GET", delegatedProof, reviewer, "", nil)
+	require.Equal(t, 200, status)
+	expect(403, "VolunteerService/ReviewCompletion", reviewer, map[string]any{"enrollmentId": 3, "approve": true})
+	expect(403, "VolunteerService/ReviewCompletion", winner, map[string]any{"enrollmentId": 2, "approve": true})
+	expect(200, "VolunteerService/ReviewCompletion", reviewer, map[string]any{"enrollmentId": 2, "approve": true})
+	expect(400, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 2, "approve": true})
+	status, _ = call("GET", delegatedProof, reviewer, "", nil)
+	require.Equal(t, 403, status)
+	var reviewedBy int
+	require.NoError(t, base.GetDriver().GetDB().QueryRowContext(ctx, "SELECT reviewed_by FROM school_enrollment WHERE id=2").Scan(&reviewedBy))
+	require.Equal(t, reviewerID, reviewedBy)
+
 	server.Close()
 	require.NoError(t, base.Close())
 	restore := t.TempDir()
@@ -238,5 +298,5 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 	winnerView = expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
-	require.Contains(t, string(winnerView), `"totalMinutes":72`)
+	require.Contains(t, string(winnerView), `"totalMinutes":132`)
 }

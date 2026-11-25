@@ -20,16 +20,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	VolunteerService_GetDashboard_FullMethodName         = "/memos.api.VolunteerService/GetDashboard"
-	VolunteerService_SubmitRegistration_FullMethodName   = "/memos.api.VolunteerService/SubmitRegistration"
-	VolunteerService_CreateTeacher_FullMethodName        = "/memos.api.VolunteerService/CreateTeacher"
-	VolunteerService_ReviewRegistration_FullMethodName   = "/memos.api.VolunteerService/ReviewRegistration"
-	VolunteerService_PublishTask_FullMethodName          = "/memos.api.VolunteerService/PublishTask"
-	VolunteerService_ClaimTask_FullMethodName            = "/memos.api.VolunteerService/ClaimTask"
-	VolunteerService_ReviewCompletion_FullMethodName     = "/memos.api.VolunteerService/ReviewCompletion"
-	VolunteerService_UpdateTeacherProfile_FullMethodName = "/memos.api.VolunteerService/UpdateTeacherProfile"
-	VolunteerService_GetHoursRecords_FullMethodName      = "/memos.api.VolunteerService/GetHoursRecords"
-	VolunteerService_GetApprovedHours_FullMethodName     = "/memos.api.VolunteerService/GetApprovedHours"
+	VolunteerService_GetDashboard_FullMethodName           = "/memos.api.VolunteerService/GetDashboard"
+	VolunteerService_SubmitRegistration_FullMethodName     = "/memos.api.VolunteerService/SubmitRegistration"
+	VolunteerService_CreateTeacher_FullMethodName          = "/memos.api.VolunteerService/CreateTeacher"
+	VolunteerService_ReviewRegistration_FullMethodName     = "/memos.api.VolunteerService/ReviewRegistration"
+	VolunteerService_PublishTask_FullMethodName            = "/memos.api.VolunteerService/PublishTask"
+	VolunteerService_ClaimTask_FullMethodName              = "/memos.api.VolunteerService/ClaimTask"
+	VolunteerService_ReviewCompletion_FullMethodName       = "/memos.api.VolunteerService/ReviewCompletion"
+	VolunteerService_UpdateTeacherProfile_FullMethodName   = "/memos.api.VolunteerService/UpdateTeacherProfile"
+	VolunteerService_GetHoursRecords_FullMethodName        = "/memos.api.VolunteerService/GetHoursRecords"
+	VolunteerService_GetApprovedHours_FullMethodName       = "/memos.api.VolunteerService/GetApprovedHours"
+	VolunteerService_ListReviewerCandidates_FullMethodName = "/memos.api.VolunteerService/ListReviewerCandidates"
 )
 
 // VolunteerServiceClient is the client API for VolunteerService service.
@@ -46,6 +47,7 @@ type VolunteerServiceClient interface {
 	UpdateTeacherProfile(ctx context.Context, in *VolunteerTeacherProfile, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetHoursRecords(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerHoursRecords, error)
 	GetApprovedHours(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerApprovedHours, error)
+	ListReviewerCandidates(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerReviewerCandidates, error)
 }
 
 type volunteerServiceClient struct {
@@ -156,6 +158,16 @@ func (c *volunteerServiceClient) GetApprovedHours(ctx context.Context, in *empty
 	return out, nil
 }
 
+func (c *volunteerServiceClient) ListReviewerCandidates(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerReviewerCandidates, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VolunteerReviewerCandidates)
+	err := c.cc.Invoke(ctx, VolunteerService_ListReviewerCandidates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VolunteerServiceServer is the server API for VolunteerService service.
 // All implementations must embed UnimplementedVolunteerServiceServer
 // for forward compatibility.
@@ -170,6 +182,7 @@ type VolunteerServiceServer interface {
 	UpdateTeacherProfile(context.Context, *VolunteerTeacherProfile) (*emptypb.Empty, error)
 	GetHoursRecords(context.Context, *emptypb.Empty) (*VolunteerHoursRecords, error)
 	GetApprovedHours(context.Context, *emptypb.Empty) (*VolunteerApprovedHours, error)
+	ListReviewerCandidates(context.Context, *emptypb.Empty) (*VolunteerReviewerCandidates, error)
 	mustEmbedUnimplementedVolunteerServiceServer()
 }
 
@@ -209,6 +222,9 @@ func (UnimplementedVolunteerServiceServer) GetHoursRecords(context.Context, *emp
 }
 func (UnimplementedVolunteerServiceServer) GetApprovedHours(context.Context, *emptypb.Empty) (*VolunteerApprovedHours, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetApprovedHours not implemented")
+}
+func (UnimplementedVolunteerServiceServer) ListReviewerCandidates(context.Context, *emptypb.Empty) (*VolunteerReviewerCandidates, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListReviewerCandidates not implemented")
 }
 func (UnimplementedVolunteerServiceServer) mustEmbedUnimplementedVolunteerServiceServer() {}
 func (UnimplementedVolunteerServiceServer) testEmbeddedByValue()                          {}
@@ -411,6 +427,24 @@ func _VolunteerService_GetApprovedHours_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VolunteerService_ListReviewerCandidates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).ListReviewerCandidates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_ListReviewerCandidates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).ListReviewerCandidates(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VolunteerService_ServiceDesc is the grpc.ServiceDesc for VolunteerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -457,6 +491,10 @@ var VolunteerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetApprovedHours",
 			Handler:    _VolunteerService_GetApprovedHours_Handler,
+		},
+		{
+			MethodName: "ListReviewerCandidates",
+			Handler:    _VolunteerService_ListReviewerCandidates_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

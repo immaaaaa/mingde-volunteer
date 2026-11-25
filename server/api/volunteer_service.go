@@ -179,7 +179,26 @@ func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request
 	}
 	t := req.Msg
 	return emptyResponse(s.store.Publish(ctx, a, school.Task{Title: t.GetTitle(), Description: t.GetDescription(), Location: t.GetLocation(),
-		StartsAt: t.GetStartsAt(), Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes()}))
+		StartsAt: t.GetStartsAt(), Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes(),
+		ReviewerStudentID: t.GetReviewerStudentId()}))
+}
+
+func (s *volunteerService) ListReviewerCandidates(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[pb.VolunteerReviewerCandidates], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	students, err := s.store.ReviewerCandidates(ctx, a)
+	if err != nil {
+		return nil, serviceError(err)
+	}
+	result := &pb.VolunteerReviewerCandidates{}
+	for _, student := range students {
+		result.Students = append(result.Students, &pb.VolunteerReviewerCandidate{
+			StudentId: student.ID, Username: student.Username, Name: student.Name, ClassName: student.ClassName,
+		})
+	}
+	return connect.NewResponse(result), nil
 }
 
 func (s *volunteerService) ClaimTask(ctx context.Context, req *connect.Request[pb.VolunteerClaimTaskRequest]) (*connect.Response[emptypb.Empty], error) {
@@ -208,7 +227,7 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 	if err != nil {
 		return nil, serviceError(err)
 	}
-	enrollments, err := s.store.Enrollments(ctx, a)
+	enrollments, err := s.store.Enrollments(ctx, a, false)
 	if err != nil {
 		return nil, serviceError(err)
 	}
@@ -223,17 +242,32 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		}
 	}
 	for _, t := range tasks {
-		result.Tasks = append(result.Tasks, &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
-			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim})
+		task := &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
+			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim}
+		if a.Role != "student" || t.ReviewerStudentID == a.ID {
+			task.ReviewerName = t.ReviewerName
+		}
+		if a.Role == "student" && t.ReviewerStudentID == a.ID {
+			result.CanReviewDelegatedTasks = true
+		}
+		result.Tasks = append(result.Tasks, task)
+	}
+	if result.CanReviewDelegatedTasks {
+		delegated, err := s.store.Enrollments(ctx, a, true)
+		if err != nil {
+			return nil, serviceError(err)
+		}
+		for _, e := range delegated {
+			result.DelegatedReviews = append(result.DelegatedReviews, enrollmentMessage(e))
+		}
 	}
 	for _, e := range enrollments {
 		if a.Role == "student" {
 			result.TotalMinutes += e.AwardedMinutes
 		}
-		result.Enrollments = append(result.Enrollments, &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
-			Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs})
+		result.Enrollments = append(result.Enrollments, enrollmentMessage(e))
 	}
-	if a.Role == "admin" {
+	if a.Role == "admin" || a.Role == "teacher" {
 		applications, err := s.store.Registrations(ctx, a)
 		if err != nil {
 			return nil, serviceError(err)
@@ -243,6 +277,11 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		}
 	}
 	return connect.NewResponse(result), nil
+}
+
+func enrollmentMessage(e school.Enrollment) *pb.VolunteerEnrollment {
+	return &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
+		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs}
 }
 
 func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {

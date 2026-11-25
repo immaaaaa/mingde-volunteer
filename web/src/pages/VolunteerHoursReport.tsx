@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -150,8 +150,8 @@ function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat
   );
 }
 
-export default function VolunteerHoursReport({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
-  const [view, setView] = useState<"all" | "approved">("all");
+export default function VolunteerHoursReport({ dateFormatter, review }: { dateFormatter: Intl.DateTimeFormat; review: ReactNode }) {
+  const [view, setView] = useState<"all" | "approved" | "review">("all");
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">
@@ -161,8 +161,13 @@ export default function VolunteerHoursReport({ dateFormatter }: { dateFormatter:
         <button type="button" aria-current={view === "approved" ? "page" : undefined} onClick={() => setView("approved")}>
           已批准统计
         </button>
+        <button type="button" aria-current={view === "review" ? "page" : undefined} onClick={() => setView("review")}>
+          完成审核
+        </button>
       </nav>
-      {view === "all" ? <AllRecords dateFormatter={dateFormatter} /> : <ApprovedRecords dateFormatter={dateFormatter} />}
+      {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
+      {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} />}
+      {view === "review" && review}
     </>
   );
 }

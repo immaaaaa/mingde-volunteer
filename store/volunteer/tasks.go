@@ -10,6 +10,8 @@ import (
 
 // Task is a published activity with its enrollment period and capacity.
 type Task struct {
+	ReviewerStudentID                                             int32
+	ReviewerName                                                  string
 	ID, Capacity, EstimatedMinutes, Claimed                       int32
 	Title, Description, Location, StartsAt, Deadline, TeacherName string
 	CanClaim                                                      bool
@@ -73,10 +75,17 @@ func (s *Store) Publish(ctx context.Context, who Actor, t Task) error {
 		strings.TrimSpace(t.Location) == "" || len(t.Location) > 300 {
 		return ErrInvalid
 	}
-	_, err = s.db.ExecContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes)
-		VALUES (?,?,?,?,?,?,?,?)`, who.ID, t.Title, t.Description, t.Location, start.UTC().Format(time.RFC3339),
-		deadline.UTC().Format(time.RFC3339), t.Capacity, t.EstimatedMinutes)
-	return err
+	row, err := s.db.ExecContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes,reviewer_student_id)
+		SELECT ?,?,?,?,?,?,?,?,NULLIF(?,0) WHERE ?=0 OR EXISTS (
+			SELECT 1 FROM school_profile p JOIN user u ON u.id=p.user_id
+			WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' AND u.role='USER'
+		)`, who.ID, t.Title, t.Description, t.Location, start.UTC().Format(time.RFC3339),
+		deadline.UTC().Format(time.RFC3339), t.Capacity, t.EstimatedMinutes, t.ReviewerStudentID, t.ReviewerStudentID, t.ReviewerStudentID)
+	if err := changed(row, err); errors.Is(err, ErrConflict) {
+		return invalidInput("请从已启用的学生账号中选择负责人")
+	} else {
+		return err
+	}
 }
 
 // Claim inserts one enrollment while holding the SQLite write transaction.
@@ -138,7 +147,7 @@ func (s *Store) Submit(ctx context.Context, who Actor, id int32, description str
 
 // Review returns a submission or credits it exactly once.
 func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, minutes int32, reason string) error {
-	if who.Role != "teacher" && who.Role != "admin" {
+	if who.Role != "teacher" && who.Role != "admin" && who.Role != "student" {
 		return ErrForbidden
 	}
 	reason = strings.TrimSpace(reason)
@@ -146,15 +155,19 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 		return ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		var owner, estimate int32
+		var owner, estimate, delegate, student int32
 		var status string
-		err := tx.QueryRowContext(ctx, `SELECT t.teacher_id,t.estimated_minutes,e.status
-			FROM school_enrollment e JOIN school_task t ON e.task_id=t.id WHERE e.id=?`, id).Scan(&owner, &estimate, &status)
-		if errors.Is(err, sql.ErrNoRows) || (err == nil && who.Role != "admin" && who.ID != owner) {
+		err := tx.QueryRowContext(ctx, `SELECT t.teacher_id,t.estimated_minutes,e.status,COALESCE(t.reviewer_student_id,0),e.student_id
+			FROM school_enrollment e JOIN school_task t ON e.task_id=t.id WHERE e.id=?`, id).Scan(&owner, &estimate, &status, &delegate, &student)
+		if errors.Is(err, sql.ErrNoRows) {
 			return ErrForbidden
 		}
 		if err != nil {
 			return err
+		}
+		if who.Role != "admin" && !(who.Role == "teacher" && who.ID == owner) &&
+			!(who.Role == "student" && who.ID == delegate && who.ID != student) {
+			return ErrForbidden
 		}
 		if status != "submitted" {
 			return ErrConflict
@@ -188,8 +201,10 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.capacity,t.estimated_minutes,
 		COUNT(e.id),u.nickname, ?='student' AND t.deadline>? AND COUNT(e.id)<t.capacity AND
-		NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?)
+		NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?),
+		COALESCE(t.reviewer_student_id,0),COALESCE(NULLIF(reviewer.nickname,''),reviewer.username,'')
 		FROM school_task t JOIN user u ON u.id=t.teacher_id LEFT JOIN school_enrollment e ON e.task_id=t.id
+		LEFT JOIN user reviewer ON reviewer.id=t.reviewer_student_id
 		WHERE ?<>'teacher' OR t.teacher_id=? GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.Role, who.ID)
 	if err != nil {
 		return nil, err
@@ -199,7 +214,7 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 	for rows.Next() {
 		var t Task
 		if err := rows.Scan(&t.ID, &t.Title, &t.Description, &t.Location, &t.StartsAt, &t.Deadline, &t.Capacity, &t.EstimatedMinutes,
-			&t.Claimed, &t.TeacherName, &t.CanClaim); err != nil {
+			&t.Claimed, &t.TeacherName, &t.CanClaim, &t.ReviewerStudentID, &t.ReviewerName); err != nil {
 			return nil, err
 		}
 		items = append(items, t)
@@ -207,15 +222,23 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 	return items, rows.Err()
 }
 
-// Enrollments returns the student's records or the reviewer's eligible submissions.
-func (s *Store) Enrollments(ctx context.Context, who Actor) ([]Enrollment, error) {
+// Enrollments returns the actor's regular enrollment view or its delegated review queue.
+func (s *Store) Enrollments(ctx context.Context, who Actor, delegated bool) ([]Enrollment, error) {
+	scope := who.Role
+	if delegated {
+		if who.Role != "student" {
+			return nil, ErrForbidden
+		}
+		scope = "delegate"
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,u.nickname,e.status,e.description,t.estimated_minutes,
 		COALESCE(c.minutes,0),e.review_reason,
 		COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'')
 		FROM school_enrollment e JOIN school_task t ON e.task_id=t.id JOIN user u ON e.student_id=u.id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		WHERE (?='student' AND e.student_id=?) OR (?='teacher' AND t.teacher_id=?) OR ?='admin'
-		ORDER BY e.id DESC`, who.Role, who.ID, who.Role, who.ID, who.Role)
+			OR (?='delegate' AND t.reviewer_student_id=? AND e.student_id<>? AND e.status='submitted')
+		ORDER BY e.id DESC`, scope, who.ID, scope, who.ID, scope, scope, who.ID, who.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -235,9 +258,9 @@ func (s *Store) Enrollments(ctx context.Context, who Actor) ([]Enrollment, error
 	return items, rows.Err()
 }
 
-// Registrations returns pending registration requests for an administrator.
+// Registrations returns pending student registration requests for school staff.
 func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, error) {
-	if who.Role != "admin" {
+	if who.Role != "admin" && who.Role != "teacher" {
 		return nil, ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, "SELECT id,username,name,class_name FROM school_registration WHERE state='pending' ORDER BY id")
@@ -256,13 +279,14 @@ func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, e
 	return items, rows.Err()
 }
 
-// Proof resolves metadata only for the submitting student, owner teacher, or admin.
+// Proof resolves metadata for the author, task teacher, administrator, or assigned reviewer.
 func (s *Store) Proof(ctx context.Context, who Actor, id string) (Proof, error) {
 	p := Proof{ID: id}
 	err := s.db.QueryRowContext(ctx, `SELECT p.mime,p.size FROM school_proof p JOIN school_enrollment e ON p.enrollment_id=e.id
 		JOIN school_task t ON e.task_id=t.id WHERE p.id=? AND
-		(?='admin' OR (?='teacher' AND t.teacher_id=?) OR (?='student' AND e.student_id=?))`,
-		id, who.Role, who.Role, who.ID, who.Role, who.ID).Scan(&p.MIME, &p.Size)
+		(?='admin' OR (?='teacher' AND t.teacher_id=?) OR
+			(?='student' AND (e.student_id=? OR (t.reviewer_student_id=? AND e.status='submitted'))))`,
+		id, who.Role, who.Role, who.ID, who.Role, who.ID, who.ID).Scan(&p.MIME, &p.Size)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrForbidden
 	}
