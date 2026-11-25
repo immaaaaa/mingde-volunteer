@@ -8,7 +8,7 @@ import VolunteerHourRecordTable, { reportStatuses } from "./VolunteerHourRecordT
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursOverview from "./VolunteerHoursOverview";
 
-function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
+function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const { data, error } = useVolunteerHoursRecords();
@@ -55,12 +55,12 @@ function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
           ))}
         </select>
       </div>
-      <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} />
+      <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} run={run} />
     </>
   );
 }
 
-function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
+function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
   const { data, error } = useVolunteerApprovedHours();
   if (error)
     return (
@@ -115,7 +115,7 @@ function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat
       )}
       <section className="school-report-sections">
         <h2 className="mu-label">已批准明细</h2>
-        <VolunteerHourRecordTable records={data.records} dateFormatter={dateFormatter} approved />
+        <VolunteerHourRecordTable records={data.records} dateFormatter={dateFormatter} approved run={run} />
       </section>
     </div>
   );
@@ -150,9 +150,9 @@ export default function VolunteerHoursReport({
           导出与归档
         </button>
       </nav>
-      {view === "overview" && <VolunteerHoursOverview dateFormatter={dateFormatter} />}
-      {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
-      {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} />}
+      {view === "overview" && <VolunteerHoursOverview dateFormatter={dateFormatter} run={run} />}
+      {view === "all" && <AllRecords dateFormatter={dateFormatter} run={run} />}
+      {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} run={run} />}
       {view === "review" && review}
       {view === "exports" && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
     </>

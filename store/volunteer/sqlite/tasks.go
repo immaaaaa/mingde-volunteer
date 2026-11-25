@@ -107,7 +107,7 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 		} else if reason == "" {
 			return school.ErrInvalid
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status=?,review_reason=?,reviewed_by=?,reviewed_at=?
+		_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status=?,review_reason=?,reviewed_by=?,reviewed_at=?,review_revision=review_revision+1
 			WHERE id=?`, state, reason, who.ID, now(), id)
 		return err
 	})
@@ -158,14 +158,17 @@ func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated boo
 		scope = "delegate"
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,u.nickname,
-		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled' ELSE e.status END,e.description,t.estimated_minutes,
+		CASE WHEN t.deleted_at IS NOT NULL AND (e.status='claimed' OR (?1='student' AND e.status='returned')) THEN 'cancelled' ELSE e.status END,
+		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE e.description END,t.estimated_minutes,
 		COALESCE(c.minutes,0),e.review_reason,
-		COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'')
+		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE
+			COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'') END,
+		e.review_revision,(?1<>'student' AND e.status IN ('approved','returned'))
 		FROM school_enrollment e JOIN school_task t ON e.task_id=t.id JOIN user u ON e.student_id=u.id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
-		WHERE (?='student' AND e.student_id=?) OR (?='teacher' AND t.teacher_id=?) OR ?='admin'
-			OR (?='delegate' AND t.reviewer_student_id=? AND e.student_id<>? AND e.status='submitted')
-		ORDER BY e.id DESC`, scope, who.ID, scope, who.ID, scope, scope, who.ID, who.ID)
+		WHERE (?1='student' AND e.student_id=?2) OR (?1='teacher' AND t.teacher_id=?2) OR ?1='admin'
+			OR (?1='delegate' AND t.reviewer_student_id=?2 AND e.student_id<>?2 AND e.status IN ('submitted','approved','returned'))
+		ORDER BY e.id DESC`, scope, who.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +177,8 @@ func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated boo
 	for rows.Next() {
 		var e school.Enrollment
 		var proofs string
-		if err := rows.Scan(&e.ID, &e.TaskID, &e.Title, &e.StudentName, &e.Status, &e.Description, &e.EstimatedMinutes, &e.AwardedMinutes, &e.Reason, &proofs); err != nil {
+		if err := rows.Scan(&e.ID, &e.TaskID, &e.Title, &e.StudentName, &e.Status, &e.Description, &e.EstimatedMinutes, &e.AwardedMinutes,
+			&e.Reason, &proofs, &e.ReviewRevision, &e.CanRevokeReview); err != nil {
 			return nil, err
 		}
 		if proofs != "" {

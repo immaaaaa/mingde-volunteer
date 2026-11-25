@@ -27,6 +27,7 @@ const (
 	VolunteerService_PublishTask_FullMethodName            = "/memos.api.VolunteerService/PublishTask"
 	VolunteerService_ClaimTask_FullMethodName              = "/memos.api.VolunteerService/ClaimTask"
 	VolunteerService_ReviewCompletion_FullMethodName       = "/memos.api.VolunteerService/ReviewCompletion"
+	VolunteerService_RevokeCompletionReview_FullMethodName = "/memos.api.VolunteerService/RevokeCompletionReview"
 	VolunteerService_UpdateTeacherProfile_FullMethodName   = "/memos.api.VolunteerService/UpdateTeacherProfile"
 	VolunteerService_GetHoursRecords_FullMethodName        = "/memos.api.VolunteerService/GetHoursRecords"
 	VolunteerService_GetApprovedHours_FullMethodName       = "/memos.api.VolunteerService/GetApprovedHours"
@@ -50,6 +51,7 @@ type VolunteerServiceClient interface {
 	PublishTask(ctx context.Context, in *VolunteerPublishTaskRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ClaimTask(ctx context.Context, in *VolunteerClaimTaskRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ReviewCompletion(ctx context.Context, in *VolunteerReviewCompletionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	RevokeCompletionReview(ctx context.Context, in *VolunteerRevokeCompletionReviewRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	UpdateTeacherProfile(ctx context.Context, in *VolunteerTeacherProfile, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetHoursRecords(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerHoursRecords, error)
 	GetApprovedHours(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerApprovedHours, error)
@@ -134,6 +136,16 @@ func (c *volunteerServiceClient) ReviewCompletion(ctx context.Context, in *Volun
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, VolunteerService_ReviewCompletion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *volunteerServiceClient) RevokeCompletionReview(ctx context.Context, in *VolunteerRevokeCompletionReviewRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, VolunteerService_RevokeCompletionReview_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -251,6 +263,7 @@ type VolunteerServiceServer interface {
 	PublishTask(context.Context, *VolunteerPublishTaskRequest) (*emptypb.Empty, error)
 	ClaimTask(context.Context, *VolunteerClaimTaskRequest) (*emptypb.Empty, error)
 	ReviewCompletion(context.Context, *VolunteerReviewCompletionRequest) (*emptypb.Empty, error)
+	RevokeCompletionReview(context.Context, *VolunteerRevokeCompletionReviewRequest) (*emptypb.Empty, error)
 	UpdateTeacherProfile(context.Context, *VolunteerTeacherProfile) (*emptypb.Empty, error)
 	GetHoursRecords(context.Context, *emptypb.Empty) (*VolunteerHoursRecords, error)
 	GetApprovedHours(context.Context, *emptypb.Empty) (*VolunteerApprovedHours, error)
@@ -291,6 +304,9 @@ func (UnimplementedVolunteerServiceServer) ClaimTask(context.Context, *Volunteer
 }
 func (UnimplementedVolunteerServiceServer) ReviewCompletion(context.Context, *VolunteerReviewCompletionRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReviewCompletion not implemented")
+}
+func (UnimplementedVolunteerServiceServer) RevokeCompletionReview(context.Context, *VolunteerRevokeCompletionReviewRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeCompletionReview not implemented")
 }
 func (UnimplementedVolunteerServiceServer) UpdateTeacherProfile(context.Context, *VolunteerTeacherProfile) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateTeacherProfile not implemented")
@@ -465,6 +481,24 @@ func _VolunteerService_ReviewCompletion_Handler(srv interface{}, ctx context.Con
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(VolunteerServiceServer).ReviewCompletion(ctx, req.(*VolunteerReviewCompletionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VolunteerService_RevokeCompletionReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerRevokeCompletionReviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).RevokeCompletionReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_RevokeCompletionReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).RevokeCompletionReview(ctx, req.(*VolunteerRevokeCompletionReviewRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -683,6 +717,10 @@ var VolunteerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReviewCompletion",
 			Handler:    _VolunteerService_ReviewCompletion_Handler,
+		},
+		{
+			MethodName: "RevokeCompletionReview",
+			Handler:    _VolunteerService_RevokeCompletionReview_Handler,
 		},
 		{
 			MethodName: "UpdateTeacherProfile",

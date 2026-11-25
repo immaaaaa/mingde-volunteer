@@ -6,6 +6,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"time"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -63,10 +64,16 @@ func (s *volunteerService) RestoreHoursExport(ctx context.Context, req *connect.
 }
 
 func hoursExportMessage(b school.HoursExport) *pb.VolunteerHoursExport {
+	var restoreUntil string
+	if b.State == "archived" {
+		if deadline, err := school.HoursArchiveDeadline(b.ChangedAt); err == nil {
+			restoreUntil = deadline.Format(time.RFC3339)
+		}
+	}
 	return &pb.VolunteerHoursExport{
 		Id: b.ID, StartDate: b.StartDate, EndDate: b.EndDate, ProofBy: b.ProofBy, EnteredBy: b.EnteredBy, CreatedAt: b.CreatedAt,
 		RecordCount: b.RecordCount, StudentCount: b.StudentCount, HourTenths: b.HourTenths, State: b.State, ChangedAt: b.ChangedAt,
-		Month: b.Month, TaskId: b.TaskID, TaskTitle: b.TaskTitle,
+		Month: b.Month, TaskId: b.TaskID, TaskTitle: b.TaskTitle, RestoreUntil: restoreUntil, InvalidatedAt: b.InvalidatedAt,
 	}
 }
 

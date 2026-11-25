@@ -21,6 +21,7 @@ import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
+import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
 
@@ -307,6 +308,17 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
           </div>
         </form>
       )}
+      {!student && item.canRevokeReview && (
+        <div className="school-actions">
+          <VolunteerRevokeReviewButton
+            enrollmentId={item.id}
+            reviewRevision={item.reviewRevision}
+            task={item.title}
+            student={item.studentName}
+            run={run}
+          />
+        </div>
+      )}
     </article>
   );
 }
@@ -441,7 +453,7 @@ export default function VolunteerDashboard() {
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
   const [tab, setTab] = useState<Tab>("tasks");
-  const [studentHoursView, setStudentHoursView] = useState<"mine" | "review">("mine");
+  const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
   const run: Action = async (operation, message) => {
@@ -521,7 +533,7 @@ export default function VolunteerDashboard() {
         <main className="school-main">
           <div className="school-page-title">
             <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
-            {student && tab === "records" && studentHoursView === "mine" && (
+            {student && tab === "records" && (studentHoursView === "mine" || !data.canReviewDelegatedTasks) && (
               <div>
                 <span className="school-muted">已获义工时</span>
                 <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
@@ -571,10 +583,23 @@ export default function VolunteerDashboard() {
                     >
                       待审批
                     </button>
+                    <button
+                      type="button"
+                      aria-current={studentHoursView === "history" ? "page" : undefined}
+                      onClick={() => setStudentHoursView("history")}
+                    >
+                      审批记录
+                    </button>
                   </nav>
                 )}
-                {data.canReviewDelegatedTasks && studentHoursView === "review" ? (
-                  <EnrollmentList items={data.delegatedReviews} student={false} run={run} />
+                {data.canReviewDelegatedTasks && studentHoursView !== "mine" ? (
+                  <EnrollmentList
+                    items={data.delegatedReviews.filter((item) =>
+                      studentHoursView === "review" ? item.status === "submitted" : item.canRevokeReview,
+                    )}
+                    student={false}
+                    run={run}
+                  />
                 ) : (
                   <EnrollmentList items={data.enrollments} student run={run} />
                 )}
@@ -583,7 +608,7 @@ export default function VolunteerDashboard() {
             {tab === "hours" && (teacher || admin) && (
               <VolunteerHoursReport
                 dateFormatter={dateFormatter}
-                review={<EnrollmentList items={data.enrollments} student={false} run={run} />}
+                review={<EnrollmentList items={data.enrollments.filter((item) => item.status === "submitted")} student={false} run={run} />}
                 run={run}
               />
             )}

@@ -55,6 +55,9 @@ const (
 	// VolunteerServiceReviewCompletionProcedure is the fully-qualified name of the VolunteerService's
 	// ReviewCompletion RPC.
 	VolunteerServiceReviewCompletionProcedure = "/memos.api.VolunteerService/ReviewCompletion"
+	// VolunteerServiceRevokeCompletionReviewProcedure is the fully-qualified name of the
+	// VolunteerService's RevokeCompletionReview RPC.
+	VolunteerServiceRevokeCompletionReviewProcedure = "/memos.api.VolunteerService/RevokeCompletionReview"
 	// VolunteerServiceUpdateTeacherProfileProcedure is the fully-qualified name of the
 	// VolunteerService's UpdateTeacherProfile RPC.
 	VolunteerServiceUpdateTeacherProfileProcedure = "/memos.api.VolunteerService/UpdateTeacherProfile"
@@ -96,6 +99,7 @@ type VolunteerServiceClient interface {
 	PublishTask(context.Context, *connect.Request[api.VolunteerPublishTaskRequest]) (*connect.Response[emptypb.Empty], error)
 	ClaimTask(context.Context, *connect.Request[api.VolunteerClaimTaskRequest]) (*connect.Response[emptypb.Empty], error)
 	ReviewCompletion(context.Context, *connect.Request[api.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error)
+	RevokeCompletionReview(context.Context, *connect.Request[api.VolunteerRevokeCompletionReviewRequest]) (*connect.Response[emptypb.Empty], error)
 	UpdateTeacherProfile(context.Context, *connect.Request[api.VolunteerTeacherProfile]) (*connect.Response[emptypb.Empty], error)
 	GetHoursRecords(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursRecords], error)
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
@@ -159,6 +163,12 @@ func NewVolunteerServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			httpClient,
 			baseURL+VolunteerServiceReviewCompletionProcedure,
 			connect.WithSchema(volunteerServiceMethods.ByName("ReviewCompletion")),
+			connect.WithClientOptions(opts...),
+		),
+		revokeCompletionReview: connect.NewClient[api.VolunteerRevokeCompletionReviewRequest, emptypb.Empty](
+			httpClient,
+			baseURL+VolunteerServiceRevokeCompletionReviewProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("RevokeCompletionReview")),
 			connect.WithClientOptions(opts...),
 		),
 		updateTeacherProfile: connect.NewClient[api.VolunteerTeacherProfile, emptypb.Empty](
@@ -233,6 +243,7 @@ type volunteerServiceClient struct {
 	publishTask            *connect.Client[api.VolunteerPublishTaskRequest, emptypb.Empty]
 	claimTask              *connect.Client[api.VolunteerClaimTaskRequest, emptypb.Empty]
 	reviewCompletion       *connect.Client[api.VolunteerReviewCompletionRequest, emptypb.Empty]
+	revokeCompletionReview *connect.Client[api.VolunteerRevokeCompletionReviewRequest, emptypb.Empty]
 	updateTeacherProfile   *connect.Client[api.VolunteerTeacherProfile, emptypb.Empty]
 	getHoursRecords        *connect.Client[emptypb.Empty, api.VolunteerHoursRecords]
 	getApprovedHours       *connect.Client[emptypb.Empty, api.VolunteerApprovedHours]
@@ -278,6 +289,11 @@ func (c *volunteerServiceClient) ClaimTask(ctx context.Context, req *connect.Req
 // ReviewCompletion calls memos.api.VolunteerService.ReviewCompletion.
 func (c *volunteerServiceClient) ReviewCompletion(ctx context.Context, req *connect.Request[api.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.reviewCompletion.CallUnary(ctx, req)
+}
+
+// RevokeCompletionReview calls memos.api.VolunteerService.RevokeCompletionReview.
+func (c *volunteerServiceClient) RevokeCompletionReview(ctx context.Context, req *connect.Request[api.VolunteerRevokeCompletionReviewRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.revokeCompletionReview.CallUnary(ctx, req)
 }
 
 // UpdateTeacherProfile calls memos.api.VolunteerService.UpdateTeacherProfile.
@@ -339,6 +355,7 @@ type VolunteerServiceHandler interface {
 	PublishTask(context.Context, *connect.Request[api.VolunteerPublishTaskRequest]) (*connect.Response[emptypb.Empty], error)
 	ClaimTask(context.Context, *connect.Request[api.VolunteerClaimTaskRequest]) (*connect.Response[emptypb.Empty], error)
 	ReviewCompletion(context.Context, *connect.Request[api.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error)
+	RevokeCompletionReview(context.Context, *connect.Request[api.VolunteerRevokeCompletionReviewRequest]) (*connect.Response[emptypb.Empty], error)
 	UpdateTeacherProfile(context.Context, *connect.Request[api.VolunteerTeacherProfile]) (*connect.Response[emptypb.Empty], error)
 	GetHoursRecords(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursRecords], error)
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
@@ -398,6 +415,12 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 		VolunteerServiceReviewCompletionProcedure,
 		svc.ReviewCompletion,
 		connect.WithSchema(volunteerServiceMethods.ByName("ReviewCompletion")),
+		connect.WithHandlerOptions(opts...),
+	)
+	volunteerServiceRevokeCompletionReviewHandler := connect.NewUnaryHandler(
+		VolunteerServiceRevokeCompletionReviewProcedure,
+		svc.RevokeCompletionReview,
+		connect.WithSchema(volunteerServiceMethods.ByName("RevokeCompletionReview")),
 		connect.WithHandlerOptions(opts...),
 	)
 	volunteerServiceUpdateTeacherProfileHandler := connect.NewUnaryHandler(
@@ -476,6 +499,8 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 			volunteerServiceClaimTaskHandler.ServeHTTP(w, r)
 		case VolunteerServiceReviewCompletionProcedure:
 			volunteerServiceReviewCompletionHandler.ServeHTTP(w, r)
+		case VolunteerServiceRevokeCompletionReviewProcedure:
+			volunteerServiceRevokeCompletionReviewHandler.ServeHTTP(w, r)
 		case VolunteerServiceUpdateTeacherProfileProcedure:
 			volunteerServiceUpdateTeacherProfileHandler.ServeHTTP(w, r)
 		case VolunteerServiceGetHoursRecordsProcedure:
@@ -531,6 +556,10 @@ func (UnimplementedVolunteerServiceHandler) ClaimTask(context.Context, *connect.
 
 func (UnimplementedVolunteerServiceHandler) ReviewCompletion(context.Context, *connect.Request[api.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ReviewCompletion is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) RevokeCompletionReview(context.Context, *connect.Request[api.VolunteerRevokeCompletionReviewRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.RevokeCompletionReview is not implemented"))
 }
 
 func (UnimplementedVolunteerServiceHandler) UpdateTeacherProfile(context.Context, *connect.Request[api.VolunteerTeacherProfile]) (*connect.Response[emptypb.Empty], error) {

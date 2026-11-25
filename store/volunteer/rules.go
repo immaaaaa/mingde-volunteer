@@ -8,6 +8,15 @@ import (
 
 const minutesPerTenthHour = 6
 
+// HoursArchiveDeadline returns the end of the seven-day recovery window.
+func HoursArchiveDeadline(archivedAt string) (time.Time, error) {
+	archived, err := time.Parse(time.RFC3339, archivedAt)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return archived.Add(7 * 24 * time.Hour), nil
+}
+
 // HourTenths converts stored minutes to the 0.1-hour reporting unit.
 func HourTenths(minutes int32) int32 {
 	return (minutes + minutesPerTenthHour/2) / minutesPerTenthHour

@@ -245,6 +245,14 @@ func (s *volunteerService) ReviewCompletion(ctx context.Context, req *connect.Re
 	return emptyResponse(s.store.Review(ctx, a, r.GetEnrollmentId(), r.GetApprove(), r.GetMinutes(), r.GetReason()))
 }
 
+func (s *volunteerService) RevokeCompletionReview(ctx context.Context, req *connect.Request[pb.VolunteerRevokeCompletionReviewRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return emptyResponse(s.store.RevokeReview(ctx, a, req.Msg.GetEnrollmentId(), req.Msg.GetReviewRevision()))
+}
+
 func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[pb.VolunteerDashboard], error) {
 	a, err := s.actor(ctx)
 	if err != nil {
@@ -324,7 +332,8 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 
 func enrollmentMessage(e school.Enrollment) *pb.VolunteerEnrollment {
 	return &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
-		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs}
+		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs,
+		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview}
 }
 
 func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {

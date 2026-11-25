@@ -23,7 +23,7 @@ type HoursExport struct {
 	ID, RecordCount, StudentCount, HourTenths                           int32
 	StartDate, EndDate, ProofBy, EnteredBy, CreatedAt, State, ChangedAt string
 	TaskID                                                              int32
-	TaskTitle, Month                                                    string
+	TaskTitle, Month, InvalidatedAt                                     string
 }
 
 // HoursExportRow is the frozen interval total for one student.
@@ -55,6 +55,8 @@ type HourRecord struct {
 	EnrollmentID, TaskID, StudentID, TeacherID, EstimatedMinutes, ApprovedMinutes int32
 	TaskTitle, StudentName, ClassName, TeacherName, StartsAt, Status, ApprovedAt  string
 	ExportState, StudentUsername, VolunteerNumber                                 string
+	ReviewRevision                                                                int32
+	CanRevokeReview                                                               bool
 }
 
 // ReviewerCandidate identifies a student eligible to review a task.
@@ -92,6 +94,8 @@ type Enrollment struct {
 	ID, TaskID, EstimatedMinutes, AwardedMinutes    int32
 	Title, StudentName, Status, Description, Reason string
 	ProofIDs                                        []string
+	ReviewRevision                                  int32
+	CanRevokeReview                                 bool
 }
 
 // Proof holds the stable key and metadata of a disk-backed image.

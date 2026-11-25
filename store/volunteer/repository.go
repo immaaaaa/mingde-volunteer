@@ -33,6 +33,7 @@ type Repository interface {
 	Claim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
 	Review(context.Context, Actor, int32, bool, int32, string) error
+	RevokeReview(ctx context.Context, actor Actor, enrollmentID, reviewRevision int32) error
 	Enrollments(context.Context, Actor, bool) ([]Enrollment, error)
 	Proof(context.Context, Actor, string) (Proof, error)
 	HasProof(context.Context, string) (bool, error)

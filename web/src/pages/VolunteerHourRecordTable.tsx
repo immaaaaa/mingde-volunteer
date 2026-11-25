@@ -1,5 +1,8 @@
+import { Button } from "@usememos/ui";
 import { formatHourTenths } from "@/lib/volunteer-hours";
+import type { VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
+import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 
 export const reportStatuses = {
   upcoming: "活动未开始",
@@ -15,11 +18,15 @@ export default function VolunteerHourRecordTable({
   dateFormatter,
   approved = false,
   studentDetails = false,
+  onStudentSelect,
+  run,
 }: {
   records: VolunteerHourRecord[];
   dateFormatter: Intl.DateTimeFormat;
   approved?: boolean;
   studentDetails?: boolean;
+  onStudentSelect?: (record: VolunteerHourRecord) => void;
+  run?: VolunteerAction;
 }) {
   if (records.length === 0) return <p className="school-empty">目前没有符合条件的工时记录。</p>;
 
@@ -38,13 +45,22 @@ export default function VolunteerHourRecordTable({
             <th scope="col">批准工时</th>
             {approved && <th scope="col">批准时间</th>}
             <th scope="col">归档状态</th>
+            {run && <th scope="col">操作</th>}
           </tr>
         </thead>
         <tbody>
           {records.map((record) => (
             <tr key={record.enrollmentId}>
               <th scope="row">{record.taskTitle}</th>
-              <td>{record.studentName}</td>
+              <td>
+                {onStudentSelect ? (
+                  <Button variant="ghost" size="sm" onClick={() => onStudentSelect(record)} className="text-[var(--school-blue-text)]">
+                    {record.studentName}
+                  </Button>
+                ) : (
+                  record.studentName
+                )}
+              </td>
               <td>{(studentDetails ? record.studentUsername : record.className) || "—"}</td>
               <td>{record.teacherName}</td>
               <td>{dateFormatter.format(new Date(record.startsAt))}</td>
@@ -53,6 +69,19 @@ export default function VolunteerHourRecordTable({
               <td>{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
               {approved && <td>{record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : "—"}</td>}
               <td>{record.exportState === "archived" ? "已归档" : record.exportState === "pending" ? "待确认导入" : "—"}</td>
+              {run && (
+                <td>
+                  {record.canRevokeReview && (
+                    <VolunteerRevokeReviewButton
+                      enrollmentId={record.enrollmentId}
+                      reviewRevision={record.reviewRevision}
+                      task={record.taskTitle}
+                      student={record.studentName}
+                      run={run}
+                    />
+                  )}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

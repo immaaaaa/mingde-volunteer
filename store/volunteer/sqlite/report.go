@@ -44,7 +44,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled'
 			WHEN e.status='claimed' AND t.starts_at>? THEN 'upcoming' ELSE e.status END,
 		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END,
-		COALESCE(batch.state,''),student.username,COALESCE(p.volunteer_number,'')
+		COALESCE(batch.state,''),student.username,COALESCE(p.volunteer_number,''),e.review_revision,e.status IN ('approved','returned')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id
 		JOIN user teacher ON teacher.id=t.teacher_id
@@ -63,7 +63,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 		var r school.HourRecord
 		if err := rows.Scan(&r.EnrollmentID, &r.TaskID, &r.TaskTitle, &r.StudentID, &r.StudentName, &r.ClassName, &r.TeacherID,
 			&r.TeacherName, &r.StartsAt, &r.Status, &r.EstimatedMinutes, &r.ApprovedMinutes, &r.ApprovedAt, &r.ExportState,
-			&r.StudentUsername, &r.VolunteerNumber); err != nil {
+			&r.StudentUsername, &r.VolunteerNumber, &r.ReviewRevision, &r.CanRevokeReview); err != nil {
 			return nil, err
 		}
 		records = append(records, r)

@@ -545,6 +545,21 @@
 .school-heatmap-weeks {
   grid-template-columns: repeat(var(--weeks), var(--day-size));
 }
+.school-heatmap-monthly {
+  max-width: 38rem;
+}
+.school-heatmap-monthly .school-heatmap-weeks {
+  gap: 0.3rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 1.4rem repeat(var(--weeks), minmax(2.25rem, auto));
+  text-align: center;
+}
+.school-heatmap-monthly .school-heatmap-day[data-level="3"] {
+  color: #101e35;
+}
+.school-heatmap-monthly .school-heatmap-day[data-level="4"] {
+  color: light-dark(#fff, #101e35);
+}
 .school-heatmap-weekdays,
 .school-heatmap-month,
 .school-heatmap-legend {

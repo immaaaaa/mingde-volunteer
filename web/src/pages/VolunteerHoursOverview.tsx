@@ -2,21 +2,27 @@ import { Button, Input } from "@usememos/ui";
 import { CalendarDays, Clock3, Users } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { useVolunteerActivityDates, useVolunteerApprovedHours, type VolunteerActivityDate } from "@/hooks/useVolunteerDashboard";
+import { addMonths } from "@/lib/calendar-utils";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
+import type { VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerHourRecordTable from "./VolunteerHourRecordTable";
+import VolunteerMonthPicker from "./VolunteerMonthPicker";
+import VolunteerStudentHours from "./VolunteerStudentHours";
 
 const beijingDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" });
 const dateKey = (value: string) => beijingDate.format(new Date(value));
 const calendarMetrics = { activities: "活动数", students: "获批学生数", hours: "获批工时" } as const;
 const countScale = [0, 1, 3, 7, Infinity];
 const hourScale = [0, 10, 30, 70, Infinity];
+const weekdays = ["一", "二", "三", "四", "五", "六", "日"];
 type CalendarMetric = keyof typeof calendarMetrics;
 type CalendarDay = { activities: VolunteerActivityDate[]; students: Set<number>; hours: number };
 
 function Heatmap({
   year,
+  month,
   days,
   metric,
   selectedDate,
@@ -24,6 +30,7 @@ function Heatmap({
   onSelect,
 }: {
   year: number;
+  month: number;
   days: Map<string, CalendarDay>;
   metric: CalendarMetric;
   selectedDate: string;
@@ -39,21 +46,24 @@ function Heatmap({
       region.scrollLeft += day.getBoundingClientRect().left - region.getBoundingClientRect().left - region.clientWidth / 2;
     }
   }, [initialDate]);
-  const first = new Date(Date.UTC(year, 0, 1));
+  const first = new Date(Date.UTC(year, month ? month - 1 : 0, 1));
+  const end = new Date(Date.UTC(year, month || 12, 1));
   const leadingDays = (first.getUTCDay() + 6) % 7;
   const dates = [];
-  for (const day = new Date(first); day.getUTCFullYear() === year; day.setUTCDate(day.getUTCDate() + 1)) {
+  for (const day = new Date(first); day < end; day.setUTCDate(day.getUTCDate() + 1)) {
     const key = day.toISOString().slice(0, 10);
     const count = days.get(key);
     const value = metric === "activities" ? count?.activities.length : metric === "students" ? count?.students.size : count?.hours;
-    dates.push({ key, monthStart: day.getUTCDate() === 1, month: day.getUTCMonth() + 1, value: value ?? 0 });
+    dates.push({ key, number: day.getUTCDate(), month: day.getUTCMonth() + 1, value: value ?? 0 });
   }
   const scale = metric === "hours" ? hourScale : countScale;
   const weekCount = Math.ceil((dates.length + leadingDays) / 7);
   const tabStop = focusedDate || selectedDate || dates.find((day) => day.value > 0)?.key || dates[0].key;
 
   function moveDay(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const steps: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
+    const steps: Record<string, number> = month
+      ? { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }
+      : { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 };
     const step = steps[event.key];
     if (step === undefined) return;
     event.preventDefault();
@@ -62,25 +72,33 @@ function Heatmap({
   }
 
   return (
-    <div ref={scroll} className="school-heatmap-scroll" role="region" aria-label={`${year} 年活动热力图`}>
-      <div className="school-heatmap">
-        <div className="school-heatmap-weekdays" aria-hidden="true">
-          <span>一</span>
-          <span>三</span>
-          <span>五</span>
-          <span>日</span>
-        </div>
+    <div ref={scroll} className="school-heatmap-scroll" role="region" aria-label={`${year} 年${month ? ` ${month} 月` : ""}活动热力图`}>
+      <div className={month ? "school-heatmap-monthly" : "school-heatmap"}>
+        {!month && (
+          <div className="school-heatmap-weekdays" aria-hidden="true">
+            <span>一</span>
+            <span>三</span>
+            <span>五</span>
+            <span>日</span>
+          </div>
+        )}
         <div className="school-heatmap-weeks" style={{ "--weeks": weekCount } as CSSProperties}>
+          {month > 0 &&
+            weekdays.map((day) => (
+              <span key={day} className="mu-caption text-mu-text-secondary" aria-hidden="true">
+                {day}
+              </span>
+            ))}
           {dates.map((day, index) => {
-            const column = Math.floor((index + leadingDays) / 7) + 1;
-            const row = ((index + leadingDays) % 7) + 2;
+            const week = Math.floor((index + leadingDays) / 7);
+            const weekday = (index + leadingDays) % 7;
             const count = metric === "hours" ? formatHourTenths(day.value) : `${day.value} ${metric === "activities" ? "项" : "人"}`;
             const label = `${day.key} · ${calendarMetrics[metric]} ${count}`;
             const level = scale.findIndex((limit) => day.value <= limit);
             return (
               <div key={day.key} className="contents">
-                {day.monthStart && (
-                  <span className="school-heatmap-month mu-caption" style={{ gridColumn: column }} aria-hidden="true">
+                {!month && day.number === 1 && (
+                  <span className="school-heatmap-month mu-caption" style={{ gridColumn: week + 1 }} aria-hidden="true">
                     {day.month}月
                   </span>
                 )}
@@ -90,7 +108,7 @@ function Heatmap({
                   data-level={level}
                   data-date={day.key}
                   data-day-index={index}
-                  style={{ gridColumn: column, gridRow: row }}
+                  style={{ gridColumn: (month ? weekday : week) + 1, gridRow: (month ? week : weekday) + 2 }}
                   title={label}
                   aria-label={label}
                   aria-pressed={selectedDate === day.key}
@@ -98,7 +116,9 @@ function Heatmap({
                   onFocus={() => setFocusedDate(day.key)}
                   onKeyDown={(event) => moveDay(event, index)}
                   onClick={() => onSelect(day.key)}
-                />
+                >
+                  {month ? day.number : null}
+                </button>
               </div>
             );
           })}
@@ -108,16 +128,21 @@ function Heatmap({
   );
 }
 
-export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
+export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
   const activities = useVolunteerActivityDates();
   const approved = useVolunteerApprovedHours();
   const [year, setYear] = useState(0);
+  const [month, setMonth] = useState(0);
   const [activityId, setActivityId] = useState("");
   const [search, setSearch] = useState("");
   const [studentId, setStudentId] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [metric, setMetric] = useState<CalendarMetric>("activities");
   const [showAll, setShowAll] = useState(false);
+  const [studentView, setStudentView] = useState<VolunteerHourRecord>();
+  if (studentView) {
+    return <VolunteerStudentHours student={studentView} dateFormatter={dateFormatter} run={run} onBack={() => setStudentView(undefined)} />;
+  }
   const error = activities.error ?? approved.error;
   if (error) {
     return (
@@ -132,11 +157,12 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
   const todayYear = Number(today.slice(0, 4));
   const datedActivities = activities.data.map((activity) => ({ activity, day: dateKey(activity.startsAt) }));
   const yearsWithActivities = new Set(datedActivities.map(({ day }) => Number(day.slice(0, 4))));
-  const years = [...new Set([todayYear, ...yearsWithActivities])].sort((a, b) => b - a);
+  const years = [...new Set([todayYear, ...yearsWithActivities, ...(year ? [year] : [])])].sort((a, b) => b - a);
   const currentYear =
     year || (yearsWithActivities.has(todayYear) ? todayYear : (years.find((option) => yearsWithActivities.has(option)) ?? todayYear));
   const yearActivities = datedActivities.filter(({ day }) => day.startsWith(String(currentYear)));
-  const activityOptions = yearActivities.map(({ activity }) => activity);
+  const visibleActivities = month ? yearActivities.filter(({ day }) => Number(day.slice(5, 7)) === month) : yearActivities;
+  const activityOptions = visibleActivities.map(({ activity }) => activity);
   const activeActivityId = activityOptions.some((activity) => activity.id === Number(activityId)) ? activityId : "";
   const projectIds = new Set(activityOptions.filter(({ id }) => !activeActivityId || id === Number(activeActivityId)).map(({ id }) => id));
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -153,7 +179,7 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
   const matchingProjectIds = studentFilter ? new Set(records.map((record) => record.taskId)) : projectIds;
   const days = new Map<string, CalendarDay>();
   let activityCount = 0;
-  for (const { activity, day } of yearActivities) {
+  for (const { activity, day } of visibleActivities) {
     if (!matchingProjectIds.has(activity.id)) continue;
     let bucket = days.get(day);
     if (!bucket) {
@@ -190,22 +216,21 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
   ];
   const scale = metric === "hours" ? hourScale : countScale;
   const formatBoundary = (value: number) => (metric === "hours" && value !== 0 ? (value / 10).toFixed(1) : String(value));
+
+  function selectPeriod(nextYear: number, nextMonth: number) {
+    setYear(nextYear);
+    setMonth(nextMonth);
+    setActivityId("");
+    setStudentId("");
+    setSelectedDate("");
+    setShowAll(false);
+  }
   return (
     <div className="school-report-sections">
       <div className="school-overview-filters">
         <div>
           <label htmlFor="volunteer-overview-year">年度</label>
-          <select
-            id="volunteer-overview-year"
-            value={currentYear}
-            onChange={(event) => {
-              setYear(Number(event.target.value));
-              setActivityId("");
-              setStudentId("");
-              setSelectedDate("");
-              setShowAll(false);
-            }}
-          >
+          <select id="volunteer-overview-year" value={currentYear} onChange={(event) => selectPeriod(Number(event.target.value), month)}>
             {years.map((option) => (
               <option key={option} value={option}>
                 {option} 年
@@ -300,13 +325,25 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
             </select>
           </div>
         </div>
-        <Heatmap
-          key={currentYear}
+        <VolunteerMonthPicker
           year={currentYear}
+          month={month}
+          activeMonths={new Set(yearActivities.map(({ day }) => Number(day.slice(5, 7))))}
+          onSelect={(value) => selectPeriod(currentYear, value)}
+          onMove={(step) => {
+            const next = addMonths(`${currentYear}-${String(month).padStart(2, "0")}`, step);
+            selectPeriod(Number(next.slice(0, 4)), Number(next.slice(5, 7)));
+          }}
+          onCurrentMonth={() => selectPeriod(todayYear, Number(today.slice(5, 7)))}
+        />
+        <Heatmap
+          key={`${currentYear}-${month}`}
+          year={currentYear}
+          month={month}
           days={days}
           metric={metric}
           selectedDate={selectedDate}
-          initialDate={yearActivities[0]?.day ?? (currentYear === todayYear ? today : "")}
+          initialDate={visibleActivities[0]?.day ?? (currentYear === todayYear ? today : "")}
           onSelect={(day) => {
             setSelectedDate(day === selectedDate ? "" : day);
             setShowAll(false);
@@ -342,6 +379,9 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
                   <p className="mu-body">
                     {tasks} 项获批活动 · {formatHourTenths(hours)}
                   </p>
+                  <Button variant="neutral" size="sm" className="justify-self-start" onClick={() => setStudentView(record)}>
+                    查看学生档案
+                  </Button>
                 </div>
               ))}
             </div>
@@ -375,6 +415,7 @@ export default function VolunteerHoursOverview({ dateFormatter }: { dateFormatte
           dateFormatter={dateFormatter}
           approved
           studentDetails
+          onStudentSelect={setStudentView}
         />
         {details.length > 12 && !showAll && (
           <Button variant="neutral" type="button" className="justify-self-start" onClick={() => setShowAll(true)}>

@@ -483,6 +483,58 @@ func TestVolunteerWorkflow(t *testing.T) {
 	winnerView = expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
 	require.Contains(t, string(winnerView), `"totalMinutes":192`)
 
+	const revoke = "VolunteerService/RevokeCompletionReview"
+	undelegated := map[string]int{"enrollmentId": 1, "reviewRevision": 1}
+	delegatedDecision := map[string]int{"enrollmentId": 2, "reviewRevision": 1}
+	expect(401, revoke, "", undelegated)
+	expect(403, revoke, winner, undelegated)
+	expect(403, revoke, reviewer, undelegated)
+
+	// Withdraw one credit from a pending export. That file is invalid and the other credit is released.
+	expect(200, revoke, otherTeacher, undelegated)
+	expect(400, revoke, otherTeacher, undelegated)
+	status, _ = call("GET", "/api/volunteer/hours-exports/3", teacher, "", nil)
+	require.Equal(t, 400, status)
+	expect(400, "VolunteerService/ArchiveHoursExport", teacher, map[string]int{"exportId": 3})
+	require.Contains(t, string(expect(200, "VolunteerService/ListHoursExports", teacher, map[string]any{})), `"invalidatedAt"`)
+	status, body = call("GET", path, teacher, "", nil)
+	require.Equal(t, 200, status)
+	require.Equal(t, photo.Bytes(), body)
+	require.Contains(t, string(expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})), `"totalMinutes":120`)
+	require.NotContains(t, string(expect(200, "VolunteerService/GetApprovedHours", teacher, map[string]any{})), `"enrollmentId":1,`)
+	expect(200, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 1, "approve": true})
+	expect(400, revoke, admin, undelegated)
+
+	// A delegated reviewer can undo a decision on their task. Keep the imported file as an archive.
+	reimport := expect(200, "VolunteerService/CreateHoursExport", teacher, map[string]int{"taskId": 2})
+	require.Contains(t, string(reimport), `"id":4`)
+	importedBatch := map[string]int{"exportId": 4}
+	expect(200, "VolunteerService/ArchiveHoursExport", teacher, importedBatch)
+	require.Contains(t, string(expect(200, "VolunteerService/ListHoursExports", teacher, map[string]any{})), `"restoreUntil"`)
+	expect(200, revoke, reviewer, delegatedDecision)
+	status, _ = call("GET", delegatedProof, reviewer, "", nil)
+	require.Equal(t, 200, status)
+	expect(200, "VolunteerService/ReviewCompletion", reviewer, map[string]any{"enrollmentId": 2, "approve": true})
+	expect(400, "VolunteerService/CreateHoursExport", teacher, map[string]int{"taskId": 2})
+
+	// Expired batches remain archived and their original workbook is downloadable.
+	db := base.GetDriver().GetDB()
+	expired := time.Now().UTC().Add(-8 * 24 * time.Hour).Format(time.RFC3339)
+	_, err = db.ExecContext(ctx, "UPDATE school_hours_export SET changed_at=? WHERE id=4", expired)
+	require.NoError(t, err)
+	require.Contains(t, string(expect(400, "VolunteerService/RestoreHoursExport", admin, importedBatch)), "已超过 7 天")
+	status, _ = call("GET", "/api/volunteer/hours-exports/4", teacher, "", nil)
+	require.Equal(t, 200, status)
+	expect(200, revoke, admin, map[string]int{"enrollmentId": 2, "reviewRevision": 2})
+	expect(200, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 2, "reason": "测试退回"})
+	expect(200, revoke, reviewer, map[string]int{"enrollmentId": 2, "reviewRevision": 3})
+
+	var approvals, returned int
+	require.NoError(t, db.QueryRowContext(ctx, `SELECT SUM(status='approved'), SUM(status='returned')
+		FROM school_review_revocation WHERE enrollment_id IN (1,2)`).Scan(&approvals, &returned))
+	require.Equal(t, 3, approvals)
+	require.Equal(t, 1, returned)
+
 	const changePassword = "VolunteerService/ChangePassword"
 	const newPassword = "School-New-456"
 	change := map[string]string{"currentPassword": password, "newPassword": newPassword}

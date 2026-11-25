@@ -33,6 +33,9 @@ var schemaV5 string
 //go:embed 006.sql
 var schemaV6 string
 
+//go:embed 007.sql
+var schemaV7 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -58,7 +61,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}

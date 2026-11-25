@@ -10,11 +10,11 @@ import (
 	school "github.com/usememos/memos/store/volunteer"
 )
 
-const hoursExportColumns = "id,start_date,end_date,proof_by,entered_by,created_at,record_count,student_count,hour_tenths,state,changed_at,COALESCE(task_id,0),task_title,month"
+const hoursExportColumns = "id,start_date,end_date,proof_by,entered_by,created_at,record_count,student_count,hour_tenths,state,changed_at,COALESCE(task_id,0),task_title,month,invalidated_at"
 
 func hoursExportFields(b *school.HoursExport) []any {
 	return []any{&b.ID, &b.StartDate, &b.EndDate, &b.ProofBy, &b.EnteredBy, &b.CreatedAt, &b.RecordCount,
-		&b.StudentCount, &b.HourTenths, &b.State, &b.ChangedAt, &b.TaskID, &b.TaskTitle, &b.Month}
+		&b.StudentCount, &b.HourTenths, &b.State, &b.ChangedAt, &b.TaskID, &b.TaskTitle, &b.Month, &b.InvalidatedAt}
 }
 
 func canExportHours(who school.Actor) bool { return who.Role == "teacher" || who.Role == "admin" }
@@ -126,6 +126,9 @@ func (s *Store) HoursExportDownload(ctx context.Context, who school.Actor, id in
 	if err != nil {
 		return batch, nil, err
 	}
+	if batch.State == "restored" && batch.InvalidatedAt != "" {
+		return batch, nil, school.InvalidInput("该批次的工时已变更，请重新导出")
+	}
 	var rows []school.HoursExportRow
 	err = json.Unmarshal([]byte(payload), &rows)
 	return batch, rows, err
@@ -146,8 +149,25 @@ func (s *Store) RestoreHoursExport(ctx context.Context, who school.Actor, id int
 		return school.ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		result, err := tx.ExecContext(ctx, "UPDATE school_hours_export SET state='restored',changed_at=? WHERE id=? AND state IN ('pending','archived')", now(), id)
-		if err := changed(result, err); err != nil {
+		var state, changedAt string
+		err := tx.QueryRowContext(ctx, "SELECT state,changed_at FROM school_hours_export WHERE id=?", id).Scan(&state, &changedAt)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && state != "pending" && state != "archived") {
+			return school.ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		current := time.Now().UTC()
+		if state == "archived" {
+			deadline, err := school.HoursArchiveDeadline(changedAt)
+			if err != nil {
+				return err
+			}
+			if !current.Before(deadline) {
+				return school.InvalidInput("该批次已超过 7 天恢复期限")
+			}
+		}
+		if _, err = tx.ExecContext(ctx, "UPDATE school_hours_export SET state='restored',changed_at=? WHERE id=?", current.Format(time.RFC3339), id); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, "UPDATE school_hours_export_item SET active=0 WHERE export_id=?", id)

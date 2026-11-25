@@ -14,6 +14,7 @@ service VolunteerService {
   rpc PublishTask(VolunteerPublishTaskRequest) returns (google.protobuf.Empty);
   rpc ClaimTask(VolunteerClaimTaskRequest) returns (google.protobuf.Empty);
   rpc ReviewCompletion(VolunteerReviewCompletionRequest) returns (google.protobuf.Empty);
+  rpc RevokeCompletionReview(VolunteerRevokeCompletionReviewRequest) returns (google.protobuf.Empty);
   rpc UpdateTeacherProfile(VolunteerTeacherProfile) returns (google.protobuf.Empty);
   rpc GetHoursRecords(google.protobuf.Empty) returns (VolunteerHoursRecords);
   rpc GetApprovedHours(google.protobuf.Empty) returns (VolunteerApprovedHours);
@@ -61,6 +62,11 @@ message VolunteerReviewCompletionRequest {
   bool approve = 2;
   int32 minutes = 3;
   string reason = 4;
+}
+
+message VolunteerRevokeCompletionReviewRequest {
+  int32 enrollment_id = 1;
+  int32 review_revision = 2;
 }
 
 message VolunteerDashboard {
@@ -117,6 +123,8 @@ message VolunteerEnrollment {
   int32 awarded_minutes = 8;
   string reason = 9;
   repeated string proof_ids = 10;
+  int32 review_revision = 11;
+  bool can_revoke_review = 12;
 }
 
 message VolunteerTeacherProfile {
@@ -144,6 +152,8 @@ message VolunteerHourRecord {
   string export_state = 15;
   string student_username = 16;
   string volunteer_number = 17;
+  int32 review_revision = 18;
+  bool can_revoke_review = 19;
 }
 
 message VolunteerHoursRecords {
@@ -222,6 +232,8 @@ message VolunteerHoursExport {
   string month = 12;
   int32 task_id = 13;
   string task_title = 14;
+  string restore_until = 15;
+  string invalidated_at = 16;
 }
 
 message VolunteerHoursExports {
