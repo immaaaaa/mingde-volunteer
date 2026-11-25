@@ -1,16 +1,27 @@
-import { Button } from "@usememos/ui";
+import { Button, Combobox } from "@usememos/ui";
 import { AudioLines, Image, MapPin, Mic, PenLine } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { AudioRecorderPanel } from "@/components/MemoEditor/edit/components/AudioRecorderPanel";
 import { useAudioRecorder } from "@/components/MemoEditor/edit/hooks/useAudioRecorder";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
-import type { VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
+import type { VolunteerReviewerCandidate, VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
 import { TaskFilePreview, TaskLocationPicker } from "./VolunteerTaskMedia";
 
 const imageTypes = "image/jpeg,image/png,image/gif,image/webp";
 const audioTypes = ".mp3,.wav,.ogg,.webm,.m4a";
 const fileLimit = 20 * 1024 * 1024;
+
+type ReviewerOption = Pick<VolunteerReviewerCandidate, "studentId" | "username" | "name" | "className">;
+
+function reviewerMatches(student: ReviewerOption, query: string) {
+  const term = query.trim().toLowerCase();
+  return student.username.toLowerCase().includes(term) || student.name.toLowerCase().includes(term);
+}
+
+function reviewerLabel(student: ReviewerOption) {
+  return student.username ? `${student.name} · ${student.username}` : student.name;
+}
 
 function localTime(value?: string) {
   return value ? new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16) : "";
@@ -26,6 +37,7 @@ export default function VolunteerTaskComposer({
   onClose?: () => void;
 }) {
   const titleId = useId();
+  const reviewerInputId = useId();
   const detailsId = useId();
   const titleInput = useRef<HTMLInputElement>(null);
   const publishButton = useRef<HTMLElement>(null);
@@ -42,6 +54,12 @@ export default function VolunteerTaskComposer({
   const [fileError, setFileError] = useState("");
   const [dateErrors, setDateErrors] = useState<{ startsAt?: string; deadline?: string }>({});
   const reviewers = useVolunteerReviewerCandidates(expanded);
+  const reviewerOptions: ReviewerOption[] = reviewers.data?.students ?? [];
+  const selectedReviewer =
+    reviewerOptions.find((student) => student.studentId === reviewerId) ??
+    (task && reviewerId !== 0 && task.reviewerStudentId === reviewerId
+      ? { studentId: reviewerId, name: task.reviewerName, username: "", className: "" }
+      : null);
   const initialStart = localTime(task?.startsAt);
   const initialDeadline = localTime(task?.deadline);
 
@@ -339,25 +357,44 @@ export default function VolunteerTaskComposer({
             />
           </label>
         </div>
-        <label>
-          学生负责人（选填）
-          <select
-            name="reviewerStudentId"
-            value={reviewerId}
+        <div className="grid gap-2">
+          <label htmlFor={reviewerInputId}>学生负责人（选填）</label>
+          <Combobox.Root
+            items={reviewerOptions}
+            value={selectedReviewer}
+            onValueChange={(student) => {
+              if (student) setReviewerId(student.studentId);
+            }}
+            filter={reviewerMatches}
+            itemToStringLabel={reviewerLabel}
+            isItemEqualToValue={(student, selected) => student.studentId === selected.studentId}
             disabled={!reviewers.data}
-            onChange={(e) => setReviewerId(Number(e.target.value))}
           >
-            <option value="0">{reviewers.isFetching ? "正在读取学生…" : "不指派负责人"}</option>
-            {reviewerId !== 0 && !reviewers.data?.students.some((student) => student.studentId === reviewerId) && (
-              <option value={reviewerId}>{task?.reviewerName}</option>
-            )}
-            {reviewers.data?.students.map((student) => (
-              <option key={student.studentId} value={student.studentId}>
-                {student.name} · {student.className} · {student.username}
-              </option>
-            ))}
-          </select>
-        </label>
+            <Combobox.Input
+              id={reviewerInputId}
+              placeholder={reviewers.isFetching ? "正在读取学生…" : "输入学号或姓名"}
+              triggerLabel="显示学生名单"
+            />
+            <Combobox.Popup>
+              <Combobox.Empty>没有找到匹配的学生。</Combobox.Empty>
+              <Combobox.List aria-label="可指派的学生">
+                {(student: ReviewerOption) => (
+                  <Combobox.Item key={student.studentId} value={student}>
+                    <span className="truncate">
+                      {student.name} · {student.username}
+                      {student.className ? ` · ${student.className}` : ""}
+                    </span>
+                  </Combobox.Item>
+                )}
+              </Combobox.List>
+            </Combobox.Popup>
+          </Combobox.Root>
+          {reviewerId !== 0 && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setReviewerId(0)}>
+              清除负责人
+            </Button>
+          )}
+        </div>
         {reviewers.isError && (
           <p className="school-field-error" role="alert">
             无法读取学生名单。

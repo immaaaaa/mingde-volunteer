@@ -181,7 +181,7 @@
   justify-self: start;
 }
 
-.school-form input,
+.school-form input:not([role="combobox"]),
 .school-form textarea,
 .school-form select {
   min-width: 0;
