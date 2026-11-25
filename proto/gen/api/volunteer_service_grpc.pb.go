@@ -32,6 +32,11 @@ const (
 	VolunteerService_GetApprovedHours_FullMethodName       = "/memos.api.VolunteerService/GetApprovedHours"
 	VolunteerService_ListReviewerCandidates_FullMethodName = "/memos.api.VolunteerService/ListReviewerCandidates"
 	VolunteerService_ChangePassword_FullMethodName         = "/memos.api.VolunteerService/ChangePassword"
+	VolunteerService_BindVolunteerNumber_FullMethodName    = "/memos.api.VolunteerService/BindVolunteerNumber"
+	VolunteerService_CreateHoursExport_FullMethodName      = "/memos.api.VolunteerService/CreateHoursExport"
+	VolunteerService_ListHoursExports_FullMethodName       = "/memos.api.VolunteerService/ListHoursExports"
+	VolunteerService_ArchiveHoursExport_FullMethodName     = "/memos.api.VolunteerService/ArchiveHoursExport"
+	VolunteerService_RestoreHoursExport_FullMethodName     = "/memos.api.VolunteerService/RestoreHoursExport"
 )
 
 // VolunteerServiceClient is the client API for VolunteerService service.
@@ -50,6 +55,11 @@ type VolunteerServiceClient interface {
 	GetApprovedHours(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerApprovedHours, error)
 	ListReviewerCandidates(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerReviewerCandidates, error)
 	ChangePassword(ctx context.Context, in *VolunteerChangePasswordRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	BindVolunteerNumber(ctx context.Context, in *VolunteerBindNumberRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	CreateHoursExport(ctx context.Context, in *VolunteerCreateHoursExportRequest, opts ...grpc.CallOption) (*VolunteerHoursExport, error)
+	ListHoursExports(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerHoursExports, error)
+	ArchiveHoursExport(ctx context.Context, in *VolunteerHoursExportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	RestoreHoursExport(ctx context.Context, in *VolunteerHoursExportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type volunteerServiceClient struct {
@@ -180,6 +190,56 @@ func (c *volunteerServiceClient) ChangePassword(ctx context.Context, in *Volunte
 	return out, nil
 }
 
+func (c *volunteerServiceClient) BindVolunteerNumber(ctx context.Context, in *VolunteerBindNumberRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, VolunteerService_BindVolunteerNumber_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *volunteerServiceClient) CreateHoursExport(ctx context.Context, in *VolunteerCreateHoursExportRequest, opts ...grpc.CallOption) (*VolunteerHoursExport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VolunteerHoursExport)
+	err := c.cc.Invoke(ctx, VolunteerService_CreateHoursExport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *volunteerServiceClient) ListHoursExports(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*VolunteerHoursExports, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VolunteerHoursExports)
+	err := c.cc.Invoke(ctx, VolunteerService_ListHoursExports_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *volunteerServiceClient) ArchiveHoursExport(ctx context.Context, in *VolunteerHoursExportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, VolunteerService_ArchiveHoursExport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *volunteerServiceClient) RestoreHoursExport(ctx context.Context, in *VolunteerHoursExportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, VolunteerService_RestoreHoursExport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VolunteerServiceServer is the server API for VolunteerService service.
 // All implementations must embed UnimplementedVolunteerServiceServer
 // for forward compatibility.
@@ -196,6 +256,11 @@ type VolunteerServiceServer interface {
 	GetApprovedHours(context.Context, *emptypb.Empty) (*VolunteerApprovedHours, error)
 	ListReviewerCandidates(context.Context, *emptypb.Empty) (*VolunteerReviewerCandidates, error)
 	ChangePassword(context.Context, *VolunteerChangePasswordRequest) (*emptypb.Empty, error)
+	BindVolunteerNumber(context.Context, *VolunteerBindNumberRequest) (*emptypb.Empty, error)
+	CreateHoursExport(context.Context, *VolunteerCreateHoursExportRequest) (*VolunteerHoursExport, error)
+	ListHoursExports(context.Context, *emptypb.Empty) (*VolunteerHoursExports, error)
+	ArchiveHoursExport(context.Context, *VolunteerHoursExportRequest) (*emptypb.Empty, error)
+	RestoreHoursExport(context.Context, *VolunteerHoursExportRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedVolunteerServiceServer()
 }
 
@@ -241,6 +306,21 @@ func (UnimplementedVolunteerServiceServer) ListReviewerCandidates(context.Contex
 }
 func (UnimplementedVolunteerServiceServer) ChangePassword(context.Context, *VolunteerChangePasswordRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ChangePassword not implemented")
+}
+func (UnimplementedVolunteerServiceServer) BindVolunteerNumber(context.Context, *VolunteerBindNumberRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method BindVolunteerNumber not implemented")
+}
+func (UnimplementedVolunteerServiceServer) CreateHoursExport(context.Context, *VolunteerCreateHoursExportRequest) (*VolunteerHoursExport, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateHoursExport not implemented")
+}
+func (UnimplementedVolunteerServiceServer) ListHoursExports(context.Context, *emptypb.Empty) (*VolunteerHoursExports, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListHoursExports not implemented")
+}
+func (UnimplementedVolunteerServiceServer) ArchiveHoursExport(context.Context, *VolunteerHoursExportRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ArchiveHoursExport not implemented")
+}
+func (UnimplementedVolunteerServiceServer) RestoreHoursExport(context.Context, *VolunteerHoursExportRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestoreHoursExport not implemented")
 }
 func (UnimplementedVolunteerServiceServer) mustEmbedUnimplementedVolunteerServiceServer() {}
 func (UnimplementedVolunteerServiceServer) testEmbeddedByValue()                          {}
@@ -479,6 +559,96 @@ func _VolunteerService_ChangePassword_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VolunteerService_BindVolunteerNumber_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerBindNumberRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).BindVolunteerNumber(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_BindVolunteerNumber_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).BindVolunteerNumber(ctx, req.(*VolunteerBindNumberRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VolunteerService_CreateHoursExport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerCreateHoursExportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).CreateHoursExport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_CreateHoursExport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).CreateHoursExport(ctx, req.(*VolunteerCreateHoursExportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VolunteerService_ListHoursExports_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).ListHoursExports(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_ListHoursExports_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).ListHoursExports(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VolunteerService_ArchiveHoursExport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerHoursExportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).ArchiveHoursExport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_ArchiveHoursExport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).ArchiveHoursExport(ctx, req.(*VolunteerHoursExportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VolunteerService_RestoreHoursExport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VolunteerHoursExportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolunteerServiceServer).RestoreHoursExport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolunteerService_RestoreHoursExport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolunteerServiceServer).RestoreHoursExport(ctx, req.(*VolunteerHoursExportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VolunteerService_ServiceDesc is the grpc.ServiceDesc for VolunteerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -533,6 +703,26 @@ var VolunteerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ChangePassword",
 			Handler:    _VolunteerService_ChangePassword_Handler,
+		},
+		{
+			MethodName: "BindVolunteerNumber",
+			Handler:    _VolunteerService_BindVolunteerNumber_Handler,
+		},
+		{
+			MethodName: "CreateHoursExport",
+			Handler:    _VolunteerService_CreateHoursExport_Handler,
+		},
+		{
+			MethodName: "ListHoursExports",
+			Handler:    _VolunteerService_ListHoursExports_Handler,
+		},
+		{
+			MethodName: "ArchiveHoursExport",
+			Handler:    _VolunteerService_ArchiveHoursExport_Handler,
+		},
+		{
+			MethodName: "RestoreHoursExport",
+			Handler:    _VolunteerService_RestoreHoursExport_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -29,3 +29,9 @@ export const useVolunteerApprovedHours = () =>
     queryKey: [...volunteerHoursKey, "approved"],
     queryFn: () => volunteerServiceClient.getApprovedHours({}),
   });
+
+export const useVolunteerHoursExports = () =>
+  useQuery({
+    queryKey: [...volunteerHoursKey, "exports"],
+    queryFn: () => volunteerServiceClient.listHoursExports({}),
+  });

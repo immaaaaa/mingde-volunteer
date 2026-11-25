@@ -12,7 +12,7 @@ import (
 	"github.com/usememos/memos/store/db/sqlite"
 )
 
-func TestOpenUpgradesTeacherProfiles(t *testing.T) {
+func TestOpenUpgradesSchoolProfiles(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	p := &profile.Profile{Driver: "sqlite", SQLiteForeignKeys: true, Data: dir, DSN: filepath.Join(dir, "school.db")}
@@ -30,6 +30,10 @@ func TestOpenUpgradesTeacherProfiles(t *testing.T) {
 	require.NoError(t, err)
 	_, err = db.ExecContext(ctx, "INSERT INTO school_profile VALUES (?,'teacher','')", teacher.ID)
 	require.NoError(t, err)
+	student, err := base.CreateUser(ctx, &store.User{Username: "legacy-student", Role: store.RoleUser})
+	require.NoError(t, err)
+	_, err = db.ExecContext(ctx, "INSERT INTO school_profile VALUES (?,'student','一班')", student.ID)
+	require.NoError(t, err)
 
 	s, err := Open(ctx, base)
 	require.NoError(t, err)
@@ -46,4 +50,15 @@ func TestOpenUpgradesTeacherProfiles(t *testing.T) {
 	saved, err := s.TeacherProfile(ctx, a)
 	require.NoError(t, err)
 	require.Equal(t, details, saved)
+
+	studentActor, err := s.Actor(ctx, student)
+	require.NoError(t, err)
+	missing, err := s.VolunteerNumber(ctx, studentActor)
+	require.NoError(t, err)
+	require.Empty(t, missing)
+	require.NoError(t, s.BindVolunteerNumber(ctx, studentActor, " 00001 "))
+	require.ErrorIs(t, s.BindVolunteerNumber(ctx, studentActor, "00002"), ErrConflict)
+	number, err := s.VolunteerNumber(ctx, studentActor)
+	require.NoError(t, err)
+	require.Equal(t, "00001", number)
 }

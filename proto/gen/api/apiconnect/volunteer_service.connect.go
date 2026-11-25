@@ -70,6 +70,21 @@ const (
 	// VolunteerServiceChangePasswordProcedure is the fully-qualified name of the VolunteerService's
 	// ChangePassword RPC.
 	VolunteerServiceChangePasswordProcedure = "/memos.api.VolunteerService/ChangePassword"
+	// VolunteerServiceBindVolunteerNumberProcedure is the fully-qualified name of the
+	// VolunteerService's BindVolunteerNumber RPC.
+	VolunteerServiceBindVolunteerNumberProcedure = "/memos.api.VolunteerService/BindVolunteerNumber"
+	// VolunteerServiceCreateHoursExportProcedure is the fully-qualified name of the VolunteerService's
+	// CreateHoursExport RPC.
+	VolunteerServiceCreateHoursExportProcedure = "/memos.api.VolunteerService/CreateHoursExport"
+	// VolunteerServiceListHoursExportsProcedure is the fully-qualified name of the VolunteerService's
+	// ListHoursExports RPC.
+	VolunteerServiceListHoursExportsProcedure = "/memos.api.VolunteerService/ListHoursExports"
+	// VolunteerServiceArchiveHoursExportProcedure is the fully-qualified name of the VolunteerService's
+	// ArchiveHoursExport RPC.
+	VolunteerServiceArchiveHoursExportProcedure = "/memos.api.VolunteerService/ArchiveHoursExport"
+	// VolunteerServiceRestoreHoursExportProcedure is the fully-qualified name of the VolunteerService's
+	// RestoreHoursExport RPC.
+	VolunteerServiceRestoreHoursExportProcedure = "/memos.api.VolunteerService/RestoreHoursExport"
 )
 
 // VolunteerServiceClient is a client for the memos.api.VolunteerService service.
@@ -86,6 +101,11 @@ type VolunteerServiceClient interface {
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
 	ListReviewerCandidates(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerReviewerCandidates], error)
 	ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error)
+	BindVolunteerNumber(context.Context, *connect.Request[api.VolunteerBindNumberRequest]) (*connect.Response[emptypb.Empty], error)
+	CreateHoursExport(context.Context, *connect.Request[api.VolunteerCreateHoursExportRequest]) (*connect.Response[api.VolunteerHoursExport], error)
+	ListHoursExports(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursExports], error)
+	ArchiveHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error)
+	RestoreHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewVolunteerServiceClient constructs a client for the memos.api.VolunteerService service. By
@@ -171,6 +191,36 @@ func NewVolunteerServiceClient(httpClient connect.HTTPClient, baseURL string, op
 			connect.WithSchema(volunteerServiceMethods.ByName("ChangePassword")),
 			connect.WithClientOptions(opts...),
 		),
+		bindVolunteerNumber: connect.NewClient[api.VolunteerBindNumberRequest, emptypb.Empty](
+			httpClient,
+			baseURL+VolunteerServiceBindVolunteerNumberProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("BindVolunteerNumber")),
+			connect.WithClientOptions(opts...),
+		),
+		createHoursExport: connect.NewClient[api.VolunteerCreateHoursExportRequest, api.VolunteerHoursExport](
+			httpClient,
+			baseURL+VolunteerServiceCreateHoursExportProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("CreateHoursExport")),
+			connect.WithClientOptions(opts...),
+		),
+		listHoursExports: connect.NewClient[emptypb.Empty, api.VolunteerHoursExports](
+			httpClient,
+			baseURL+VolunteerServiceListHoursExportsProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("ListHoursExports")),
+			connect.WithClientOptions(opts...),
+		),
+		archiveHoursExport: connect.NewClient[api.VolunteerHoursExportRequest, emptypb.Empty](
+			httpClient,
+			baseURL+VolunteerServiceArchiveHoursExportProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("ArchiveHoursExport")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreHoursExport: connect.NewClient[api.VolunteerHoursExportRequest, emptypb.Empty](
+			httpClient,
+			baseURL+VolunteerServiceRestoreHoursExportProcedure,
+			connect.WithSchema(volunteerServiceMethods.ByName("RestoreHoursExport")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -188,6 +238,11 @@ type volunteerServiceClient struct {
 	getApprovedHours       *connect.Client[emptypb.Empty, api.VolunteerApprovedHours]
 	listReviewerCandidates *connect.Client[emptypb.Empty, api.VolunteerReviewerCandidates]
 	changePassword         *connect.Client[api.VolunteerChangePasswordRequest, emptypb.Empty]
+	bindVolunteerNumber    *connect.Client[api.VolunteerBindNumberRequest, emptypb.Empty]
+	createHoursExport      *connect.Client[api.VolunteerCreateHoursExportRequest, api.VolunteerHoursExport]
+	listHoursExports       *connect.Client[emptypb.Empty, api.VolunteerHoursExports]
+	archiveHoursExport     *connect.Client[api.VolunteerHoursExportRequest, emptypb.Empty]
+	restoreHoursExport     *connect.Client[api.VolunteerHoursExportRequest, emptypb.Empty]
 }
 
 // GetDashboard calls memos.api.VolunteerService.GetDashboard.
@@ -250,6 +305,31 @@ func (c *volunteerServiceClient) ChangePassword(ctx context.Context, req *connec
 	return c.changePassword.CallUnary(ctx, req)
 }
 
+// BindVolunteerNumber calls memos.api.VolunteerService.BindVolunteerNumber.
+func (c *volunteerServiceClient) BindVolunteerNumber(ctx context.Context, req *connect.Request[api.VolunteerBindNumberRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.bindVolunteerNumber.CallUnary(ctx, req)
+}
+
+// CreateHoursExport calls memos.api.VolunteerService.CreateHoursExport.
+func (c *volunteerServiceClient) CreateHoursExport(ctx context.Context, req *connect.Request[api.VolunteerCreateHoursExportRequest]) (*connect.Response[api.VolunteerHoursExport], error) {
+	return c.createHoursExport.CallUnary(ctx, req)
+}
+
+// ListHoursExports calls memos.api.VolunteerService.ListHoursExports.
+func (c *volunteerServiceClient) ListHoursExports(ctx context.Context, req *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursExports], error) {
+	return c.listHoursExports.CallUnary(ctx, req)
+}
+
+// ArchiveHoursExport calls memos.api.VolunteerService.ArchiveHoursExport.
+func (c *volunteerServiceClient) ArchiveHoursExport(ctx context.Context, req *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.archiveHoursExport.CallUnary(ctx, req)
+}
+
+// RestoreHoursExport calls memos.api.VolunteerService.RestoreHoursExport.
+func (c *volunteerServiceClient) RestoreHoursExport(ctx context.Context, req *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.restoreHoursExport.CallUnary(ctx, req)
+}
+
 // VolunteerServiceHandler is an implementation of the memos.api.VolunteerService service.
 type VolunteerServiceHandler interface {
 	GetDashboard(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerDashboard], error)
@@ -264,6 +344,11 @@ type VolunteerServiceHandler interface {
 	GetApprovedHours(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerApprovedHours], error)
 	ListReviewerCandidates(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerReviewerCandidates], error)
 	ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error)
+	BindVolunteerNumber(context.Context, *connect.Request[api.VolunteerBindNumberRequest]) (*connect.Response[emptypb.Empty], error)
+	CreateHoursExport(context.Context, *connect.Request[api.VolunteerCreateHoursExportRequest]) (*connect.Response[api.VolunteerHoursExport], error)
+	ListHoursExports(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursExports], error)
+	ArchiveHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error)
+	RestoreHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
 // NewVolunteerServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -345,6 +430,36 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 		connect.WithSchema(volunteerServiceMethods.ByName("ChangePassword")),
 		connect.WithHandlerOptions(opts...),
 	)
+	volunteerServiceBindVolunteerNumberHandler := connect.NewUnaryHandler(
+		VolunteerServiceBindVolunteerNumberProcedure,
+		svc.BindVolunteerNumber,
+		connect.WithSchema(volunteerServiceMethods.ByName("BindVolunteerNumber")),
+		connect.WithHandlerOptions(opts...),
+	)
+	volunteerServiceCreateHoursExportHandler := connect.NewUnaryHandler(
+		VolunteerServiceCreateHoursExportProcedure,
+		svc.CreateHoursExport,
+		connect.WithSchema(volunteerServiceMethods.ByName("CreateHoursExport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	volunteerServiceListHoursExportsHandler := connect.NewUnaryHandler(
+		VolunteerServiceListHoursExportsProcedure,
+		svc.ListHoursExports,
+		connect.WithSchema(volunteerServiceMethods.ByName("ListHoursExports")),
+		connect.WithHandlerOptions(opts...),
+	)
+	volunteerServiceArchiveHoursExportHandler := connect.NewUnaryHandler(
+		VolunteerServiceArchiveHoursExportProcedure,
+		svc.ArchiveHoursExport,
+		connect.WithSchema(volunteerServiceMethods.ByName("ArchiveHoursExport")),
+		connect.WithHandlerOptions(opts...),
+	)
+	volunteerServiceRestoreHoursExportHandler := connect.NewUnaryHandler(
+		VolunteerServiceRestoreHoursExportProcedure,
+		svc.RestoreHoursExport,
+		connect.WithSchema(volunteerServiceMethods.ByName("RestoreHoursExport")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.VolunteerService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case VolunteerServiceGetDashboardProcedure:
@@ -371,6 +486,16 @@ func NewVolunteerServiceHandler(svc VolunteerServiceHandler, opts ...connect.Han
 			volunteerServiceListReviewerCandidatesHandler.ServeHTTP(w, r)
 		case VolunteerServiceChangePasswordProcedure:
 			volunteerServiceChangePasswordHandler.ServeHTTP(w, r)
+		case VolunteerServiceBindVolunteerNumberProcedure:
+			volunteerServiceBindVolunteerNumberHandler.ServeHTTP(w, r)
+		case VolunteerServiceCreateHoursExportProcedure:
+			volunteerServiceCreateHoursExportHandler.ServeHTTP(w, r)
+		case VolunteerServiceListHoursExportsProcedure:
+			volunteerServiceListHoursExportsHandler.ServeHTTP(w, r)
+		case VolunteerServiceArchiveHoursExportProcedure:
+			volunteerServiceArchiveHoursExportHandler.ServeHTTP(w, r)
+		case VolunteerServiceRestoreHoursExportProcedure:
+			volunteerServiceRestoreHoursExportHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -426,4 +551,24 @@ func (UnimplementedVolunteerServiceHandler) ListReviewerCandidates(context.Conte
 
 func (UnimplementedVolunteerServiceHandler) ChangePassword(context.Context, *connect.Request[api.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ChangePassword is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) BindVolunteerNumber(context.Context, *connect.Request[api.VolunteerBindNumberRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.BindVolunteerNumber is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) CreateHoursExport(context.Context, *connect.Request[api.VolunteerCreateHoursExportRequest]) (*connect.Response[api.VolunteerHoursExport], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.CreateHoursExport is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) ListHoursExports(context.Context, *connect.Request[emptypb.Empty]) (*connect.Response[api.VolunteerHoursExports], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ListHoursExports is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) ArchiveHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.ArchiveHoursExport is not implemented"))
+}
+
+func (UnimplementedVolunteerServiceHandler) RestoreHoursExport(context.Context, *connect.Request[api.VolunteerHoursExportRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.VolunteerService.RestoreHoursExport is not implemented"))
 }

@@ -16,7 +16,7 @@ import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
-import { AccountFields, accountValues } from "./VolunteerAuth";
+import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
@@ -374,6 +374,34 @@ function TeacherProfileForm({ profile, run }: { profile: VolunteerTeacherProfile
   );
 }
 
+function StudentVolunteerNumber({ number, run }: { number: string; run: Action }) {
+  if (number) {
+    return (
+      <section className="school-card school-form">
+        <h3>义工号</h3>
+        <p>{number}</p>
+      </section>
+    );
+  }
+
+  return (
+    <form
+      className="school-card school-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const volunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
+        void run(() => api.bindVolunteerNumber({ volunteerNumber }), "义工号已绑定。");
+      }}
+    >
+      <h3>绑定义工号</h3>
+      <VolunteerNumberField />
+      <Button type="submit" variant="primary">
+        绑定
+      </Button>
+    </form>
+  );
+}
+
 export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
@@ -519,6 +547,7 @@ export default function VolunteerDashboard() {
             <VolunteerHoursReport
               dateFormatter={dateFormatter}
               review={<EnrollmentList items={data.enrollments} student={false} run={run} />}
+              run={run}
             />
           )}
           {tab === "accounts" && (admin || teacher) && (
@@ -550,25 +579,36 @@ export default function VolunteerDashboard() {
                     <strong>{r.name}</strong>
                     <p>
                       {r.username} · {r.className}
+                      {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
                     </p>
-                    <div className="school-actions">
-                      <Button
-                        variant="primary"
-                        onClick={() => void run(() => api.reviewRegistration({ registrationId: r.id, approve: true }), "已批准学生注册。")}
-                      >
-                        批准
-                      </Button>
-                      {admin && (
-                        <Button
-                          variant="neutral"
-                          onClick={() =>
-                            void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
-                          }
-                        >
-                          驳回
+                    <form
+                      className="school-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const legacyVolunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
+                        void run(
+                          () => api.reviewRegistration({ registrationId: r.id, approve: true, legacyVolunteerNumber }),
+                          "已批准学生注册。",
+                        );
+                      }}
+                    >
+                      {!r.volunteerNumber && <VolunteerNumberField />}
+                      <div className="school-actions">
+                        <Button type="submit" variant="primary">
+                          批准
                         </Button>
-                      )}
-                    </div>
+                        {admin && (
+                          <Button
+                            variant="neutral"
+                            onClick={() =>
+                              void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
+                            }
+                          >
+                            驳回
+                          </Button>
+                        )}
+                      </div>
+                    </form>
                   </div>
                 ))}
               </section>
@@ -577,6 +617,7 @@ export default function VolunteerDashboard() {
           {tab === "profile" && (
             <div className="school-grid">
               {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
+              {student && <StudentVolunteerNumber number={data.volunteerNumber} run={run} />}
               <VolunteerPasswordForm />
               <ImageForm kind="avatar" title="个人头像" run={run} />
               {admin && <ImageForm kind="icon" title="校园图标" run={run} />}

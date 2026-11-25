@@ -25,6 +25,9 @@ var schemaV3 string
 //go:embed 004.sql
 var schemaV4 string
 
+//go:embed 005.sql
+var schemaV5 string
+
 var (
 	// ErrConflict indicates a duplicate or stale operation.
 	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")
@@ -72,7 +75,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -124,16 +127,23 @@ func (s *Store) Actor(ctx context.Context, user *store.User) (Actor, error) {
 
 // Registration contains a pending account request, with a pre-hashed password.
 type Registration struct {
-	ID                              int32
-	Username, Name, ClassName, Hash string
+	ID                                               int32
+	Username, Name, ClassName, Hash, VolunteerNumber string
 }
 
 // Register stores a pending application without creating a sign-in account.
 func (s *Store) Register(ctx context.Context, r Registration) error {
+	number, err := normalizeVolunteerNumber(r.VolunteerNumber)
+	if err != nil {
+		return err
+	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash)
-			SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
-			r.Username, r.Name, r.ClassName, r.Hash, r.Username)
+		if err := requireAvailableVolunteerNumber(ctx, tx, number, 0); err != nil {
+			return err
+		}
+		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number)
+			SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
+			r.Username, r.Name, r.ClassName, r.Hash, number, r.Username)
 		return changed(result, err)
 	})
 }
@@ -156,14 +166,14 @@ func (s *Store) CreateTeacher(ctx context.Context, who Actor, r Registration) er
 }
 
 // ReviewRegistration activates a student account only after approval.
-func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, approve bool) error {
+func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, approve bool, legacyVolunteerNumber string) error {
 	if who.Role != "admin" && !(who.Role == "teacher" && approve) {
 		return ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var r Registration
-		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash FROM school_registration
-			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash)
+		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash,COALESCE(volunteer_number,'') FROM school_registration
+			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash, &r.VolunteerNumber)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrConflict
 		}
@@ -172,13 +182,22 @@ func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, app
 		}
 		state := "rejected"
 		if approve {
+			if r.VolunteerNumber == "" {
+				r.VolunteerNumber, err = normalizeVolunteerNumber(legacyVolunteerNumber)
+				if err != nil {
+					return err
+				}
+			}
+			if err := requireAvailableVolunteerNumber(ctx, tx, r.VolunteerNumber, id); err != nil {
+				return err
+			}
 			if err := s.createAccount(ctx, tx, r, "student"); err != nil {
 				return err
 			}
 			state = "approved"
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE school_registration SET state=?, password_hash=NULL,
-			reviewed_by=?, reviewed_at=? WHERE id=?`, state, who.ID, now(), id)
+		_, err = tx.ExecContext(ctx, `UPDATE school_registration SET state=?, password_hash=NULL, volunteer_number=NULLIF(?,''),
+			reviewed_by=?, reviewed_at=? WHERE id=?`, state, r.VolunteerNumber, who.ID, now(), id)
 		return err
 	})
 }
@@ -197,7 +216,8 @@ func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r Registration, r
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile(user_id,role,class_name) VALUES (?,?,?)", account.ID, role, r.ClassName)
+	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile(user_id,role,class_name,volunteer_number) VALUES (?,?,?,NULLIF(?,''))",
+		account.ID, role, r.ClassName, r.VolunteerNumber)
 	return err
 }
 

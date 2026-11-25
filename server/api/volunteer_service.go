@@ -68,6 +68,7 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, err
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
 	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)
 	mux.HandleFunc("PUT /api/volunteer/images/{kind}", service.putImage)
+	mux.HandleFunc("GET /api/volunteer/hours-exports/{id}", service.downloadHoursExport)
 	var bootstrap sync.Mutex
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.EscapedPath() {
@@ -122,6 +123,9 @@ func (s *volunteerService) actor(ctx context.Context) (school.Actor, error) {
 func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school.Registration, error) {
 	application := school.Registration{
 		Username: strings.TrimSpace(req.GetUsername()), Name: strings.TrimSpace(req.GetName()), ClassName: strings.TrimSpace(req.GetClassName()),
+	}
+	if student {
+		application.VolunteerNumber = req.GetVolunteerNumber()
 	}
 	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < schoolPasswordMinBytes || len(req.GetPassword()) > schoolPasswordMaxBytes ||
 		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
@@ -184,7 +188,15 @@ func (s *volunteerService) ReviewRegistration(ctx context.Context, req *connect.
 	if err != nil {
 		return nil, err
 	}
-	return emptyResponse(s.store.ReviewRegistration(ctx, a, req.Msg.GetRegistrationId(), req.Msg.GetApprove()))
+	return emptyResponse(s.store.ReviewRegistration(ctx, a, req.Msg.GetRegistrationId(), req.Msg.GetApprove(), req.Msg.GetLegacyVolunteerNumber()))
+}
+
+func (s *volunteerService) BindVolunteerNumber(ctx context.Context, req *connect.Request[pb.VolunteerBindNumberRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return emptyResponse(s.store.BindVolunteerNumber(ctx, a, req.Msg.GetVolunteerNumber()))
 }
 
 func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request[pb.VolunteerPublishTaskRequest]) (*connect.Response[emptypb.Empty], error) {
@@ -244,6 +256,12 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		return nil, serviceError(err)
 	}
 	result := &pb.VolunteerDashboard{Name: a.Name, Role: a.Role}
+	if a.Role == "student" {
+		result.VolunteerNumber, err = s.store.VolunteerNumber(ctx, a)
+		if err != nil {
+			return nil, serviceError(err)
+		}
+	}
 	if a.Role == "teacher" {
 		profile, err := s.store.TeacherProfile(ctx, a)
 		if err != nil {
@@ -293,7 +311,9 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 			return nil, serviceError(err)
 		}
 		for _, r := range applications {
-			result.Registrations = append(result.Registrations, &pb.VolunteerRegistration{Id: r.ID, Username: r.Username, Name: r.Name, ClassName: r.ClassName})
+			result.Registrations = append(result.Registrations, &pb.VolunteerRegistration{
+				Id: r.ID, Username: r.Username, Name: r.Name, ClassName: r.ClassName, VolunteerNumber: r.VolunteerNumber,
+			})
 		}
 	}
 	return connect.NewResponse(result), nil

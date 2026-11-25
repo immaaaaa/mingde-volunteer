@@ -2,7 +2,9 @@ import { type ReactNode, useState } from "react";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
+import type { VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
+import VolunteerHoursExports from "./VolunteerHoursExports";
 
 const reportStatuses = {
   upcoming: "活动未开始",
@@ -38,6 +40,7 @@ function RecordTable({
             {!approved && <th scope="col">预计工时</th>}
             <th scope="col">批准工时</th>
             {approved && <th scope="col">批准时间</th>}
+            <th scope="col">归档状态</th>
           </tr>
         </thead>
         <tbody>
@@ -52,6 +55,7 @@ function RecordTable({
               {!approved && <td>{formatHourTenths(record.estimatedHourTenths)}</td>}
               <td>{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
               {approved && <td>{record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : "—"}</td>}
+              <td>{record.exportState === "archived" ? "已归档" : record.exportState === "pending" ? "待确认导入" : "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -151,8 +155,16 @@ function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat
   );
 }
 
-export default function VolunteerHoursReport({ dateFormatter, review }: { dateFormatter: Intl.DateTimeFormat; review: ReactNode }) {
-  const [view, setView] = useState<"all" | "approved" | "review">("all");
+export default function VolunteerHoursReport({
+  dateFormatter,
+  review,
+  run,
+}: {
+  dateFormatter: Intl.DateTimeFormat;
+  review: ReactNode;
+  run: VolunteerAction;
+}) {
+  const [view, setView] = useState<"all" | "approved" | "review" | "exports">("all");
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">
@@ -165,10 +177,14 @@ export default function VolunteerHoursReport({ dateFormatter, review }: { dateFo
         <button type="button" aria-current={view === "review" ? "page" : undefined} onClick={() => setView("review")}>
           待审批
         </button>
+        <button type="button" aria-current={view === "exports" ? "page" : undefined} onClick={() => setView("exports")}>
+          导出与归档
+        </button>
       </nav>
       {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} />}
       {view === "review" && review}
+      {view === "exports" && <VolunteerHoursExports run={run} />}
     </>
   );
 }

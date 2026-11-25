@@ -20,10 +20,13 @@ export function AccountFields({ student = false }: { student?: boolean }) {
         <input name="username" required maxLength={36} pattern="[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?" autoComplete="username" />
       </label>
       {student && (
-        <label>
-          班级
-          <input name="className" required maxLength={40} />
-        </label>
+        <>
+          <VolunteerNumberField />
+          <label>
+            班级
+            <input name="className" required maxLength={40} />
+          </label>
+        </>
       )}
       <label>
         密码
@@ -33,12 +36,22 @@ export function AccountFields({ student = false }: { student?: boolean }) {
   );
 }
 
+export function VolunteerNumberField() {
+  return (
+    <label>
+      义工号
+      <input name="volunteerNumber" required maxLength={40} autoCapitalize="none" spellCheck={false} />
+    </label>
+  );
+}
+
 export function accountValues(form: HTMLFormElement) {
   const data = new FormData(form);
   return {
     name: String(data.get("name") ?? ""),
     username: String(data.get("username") ?? ""),
     className: String(data.get("className") ?? ""),
+    volunteerNumber: String(data.get("volunteerNumber") ?? ""),
     password: String(data.get("password") ?? ""),
   };
 }

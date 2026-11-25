@@ -232,7 +232,7 @@ func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, e
 	if who.Role != "admin" && who.Role != "teacher" {
 		return nil, ErrForbidden
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT id,username,name,class_name FROM school_registration WHERE state='pending' ORDER BY id")
+	rows, err := s.db.QueryContext(ctx, "SELECT id,username,name,class_name,COALESCE(volunteer_number,'') FROM school_registration WHERE state='pending' ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +240,7 @@ func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, e
 	var items []Registration
 	for rows.Next() {
 		var r Registration
-		if err := rows.Scan(&r.ID, &r.Username, &r.Name, &r.ClassName); err != nil {
+		if err := rows.Scan(&r.ID, &r.Username, &r.Name, &r.ClassName, &r.VolunteerNumber); err != nil {
 			return nil, err
 		}
 		items = append(items, r)

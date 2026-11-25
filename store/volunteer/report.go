@@ -42,6 +42,7 @@ func (s *Store) UpdateTeacherProfile(ctx context.Context, who Actor, p TeacherPr
 type HourRecord struct {
 	EnrollmentID, TaskID, StudentID, TeacherID, EstimatedMinutes, ApprovedMinutes int32
 	TaskTitle, StudentName, ClassName, TeacherName, StartsAt, Status, ApprovedAt  string
+	ExportState                                                                   string
 }
 
 // HoursRecords lists school-wide records for authorized reporting roles.
@@ -53,12 +54,15 @@ func (s *Store) HoursRecords(ctx context.Context, who Actor, approvedOnly bool) 
 		COALESCE(p.class_name,''),teacher.id,COALESCE(NULLIF(teacher.nickname,''),teacher.username),t.starts_at,
 		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled'
 			WHEN e.status='claimed' AND t.starts_at>? THEN 'upcoming' ELSE e.status END,
-		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END
+		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END,
+		COALESCE(batch.state,'')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id
 		JOIN user teacher ON teacher.id=t.teacher_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
+		LEFT JOIN school_hours_export_item item ON item.enrollment_id=e.id AND item.active=1
+		LEFT JOIN school_hours_export batch ON batch.id=item.export_id
 		WHERE NOT ? OR (e.status='approved' AND c.enrollment_id IS NOT NULL)
 		ORDER BY CASE WHEN ? THEN e.reviewed_at ELSE t.starts_at END DESC, e.id DESC`, now(), approvedOnly, approvedOnly)
 	if err != nil {
@@ -69,7 +73,7 @@ func (s *Store) HoursRecords(ctx context.Context, who Actor, approvedOnly bool) 
 	for rows.Next() {
 		var r HourRecord
 		if err := rows.Scan(&r.EnrollmentID, &r.TaskID, &r.TaskTitle, &r.StudentID, &r.StudentName, &r.ClassName, &r.TeacherID,
-			&r.TeacherName, &r.StartsAt, &r.Status, &r.EstimatedMinutes, &r.ApprovedMinutes, &r.ApprovedAt); err != nil {
+			&r.TeacherName, &r.StartsAt, &r.Status, &r.EstimatedMinutes, &r.ApprovedMinutes, &r.ApprovedAt, &r.ExportState); err != nil {
 			return nil, err
 		}
 		records = append(records, r)
