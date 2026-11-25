@@ -1,6 +1,9 @@
 import type { MemoTimeBasis } from "@/contexts/ViewContext";
 
-/** Memo counts keyed by ISO date (`YYYY-MM-DD`). */
+/** 0 = no activity, 1–4 = increasing activity. */
+export type ActivityLevel = 0 | 1 | 2 | 3 | 4;
+
+/** Activity values keyed by ISO date (`YYYY-MM-DD`). */
 export type CalendarData = Record<string, number>;
 
 export interface CalendarDayCell {
@@ -23,4 +26,8 @@ export interface MonthCalendarProps {
   selectedDate?: string;
   onClick?: (date: string) => void;
   timeBasis?: MemoTimeBasis;
+  /** ISO date in the calendar's reporting timezone. Defaults to the viewer's today. */
+  today?: string;
+  getLevel?: (count: number) => ActivityLevel;
+  formatDay?: (count: number, date: string) => string;
 }

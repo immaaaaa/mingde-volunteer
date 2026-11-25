@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { CalendarDayCell } from "./types";
-import { type ActivityLevel, getActivityLevel } from "./utils";
+import type { ActivityLevel, CalendarDayCell } from "./types";
 
 /**
  * The square chip inside a cell carries every visual. The grid's columns are 28px (see
@@ -28,7 +27,7 @@ const TODAY_CHIP = "border-mu-text/40 text-mu-text";
  * The ramp stops at 30% so the busiest day never passes for a picked one, and every step keeps
  * text ink: a day with memos is told from an empty one by its ink as well as its fill.
  */
-const INTENSITY_TINTS: Record<Exclude<ActivityLevel, 0>, string> = {
+export const ACTIVITY_CHIP_TINTS: Record<Exclude<ActivityLevel, 0>, string> = {
   1: "bg-mu-primary/8 text-mu-text",
   2: "bg-mu-primary/14 text-mu-text",
   3: "bg-mu-primary/21 text-mu-text",
@@ -48,19 +47,18 @@ export const DAY_CELL_FILLS: Record<ActivityLevel, string> = {
   4: "bg-mu-primary/16 hover:bg-mu-primary/20",
 };
 
-const getFillClass = (day: CalendarDayCell, maxCount: number): string => {
+const getFillClass = (day: CalendarDayCell, level: ActivityLevel): string => {
   if (!day.isCurrentMonth) return OUTSIDE_MONTH_CHIP;
   // Selected owns the fill outright: layering the empty-cell hover tint on top would swap
   // the accent out on hover and leave primary-foreground text on a muted chip.
   if (day.isSelected) return SELECTED_CHIP;
-  const level = getActivityLevel(day.count, maxCount);
-  return level === 0 ? EMPTY_CHIP : INTENSITY_TINTS[level];
+  return level === 0 ? EMPTY_CHIP : ACTIVITY_CHIP_TINTS[level];
 };
 
-export const getChipClassName = (day: CalendarDayCell, maxCount: number, isInteractive: boolean): string =>
+export const getChipClassName = (day: CalendarDayCell, level: ActivityLevel, isInteractive: boolean): string =>
   cn(
     CHIP_BASE,
-    getFillClass(day, maxCount),
+    getFillClass(day, level),
     day.isCurrentMonth && day.isToday && !day.isSelected && TODAY_CHIP,
     isInteractive && day.isCurrentMonth && INTERACTIVE_CHIP,
   );

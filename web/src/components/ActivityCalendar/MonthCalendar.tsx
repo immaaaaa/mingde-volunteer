@@ -37,7 +37,16 @@ export const useWeekdayLabels = (weekStartDayOffset: number) => {
   );
 };
 
-export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBasis = "create_time" }: MonthCalendarProps) => {
+export const MonthCalendar = memo(function MonthCalendar({
+  month,
+  data,
+  selectedDate,
+  onClick,
+  timeBasis = "create_time",
+  today = getToday(),
+  getLevel,
+  formatDay,
+}: MonthCalendarProps) {
   const t = useTranslate();
   const { generalSetting } = useInstance();
   const weekDays = useWeekdayLabels(generalSetting.weekStartDayOffset);
@@ -46,7 +55,7 @@ export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBas
     month,
     data,
     weekStartDayOffset: generalSetting.weekStartDayOffset,
-    today: getToday(),
+    today,
     selectedDate,
   });
 
@@ -67,7 +76,8 @@ export const MonthCalendar = memo(({ month, data, selectedDate, onClick, timeBas
             key={day.date}
             day={day}
             maxCount={maxCount}
-            tooltipText={getTooltipText(day.count, day.date, t, timeBasis)}
+            level={getLevel?.(day.count)}
+            tooltipText={formatDay?.(day.count, day.date) ?? getTooltipText(day.count, day.date, t, timeBasis)}
             onClick={onClick}
           />
         ))}

@@ -1,16 +1,13 @@
 import type { MemoTimeBasis } from "@/contexts/ViewContext";
 import type { useTranslate } from "@/utils/i18n";
-import type { CalendarData } from "./types";
+import type { ActivityLevel, CalendarData } from "./types";
 
 export type TranslateFunction = ReturnType<typeof useTranslate>;
 
 /** Largest daily count in the data, floored at 1 so intensity ratios never divide by zero. */
 export const calculateMaxCount = (data: CalendarData): number => Math.max(1, ...Object.values(data));
 
-/** 0 = no activity; 1–4 = the quarter of `maxCount` a day's count falls into, GitHub-heatmap style. */
-export type ActivityLevel = 0 | 1 | 2 | 3 | 4;
-
-/** `maxCount` is at least 1, as `calculateMaxCount` guarantees. */
+/** Returns the quarter of `maxCount` that a day's count falls into. */
 export const getActivityLevel = (count: number, maxCount: number): ActivityLevel => {
   if (count <= 0) return 0;
   const ratio = count / maxCount;

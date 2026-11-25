@@ -472,7 +472,7 @@
 }
 .school-overview-filters {
   display: grid;
-  grid-template-columns: minmax(6rem, 0.55fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(6rem, 0.65fr)) repeat(3, minmax(0, 1fr));
   gap: 0.75rem;
 }
 .school-overview-filters > div {
@@ -521,115 +521,43 @@
   background: var(--school-blue-soft);
   color: var(--school-blue-text);
 }
+.school-overview-body {
+  display: grid;
+  grid-template-columns: minmax(0, 16.5rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
 .school-card.school-calendar {
-  gap: 1.05rem;
+  --mu-primary: light-dark(var(--school-blue), #80afe0);
+  --mu-on-primary: light-dark(#fff, #101e35);
+  gap: 0.85rem;
   min-width: 0;
 }
-.school-heatmap-scroll {
-  overflow-x: auto;
-  padding: 0.2rem 0.25rem 0.55rem;
+.school-calendar-metric {
+  flex-wrap: wrap;
 }
-.school-heatmap {
-  --day-size: 1rem;
-  --day-gap: 0.22rem;
-  display: flex;
-  width: max-content;
-  gap: 0.65rem;
-}
-.school-heatmap-weeks,
-.school-heatmap-weekdays {
-  display: grid;
-  gap: var(--day-gap);
-  grid-template-rows: 1.15rem repeat(7, var(--day-size));
-}
-.school-heatmap-weeks {
-  grid-template-columns: repeat(var(--weeks), var(--day-size));
-}
-.school-heatmap-monthly {
-  max-width: 38rem;
-}
-.school-heatmap-monthly .school-heatmap-weeks {
-  gap: 0.3rem;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: 1.4rem repeat(var(--weeks), minmax(2.25rem, auto));
-  text-align: center;
-}
-.school-heatmap-monthly .school-heatmap-day[data-level="3"] {
-  color: #101e35;
-}
-.school-heatmap-monthly .school-heatmap-day[data-level="4"] {
-  color: light-dark(#fff, #101e35);
-}
-.school-heatmap-weekdays,
-.school-heatmap-month,
-.school-heatmap-legend {
-  color: var(--mu-text-secondary);
-}
-.school-heatmap-weekdays {
-  position: sticky;
-  inset-inline-start: 0;
-  z-index: 1;
-  padding-inline-end: 0.2rem;
-  background: var(--mu-surface);
-}
-.school-heatmap-weekdays span:nth-child(1) {
-  grid-row: 2;
-}
-.school-heatmap-weekdays span:nth-child(2) {
-  grid-row: 4;
-}
-.school-heatmap-weekdays span:nth-child(3) {
-  grid-row: 6;
-}
-.school-heatmap-weekdays span:nth-child(4) {
-  grid-row: 8;
-}
-.school-heatmap-month {
-  grid-row: 1;
-  white-space: nowrap;
-}
-.school-heatmap-day {
-  display: inline-block;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 0.22rem;
-  background: var(--mu-line);
-}
-button.school-heatmap-day {
-  cursor: pointer;
-}
-.school-heatmap-day[data-level="1"] {
-  background: light-dark(#cedcf7, #263e62);
-}
-.school-heatmap-day[data-level="2"] {
-  background: light-dark(#9ab8ef, #335b96);
-}
-.school-heatmap-day[data-level="3"] {
-  background: light-dark(#5483d3, #578ad9);
-}
-.school-heatmap-day[data-level="4"] {
-  background: light-dark(#2350a3, #9ebefa);
-}
-.school-heatmap-day[aria-pressed="true"],
-button.school-heatmap-day:hover {
-  border-color: var(--mu-text);
-}
-.school-heatmap-day[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--mu-surface);
+.school-month-calendar {
+  width: 100%;
+  max-width: 14.5rem;
+  margin-inline: auto;
+  padding-block-start: 0.35rem;
+  border-block-start: 1px solid var(--mu-line);
 }
 .school-heatmap-legend {
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 0.35rem 0.65rem;
+  color: var(--mu-text-secondary);
 }
 .school-heatmap-legend-band {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
 }
-.school-heatmap-legend .school-heatmap-day {
+.school-heatmap-swatch {
   width: 0.85rem;
   height: 0.85rem;
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-sm);
 }
 .school-activity-list {
   margin: 0;
@@ -650,6 +578,9 @@ button.school-heatmap-day:hover {
   border-top: 1px solid var(--mu-line);
 }
 @media (max-width: 700px) {
+  .school-overview-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .school-overview-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
