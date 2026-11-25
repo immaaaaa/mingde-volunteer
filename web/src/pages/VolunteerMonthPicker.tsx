@@ -1,4 +1,4 @@
-import { Button, Popover } from "@usememos/ui";
+import { Button, buttonClasses, Popover } from "@usememos/ui";
 import { ChevronLeft, ChevronRight, ChevronsUpDown } from "lucide-react";
 import { useState } from "react";
 
@@ -28,9 +28,14 @@ export default function VolunteerMonthPicker({
     <div className="school-actions" role="group" aria-label="热力图月份">
       <Button variant="ghost" aria-label="上个月" icon={<ChevronLeft />} disabled={!month} onClick={() => onMove(-1)} />
       <Popover.Root open={open} onOpenChange={setOpen}>
-        <Popover.Trigger render={<Button variant="neutral" />} aria-label={`选择月份，当前为${year}年${month ? `${month}月` : "全年"}`}>
-          {year} 年{month ? ` ${month} 月` : "全年"}
-          <ChevronsUpDown />
+        <Popover.Trigger
+          className={`${buttonClasses({ variant: "neutral" })} inline-flex items-center gap-2 whitespace-nowrap`}
+          aria-label={`选择月份，当前为${year}年${month ? `${month}月` : "全年"}`}
+        >
+          <span>
+            {year} 年{month ? ` ${month} 月` : " · 全年"}
+          </span>
+          <ChevronsUpDown className="mu-icon-sm" aria-hidden="true" />
         </Popover.Trigger>
         <Popover.Popup align="start" className="grid w-60 gap-2">
           <Button variant={month === 0 ? "primary" : "neutral"} aria-pressed={month === 0} onClick={() => select(0)}>
