@@ -1,0 +1,70 @@
+package volunteer
+
+import (
+	"context"
+	"time"
+)
+
+// Account identifies a user authenticated by the shared account system.
+type Account struct {
+	ID                    int32
+	Username, DisplayName string
+	Admin                 bool
+}
+
+// Repository is the school persistence boundary. Implementations must preserve
+// atomic account approval, enrollment review and export reservation.
+type Repository interface {
+	Actor(context.Context, Account) (Actor, error)
+	Register(context.Context, Registration) error
+	CreateTeacher(context.Context, Actor, Registration) error
+	ReviewRegistration(context.Context, Actor, int32, bool, string) error
+	Registrations(context.Context, Actor) ([]Registration, error)
+	VolunteerNumber(context.Context, Actor) (string, error)
+	BindVolunteerNumber(context.Context, Actor, string) error
+	TeacherProfile(context.Context, Actor) (TeacherProfile, error)
+	UpdateTeacherProfile(context.Context, Actor, TeacherProfile) error
+	ReviewerCandidates(context.Context, Actor) ([]ReviewerCandidate, error)
+	SaveTask(context.Context, Actor, Task, []string, []TaskAttachment) ([]string, error)
+	DeleteTask(context.Context, Actor, int32) error
+	Tasks(context.Context, Actor) ([]Task, error)
+	Claim(context.Context, Actor, int32) error
+	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
+	Review(context.Context, Actor, int32, bool, int32, string) error
+	Enrollments(context.Context, Actor, bool) ([]Enrollment, error)
+	Proof(context.Context, Actor, string) (Proof, error)
+	HasProof(context.Context, string) (bool, error)
+	TaskAttachment(context.Context, Actor, string) (TaskAttachment, error)
+	HasTaskAttachment(context.Context, string) (bool, error)
+	Image(context.Context, string, int32) (string, []byte, error)
+	PutImage(context.Context, string, int32, string, []byte) error
+	HoursRecords(context.Context, Actor, bool) ([]HourRecord, error)
+	HoursExportRepository
+}
+
+// HoursExportRepository stores reports and reserves their credits for later import.
+type HoursExportRepository interface {
+	// CreateHoursExport reads available credits, calls summarize, then persists
+	// the snapshot and reserves those credits in the same transaction.
+	CreateHoursExport(ctx context.Context, who Actor, scope HoursExportScope, proofBy string, summarize SummarizeCredits) (HoursExport, error)
+	ListHoursExports(context.Context, Actor) ([]HoursExport, error)
+	HoursExportDownload(context.Context, Actor, int32) (HoursExport, []HoursExportRow, error)
+	ArchiveHoursExport(context.Context, Actor, int32) error
+	RestoreHoursExport(context.Context, Actor, int32) error
+}
+
+// HoursExportScope selects a task or a half-open range of activity start times.
+type HoursExportScope struct {
+	TaskID     int32
+	Start, End time.Time
+	Month      string
+}
+
+// ExportCredit is an approved credit available to include in a new batch.
+type ExportCredit struct {
+	EnrollmentID, StudentID, Minutes int32
+	Name, Number, Project, StartsAt  string
+}
+
+// SummarizeCredits converts the selected credits to workbook rows inside the reservation transaction.
+type SummarizeCredits func([]ExportCredit) (HoursExport, []HoursExportRow, error)

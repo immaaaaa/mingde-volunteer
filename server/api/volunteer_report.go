@@ -81,5 +81,6 @@ func hourRecordMessage(r school.HourRecord) *pb.VolunteerHourRecord {
 		StudentName: r.StudentName, ClassName: r.ClassName, TeacherId: r.TeacherID, TeacherName: r.TeacherName,
 		StartsAt: r.StartsAt, Status: r.Status, EstimatedHourTenths: school.HourTenths(r.EstimatedMinutes),
 		ApprovedHourTenths: school.HourTenths(r.ApprovedMinutes), ApprovedAt: r.ApprovedAt, ExportState: r.ExportState,
+		StudentUsername: r.StudentUsername, VolunteerNumber: r.VolunteerNumber,
 	}
 }

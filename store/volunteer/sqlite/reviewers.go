@@ -1,17 +1,14 @@
-package volunteer
+package sqlite
 
-import "context"
-
-// ReviewerCandidate identifies a student eligible to review a task.
-type ReviewerCandidate struct {
-	ID                        int32
-	Username, Name, ClassName string
-}
+import (
+	"context"
+	school "github.com/usememos/memos/store/volunteer"
+)
 
 // ReviewerCandidates lists active student accounts for the publishing teacher.
-func (s *Store) ReviewerCandidates(ctx context.Context, who Actor) ([]ReviewerCandidate, error) {
+func (s *Store) ReviewerCandidates(ctx context.Context, who school.Actor) ([]school.ReviewerCandidate, error) {
 	if who.Role != "teacher" {
-		return nil, ErrForbidden
+		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.username,COALESCE(NULLIF(u.nickname,''),u.username),p.class_name
 		FROM school_profile p JOIN user u ON u.id=p.user_id
@@ -21,9 +18,9 @@ func (s *Store) ReviewerCandidates(ctx context.Context, who Actor) ([]ReviewerCa
 		return nil, err
 	}
 	defer rows.Close()
-	var students []ReviewerCandidate
+	var students []school.ReviewerCandidate
 	for rows.Next() {
-		var student ReviewerCandidate
+		var student school.ReviewerCandidate
 		if err := rows.Scan(&student.ID, &student.Username, &student.Name, &student.ClassName); err != nil {
 			return nil, err
 		}

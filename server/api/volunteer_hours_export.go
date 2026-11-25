@@ -10,6 +10,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/emptypb"
 
+	volunteer "github.com/usememos/memos/core/volunteer"
 	pb "github.com/usememos/memos/proto/gen/api"
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -19,7 +20,10 @@ func (s *volunteerService) CreateHoursExport(ctx context.Context, req *connect.R
 	if err != nil {
 		return nil, err
 	}
-	batch, err := s.store.CreateHoursExport(ctx, a, req.Msg.GetStartDate(), req.Msg.GetEndDate(), req.Msg.GetProofBy())
+	batch, err := volunteer.CreateHoursExport(ctx, s.store, a, volunteer.ExportRequest{
+		StartDate: req.Msg.GetStartDate(), EndDate: req.Msg.GetEndDate(), ProofBy: req.Msg.GetProofBy(),
+		Month: req.Msg.GetMonth(), TaskID: req.Msg.GetTaskId(),
+	})
 	if err != nil {
 		return nil, serviceError(err)
 	}
@@ -62,6 +66,7 @@ func hoursExportMessage(b school.HoursExport) *pb.VolunteerHoursExport {
 	return &pb.VolunteerHoursExport{
 		Id: b.ID, StartDate: b.StartDate, EndDate: b.EndDate, ProofBy: b.ProofBy, EnteredBy: b.EnteredBy, CreatedAt: b.CreatedAt,
 		RecordCount: b.RecordCount, StudentCount: b.StudentCount, HourTenths: b.HourTenths, State: b.State, ChangedAt: b.ChangedAt,
+		Month: b.Month, TaskId: b.TaskID, TaskTitle: b.TaskTitle,
 	}
 }
 

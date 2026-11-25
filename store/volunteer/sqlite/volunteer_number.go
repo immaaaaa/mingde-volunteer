@@ -1,18 +1,10 @@
-package volunteer
+package sqlite
 
 import (
 	"context"
 	"database/sql"
-	"strings"
+	school "github.com/usememos/memos/store/volunteer"
 )
-
-func normalizeVolunteerNumber(value string) (string, error) {
-	number := strings.TrimSpace(value)
-	if len(number) > 40 || strings.Trim(number, "@-_") == "" || strings.Trim(number, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@-_") != "" {
-		return "", invalidInput("请填写有效义工号，最多 40 个字符")
-	}
-	return number, nil
-}
 
 func requireAvailableVolunteerNumber(ctx context.Context, tx *sql.Tx, number string, registrationID int32) error {
 	var taken bool
@@ -22,15 +14,15 @@ func requireAvailableVolunteerNumber(ctx context.Context, tx *sql.Tx, number str
 		return err
 	}
 	if taken {
-		return invalidInput("该义工号已绑定或有待审批的申请")
+		return school.InvalidInput("该义工号已绑定或有待审批的申请")
 	}
 	return nil
 }
 
 // VolunteerNumber returns the student's binding, empty for legacy accounts until bound.
-func (s *Store) VolunteerNumber(ctx context.Context, who Actor) (string, error) {
+func (s *Store) VolunteerNumber(ctx context.Context, who school.Actor) (string, error) {
 	if who.Role != "student" {
-		return "", ErrForbidden
+		return "", school.ErrForbidden
 	}
 	var number string
 	err := s.db.QueryRowContext(ctx, "SELECT COALESCE(volunteer_number,'') FROM school_profile WHERE user_id=? AND role='student'", who.ID).Scan(&number)
@@ -38,11 +30,11 @@ func (s *Store) VolunteerNumber(ctx context.Context, who Actor) (string, error) 
 }
 
 // BindVolunteerNumber lets a legacy student supply their missing number once.
-func (s *Store) BindVolunteerNumber(ctx context.Context, who Actor, value string) error {
+func (s *Store) BindVolunteerNumber(ctx context.Context, who school.Actor, value string) error {
 	if who.Role != "student" {
-		return ErrForbidden
+		return school.ErrForbidden
 	}
-	number, err := normalizeVolunteerNumber(value)
+	number, err := school.NormalizeVolunteerNumber(value)
 	if err != nil {
 		return err
 	}

@@ -142,6 +142,8 @@ message VolunteerHourRecord {
   string approved_at = 13;
   reserved 14;
   string export_state = 15;
+  string student_username = 16;
+  string volunteer_number = 17;
 }
 
 message VolunteerHoursRecords {
@@ -195,6 +197,9 @@ message VolunteerCreateHoursExportRequest {
   string start_date = 1;
   string end_date = 2;
   string proof_by = 3;
+  // Set exactly one scope: inclusive dates, a calendar month (YYYY-MM), or a task ID.
+  string month = 4;
+  int32 task_id = 5;
 }
 
 message VolunteerHoursExportRequest {
@@ -214,6 +219,9 @@ message VolunteerHoursExport {
   int32 hour_tenths = 9;
   string state = 10;
   string changed_at = 11;
+  string month = 12;
+  int32 task_id = 13;
+  string task_title = 14;
 }
 
 message VolunteerHoursExports {

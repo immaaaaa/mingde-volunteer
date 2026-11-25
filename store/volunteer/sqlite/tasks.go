@@ -1,54 +1,18 @@
-package volunteer
+package sqlite
 
 import (
 	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
+	school "github.com/usememos/memos/store/volunteer"
 	"strings"
 )
 
-// Task is a published activity with its enrollment period and capacity.
-type Task struct {
-	Coordinates                                                   *TaskCoordinates
-	Attachments                                                   []TaskAttachment
-	ReviewerStudentID                                             int32
-	ReviewerName                                                  string
-	ID, Capacity, EstimatedMinutes, Claimed                       int32
-	Title, Description, Location, StartsAt, Deadline, TeacherName string
-	CanClaim                                                      bool
-}
-
-// Enrollment is the student's progress and any approved hours.
-type Enrollment struct {
-	ID, TaskID, EstimatedMinutes, AwardedMinutes    int32
-	Title, StudentName, Status, Description, Reason string
-	ProofIDs                                        []string
-}
-
-// Proof holds the stable key and metadata of a disk-backed image.
-type Proof struct {
-	ID, MIME string
-	Size     int
-}
-
-const minutesPerTenthHour = 6
-
-// HourTenths converts stored minutes to the 0.1-hour reporting unit.
-func HourTenths(minutes int32) int32 {
-	return (minutes + minutesPerTenthHour/2) / minutesPerTenthHour
-}
-
-func validHourMinutes(minutes int32) bool {
-	return minutes >= minutesPerTenthHour && minutes <= 1440 && minutes%minutesPerTenthHour == 0
-}
-
-const invalidHours = invalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
-
 // Claim inserts one enrollment while holding the SQLite write transaction.
-func (s *Store) Claim(ctx context.Context, who Actor, taskID int32) error {
+func (s *Store) Claim(ctx context.Context, who school.Actor, taskID int32) error {
 	if who.Role != "student" {
-		return ErrForbidden
+		return school.ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		result, err := tx.ExecContext(ctx, `INSERT INTO school_enrollment(task_id,student_id)
@@ -60,12 +24,12 @@ func (s *Store) Claim(ctx context.Context, who Actor, taskID int32) error {
 }
 
 // Submit records proof metadata and moves an enrollment into review.
-func (s *Store) Submit(ctx context.Context, who Actor, id int32, description string, proofs []Proof) ([]string, error) {
+func (s *Store) Submit(ctx context.Context, who school.Actor, id int32, description string, proofs []school.Proof) ([]string, error) {
 	if who.Role != "student" {
-		return nil, ErrForbidden
+		return nil, school.ErrForbidden
 	}
 	if strings.TrimSpace(description) == "" || len(description) > 10000 {
-		return nil, ErrInvalid
+		return nil, school.ErrInvalid
 	}
 	var replaced []string
 	err := s.transact(ctx, func(tx *sql.Tx) error {
@@ -104,13 +68,13 @@ func (s *Store) Submit(ctx context.Context, who Actor, id int32, description str
 }
 
 // Review returns a submission or credits it exactly once.
-func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, minutes int32, reason string) error {
+func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve bool, minutes int32, reason string) error {
 	if who.Role != "teacher" && who.Role != "admin" && who.Role != "student" {
-		return ErrForbidden
+		return school.ErrForbidden
 	}
 	reason = strings.TrimSpace(reason)
 	if len(reason) > 2000 {
-		return ErrInvalid
+		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var owner, estimate, delegate, student int32
@@ -118,36 +82,30 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 		err := tx.QueryRowContext(ctx, `SELECT t.teacher_id,t.estimated_minutes,e.status,COALESCE(t.reviewer_student_id,0),e.student_id
 			FROM school_enrollment e JOIN school_task t ON e.task_id=t.id WHERE e.id=?`, id).Scan(&owner, &estimate, &status, &delegate, &student)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrForbidden
+			return school.ErrForbidden
 		}
 		if err != nil {
 			return err
 		}
 		if who.Role != "admin" && !(who.Role == "teacher" && who.ID == owner) &&
 			!(who.Role == "student" && who.ID == delegate && who.ID != student) {
-			return ErrForbidden
+			return school.ErrForbidden
 		}
 		if status != "submitted" {
-			return ErrConflict
+			return school.ErrConflict
 		}
 		state := "returned"
 		if approve {
-			defaultMinutes := max(1, HourTenths(estimate)) * minutesPerTenthHour
-			if minutes == 0 {
-				minutes = defaultMinutes
+			award, err := school.ApprovedMinutes(estimate, minutes, reason)
+			if err != nil {
+				return err
 			}
-			if !validHourMinutes(minutes) {
-				return invalidHours
-			}
-			if minutes != defaultMinutes && reason == "" {
-				return invalidInput("调整工时需要填写原因")
-			}
-			if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit VALUES (?,?)", id, minutes); err != nil {
+			if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit VALUES (?,?)", id, award); err != nil {
 				return err
 			}
 			state = "approved"
 		} else if reason == "" {
-			return ErrInvalid
+			return school.ErrInvalid
 		}
 		_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status=?,review_reason=?,reviewed_by=?,reviewed_at=?
 			WHERE id=?`, state, reason, who.ID, now(), id)
@@ -156,7 +114,7 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 }
 
 // Tasks returns activities visible to the actor.
-func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
+func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.capacity,t.estimated_minutes,
 		COUNT(e.id),u.nickname, ?='student' AND t.deadline>? AND COUNT(e.id)<t.capacity AND
 		NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?),
@@ -170,9 +128,9 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Task
+	var items []school.Task
 	for rows.Next() {
-		var t Task
+		var t school.Task
 		var latitude, longitude sql.NullFloat64
 		var attachments []byte
 		if err := rows.Scan(&t.ID, &t.Title, &t.Description, &t.Location, &t.StartsAt, &t.Deadline, &t.Capacity, &t.EstimatedMinutes,
@@ -180,7 +138,7 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 			return nil, err
 		}
 		if latitude.Valid && longitude.Valid {
-			t.Coordinates = &TaskCoordinates{Latitude: latitude.Float64, Longitude: longitude.Float64}
+			t.Coordinates = &school.TaskCoordinates{Latitude: latitude.Float64, Longitude: longitude.Float64}
 		}
 		if err := json.Unmarshal(attachments, &t.Attachments); err != nil {
 			return nil, err
@@ -191,11 +149,11 @@ func (s *Store) Tasks(ctx context.Context, who Actor) ([]Task, error) {
 }
 
 // Enrollments returns the actor's regular enrollment view or its delegated review queue.
-func (s *Store) Enrollments(ctx context.Context, who Actor, delegated bool) ([]Enrollment, error) {
+func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated bool) ([]school.Enrollment, error) {
 	scope := who.Role
 	if delegated {
 		if who.Role != "student" {
-			return nil, ErrForbidden
+			return nil, school.ErrForbidden
 		}
 		scope = "delegate"
 	}
@@ -212,9 +170,9 @@ func (s *Store) Enrollments(ctx context.Context, who Actor, delegated bool) ([]E
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Enrollment
+	var items []school.Enrollment
 	for rows.Next() {
-		var e Enrollment
+		var e school.Enrollment
 		var proofs string
 		if err := rows.Scan(&e.ID, &e.TaskID, &e.Title, &e.StudentName, &e.Status, &e.Description, &e.EstimatedMinutes, &e.AwardedMinutes, &e.Reason, &proofs); err != nil {
 			return nil, err
@@ -228,18 +186,18 @@ func (s *Store) Enrollments(ctx context.Context, who Actor, delegated bool) ([]E
 }
 
 // Registrations returns pending student registration requests for school staff.
-func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, error) {
+func (s *Store) Registrations(ctx context.Context, who school.Actor) ([]school.Registration, error) {
 	if who.Role != "admin" && who.Role != "teacher" {
-		return nil, ErrForbidden
+		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, "SELECT id,username,name,class_name,COALESCE(volunteer_number,'') FROM school_registration WHERE state='pending' ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Registration
+	var items []school.Registration
 	for rows.Next() {
-		var r Registration
+		var r school.Registration
 		if err := rows.Scan(&r.ID, &r.Username, &r.Name, &r.ClassName, &r.VolunteerNumber); err != nil {
 			return nil, err
 		}
@@ -249,15 +207,15 @@ func (s *Store) Registrations(ctx context.Context, who Actor) ([]Registration, e
 }
 
 // Proof resolves metadata for the author, task teacher, administrator, or assigned reviewer.
-func (s *Store) Proof(ctx context.Context, who Actor, id string) (Proof, error) {
-	p := Proof{ID: id}
+func (s *Store) Proof(ctx context.Context, who school.Actor, id string) (school.Proof, error) {
+	p := school.Proof{ID: id}
 	err := s.db.QueryRowContext(ctx, `SELECT p.mime,p.size FROM school_proof p JOIN school_enrollment e ON p.enrollment_id=e.id
 		JOIN school_task t ON e.task_id=t.id WHERE p.id=? AND
 		(?='admin' OR (?='teacher' AND t.teacher_id=?) OR
 			(?='student' AND (e.student_id=? OR (t.reviewer_student_id=? AND e.status='submitted'))))`,
 		id, who.Role, who.Role, who.ID, who.Role, who.ID, who.ID).Scan(&p.MIME, &p.Size)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = ErrForbidden
+		err = school.ErrForbidden
 	}
 	return p, err
 }

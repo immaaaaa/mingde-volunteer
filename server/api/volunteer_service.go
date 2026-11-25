@@ -25,7 +25,7 @@ import (
 
 type volunteerService struct {
 	api         *APIService
-	store       *school.Store
+	store       school.Repository
 	proofDir    string
 	taskFileDir string
 }
@@ -36,11 +36,7 @@ const (
 )
 
 // NewVolunteerHandler exposes school routes and only the upstream calls needed for sign-in and local setup.
-func (s *APIService) NewVolunteerHandler(ctx context.Context) (http.Handler, error) {
-	db, err := school.Open(ctx, s.Store)
-	if err != nil {
-		return nil, err
-	}
+func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Repository) (http.Handler, error) {
 	files, err := openManagedDirectory(ctx, filepath.Join(s.Store.GetDataDir(), "proofs"), db.HasProof)
 	if err != nil {
 		return nil, err
@@ -116,8 +112,12 @@ func (s *volunteerService) actor(ctx context.Context) (school.Actor, error) {
 	if account == nil {
 		return school.Actor{}, connect.NewError(connect.CodeUnauthenticated, errors.New("请先登录"))
 	}
-	a, err := s.store.Actor(ctx, account)
+	a, err := s.store.Actor(ctx, schoolAccount(account))
 	return a, serviceError(err)
+}
+
+func schoolAccount(user *store.User) school.Account {
+	return school.Account{ID: user.ID, Username: user.Username, DisplayName: user.Nickname, Admin: user.Role == store.RoleAdmin}
 }
 
 func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school.Registration, error) {
@@ -204,7 +204,8 @@ func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request
 	if err != nil {
 		return nil, err
 	}
-	return emptyResponse(s.store.Publish(ctx, a, taskFromMessage(req.Msg)))
+	_, err = s.store.SaveTask(ctx, a, taskFromMessage(req.Msg), nil, nil)
+	return emptyResponse(err)
 }
 
 func (s *volunteerService) ListReviewerCandidates(ctx context.Context, _ *connect.Request[emptypb.Empty]) (*connect.Response[pb.VolunteerReviewerCandidates], error) {
@@ -332,6 +333,6 @@ func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {
 	if user == nil {
 		return school.Actor{}, connect.NewError(connect.CodeUnauthenticated, errors.New("请先登录"))
 	}
-	a, err := s.store.Actor(r.Context(), user)
+	a, err := s.store.Actor(r.Context(), schoolAccount(user))
 	return a, serviceError(err)
 }

@@ -1,3 +1,4 @@
+import { Input } from "@usememos/ui";
 import { type ReactNode, useState } from "react";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -66,6 +67,7 @@ function RecordTable({
 
 function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
   const [status, setStatus] = useState("all");
+  const [search, setSearch] = useState("");
   const { data, error } = useVolunteerHoursRecords();
   if (error)
     return (
@@ -75,12 +77,33 @@ function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
     );
   if (!data) return <p role="status">正在读取工时记录…</p>;
 
-  const records = status === "all" ? data.records : data.records.filter((record) => record.status === status);
+  const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const records = data.records.filter((record) => {
+    if (status !== "all" && record.status !== status) return false;
+    const fields = [
+      record.taskTitle,
+      record.studentName,
+      record.studentUsername,
+      record.volunteerNumber,
+      record.className,
+      record.teacherName,
+    ];
+    return terms.every((term) => fields.some((field) => field.toLowerCase().includes(term)));
+  });
   return (
     <>
       <label className="school-report-filter">
-        状态
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        搜索记录
+        <Input
+          type="search"
+          placeholder="任务、学生、学号、义工号、班级或教师"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </label>
+      <div className="school-report-filter">
+        <label htmlFor="volunteer-record-status">状态</label>
+        <select id="volunteer-record-status" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="all">全部状态</option>
           {Object.entries(reportStatuses).map(([value, label]) => (
             <option key={value} value={value}>
@@ -88,7 +111,7 @@ function AllRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat }) {
             </option>
           ))}
         </select>
-      </label>
+      </div>
       <RecordTable records={records} dateFormatter={dateFormatter} />
     </>
   );
@@ -171,11 +194,11 @@ export default function VolunteerHoursReport({
         <button type="button" aria-current={view === "all" ? "page" : undefined} onClick={() => setView("all")}>
           全部记录
         </button>
-        <button type="button" aria-current={view === "approved" ? "page" : undefined} onClick={() => setView("approved")}>
-          已批准统计
-        </button>
         <button type="button" aria-current={view === "review" ? "page" : undefined} onClick={() => setView("review")}>
           待审批
+        </button>
+        <button type="button" aria-current={view === "approved" ? "page" : undefined} onClick={() => setView("approved")}>
+          已批准统计
         </button>
         <button type="button" aria-current={view === "exports" ? "page" : undefined} onClick={() => setView("exports")}>
           导出与归档
@@ -184,7 +207,7 @@ export default function VolunteerHoursReport({
       {view === "all" && <AllRecords dateFormatter={dateFormatter} />}
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} />}
       {view === "review" && review}
-      {view === "exports" && <VolunteerHoursExports run={run} />}
+      {view === "exports" && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
     </>
   );
 }

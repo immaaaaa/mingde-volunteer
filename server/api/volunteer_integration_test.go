@@ -23,6 +23,7 @@ import (
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/store"
 	"github.com/usememos/memos/store/db/sqlite"
+	volunteersqlite "github.com/usememos/memos/store/volunteer/sqlite"
 )
 
 func TestVolunteerWorkflow(t *testing.T) {
@@ -34,7 +35,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 		require.NoError(t, err)
 		base := store.New(driver, p)
 		require.NoError(t, base.Migrate(ctx))
-		handler, err := NewAPIService("school-test-secret", p, base).NewVolunteerHandler(ctx)
+		repository, err := volunteersqlite.Open(ctx, base)
+		require.NoError(t, err)
+		handler, err := NewAPIService("school-test-secret", p, base).NewVolunteerHandler(ctx, repository)
 		require.NoError(t, err)
 		return base, httptest.NewServer(handler)
 	}
@@ -190,6 +193,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	allHours := expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
 	require.Contains(t, string(allHours), `"status":"upcoming"`)
 	require.Contains(t, string(allHours), `"estimatedHourTenths":10`)
+	require.Contains(t, string(allHours), `"studentUsername":"student`)
+	require.Contains(t, string(allHours), `"volunteerNumber":"00000`)
 
 	var photo bytes.Buffer
 	require.NoError(t, png.Encode(&photo, image.NewRGBA(image.Rect(0, 0, 2, 2))))
@@ -418,7 +423,17 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(400, "VolunteerService/CreateHoursExport", teacher, month)
 	expect(200, "VolunteerService/RestoreHoursExport", teacher, batchID)
 	require.NotContains(t, string(expect(200, "VolunteerService/GetHoursRecords", teacher, map[string]any{})), `"exportState":"archived"`)
-	expect(200, "VolunteerService/CreateHoursExport", teacher, month)
+	activity := map[string]int{"taskId": 3}
+	activityBatch := expect(200, "VolunteerService/CreateHoursExport", teacher, activity)
+	require.Contains(t, string(activityBatch), `"taskId":3`)
+	require.Contains(t, string(activityBatch), `"taskTitle":"修改过的任务"`)
+	require.Contains(t, string(activityBatch), `"recordCount":1`)
+	expect(400, "VolunteerService/CreateHoursExport", otherTeacher, activity)
+	calendarMonth := activityDate[:7]
+	monthBatch := expect(200, "VolunteerService/CreateHoursExport", teacher, map[string]string{"month": calendarMonth})
+	require.Contains(t, string(monthBatch), `"month":"`+calendarMonth+`"`)
+	require.Contains(t, string(monthBatch), `"recordCount":2`)
+	require.Contains(t, string(monthBatch), `"hourTenths":22`)
 	status, original := call("GET", exportPath, admin, "", nil)
 	require.Equal(t, 200, status)
 	require.Equal(t, workbook, original)

@@ -1,4 +1,4 @@
-package volunteer
+package sqlite
 
 import (
 	"context"
@@ -9,14 +9,15 @@ import (
 
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/store"
-	"github.com/usememos/memos/store/db/sqlite"
+	memosqlite "github.com/usememos/memos/store/db/sqlite"
+	school "github.com/usememos/memos/store/volunteer"
 )
 
 func TestOpenUpgradesSchoolProfiles(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	p := &profile.Profile{Driver: "sqlite", SQLiteForeignKeys: true, Data: dir, DSN: filepath.Join(dir, "school.db")}
-	driver, err := sqlite.NewDB(p)
+	driver, err := memosqlite.NewDB(p)
 	require.NoError(t, err)
 	base := store.New(driver, p)
 	t.Cleanup(func() { require.NoError(t, base.Close()) })
@@ -37,13 +38,13 @@ func TestOpenUpgradesSchoolProfiles(t *testing.T) {
 
 	s, err := Open(ctx, base)
 	require.NoError(t, err)
-	a, err := s.Actor(ctx, teacher)
+	a, err := s.Actor(ctx, school.Account{ID: teacher.ID, Username: teacher.Username})
 	require.NoError(t, err)
 	require.Equal(t, "teacher", a.Role)
 	empty, err := s.TeacherProfile(ctx, a)
 	require.NoError(t, err)
 	require.Empty(t, empty)
-	details := TeacherProfile{Faculty: "理学院", Position: "讲师"}
+	details := school.TeacherProfile{Faculty: "理学院", Position: "讲师"}
 	require.NoError(t, s.UpdateTeacherProfile(ctx, a, details))
 	s, err = Open(ctx, base)
 	require.NoError(t, err)
@@ -51,13 +52,13 @@ func TestOpenUpgradesSchoolProfiles(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, details, saved)
 
-	studentActor, err := s.Actor(ctx, student)
+	studentActor, err := s.Actor(ctx, school.Account{ID: student.ID, Username: student.Username})
 	require.NoError(t, err)
 	missing, err := s.VolunteerNumber(ctx, studentActor)
 	require.NoError(t, err)
 	require.Empty(t, missing)
 	require.NoError(t, s.BindVolunteerNumber(ctx, studentActor, " 00001 "))
-	require.ErrorIs(t, s.BindVolunteerNumber(ctx, studentActor, "00002"), ErrConflict)
+	require.ErrorIs(t, s.BindVolunteerNumber(ctx, studentActor, "00002"), school.ErrConflict)
 	number, err := s.VolunteerNumber(ctx, studentActor)
 	require.NoError(t, err)
 	require.Equal(t, "00001", number)

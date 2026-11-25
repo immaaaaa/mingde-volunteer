@@ -1,5 +1,5 @@
-// Package volunteer stores the school's accounts, tasks, and approved hours in SQLite.
-package volunteer
+// Package sqlite stores the school's accounts, tasks, and approved hours in SQLite.
+package sqlite
 
 import (
 	"context"
@@ -8,9 +8,11 @@ import (
 	"errors"
 	"time"
 
-	"modernc.org/sqlite"
+	modernsqlite "modernc.org/sqlite"
 
 	"github.com/usememos/memos/store"
+	memosqlite "github.com/usememos/memos/store/db/sqlite"
+	school "github.com/usememos/memos/store/volunteer"
 )
 
 //go:embed 001.sql
@@ -28,20 +30,10 @@ var schemaV4 string
 //go:embed 005.sql
 var schemaV5 string
 
-var (
-	// ErrConflict indicates a duplicate or stale operation.
-	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")
-	// ErrForbidden indicates that the actor cannot operate on the record.
-	ErrForbidden = errors.New("你没有权限执行此操作")
-	// ErrInvalid indicates that the supplied values cannot be applied.
-	ErrInvalid = errors.New("请检查输入内容")
-)
+//go:embed 006.sql
+var schemaV6 string
 
-type invalidInput string
-
-func (e invalidInput) Error() string { return string(e) }
-
-func (e invalidInput) Unwrap() error { return ErrInvalid }
+var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
 type Store struct {
@@ -51,22 +43,13 @@ type Store struct {
 	}
 }
 
-// Actor identifies an authenticated user and their effective school role.
-type Actor struct {
-	ID   int32
-	Name string
-	Role string
-}
-
 // Open applies the school schema once, after Memos' own migrations.
 func Open(ctx context.Context, base *store.Store) (*Store, error) {
-	driver, ok := base.GetDriver().(interface {
-		CreateUserTx(context.Context, *sql.Tx, *store.User) (*store.User, error)
-	})
+	driver, ok := base.GetDriver().(*memosqlite.DB)
 	if !ok {
 		return nil, errors.New("the volunteer system requires SQLite")
 	}
-	s := &Store{db: base.GetDriver().GetDB(), users: driver}
+	s := &Store{db: driver.GetDB(), users: driver}
 	err := s.transact(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "CREATE TABLE IF NOT EXISTS school_schema (version INTEGER PRIMARY KEY)"); err != nil {
 			return err
@@ -75,7 +58,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -101,39 +84,33 @@ func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {
 	if err = fn(tx); err == nil {
 		err = tx.Commit()
 	}
-	var sqliteErr *sqlite.Error
+	var sqliteErr *modernsqlite.Error
 	if errors.As(err, &sqliteErr) && (sqliteErr.Code() == 2067 || sqliteErr.Code() == 1555) {
-		return ErrConflict
+		return school.ErrConflict
 	}
 	return err
 }
 
 // Actor resolves school roles from the server-authenticated account.
-func (s *Store) Actor(ctx context.Context, user *store.User) (Actor, error) {
-	a := Actor{ID: user.ID, Name: user.Nickname}
+func (s *Store) Actor(ctx context.Context, user school.Account) (school.Actor, error) {
+	a := school.Actor{ID: user.ID, Name: user.DisplayName}
 	if a.Name == "" {
 		a.Name = user.Username
 	}
-	if user.Role == store.RoleAdmin {
+	if user.Admin {
 		a.Role = "admin"
 		return a, nil
 	}
 	err := s.db.QueryRowContext(ctx, "SELECT role FROM school_profile WHERE user_id=?", a.ID).Scan(&a.Role)
 	if errors.Is(err, sql.ErrNoRows) {
-		err = ErrForbidden
+		err = school.ErrForbidden
 	}
 	return a, err
 }
 
-// Registration contains a pending account request, with a pre-hashed password.
-type Registration struct {
-	ID                                               int32
-	Username, Name, ClassName, Hash, VolunteerNumber string
-}
-
 // Register stores a pending application without creating a sign-in account.
-func (s *Store) Register(ctx context.Context, r Registration) error {
-	number, err := normalizeVolunteerNumber(r.VolunteerNumber)
+func (s *Store) Register(ctx context.Context, r school.Registration) error {
+	number, err := school.NormalizeVolunteerNumber(r.VolunteerNumber)
 	if err != nil {
 		return err
 	}
@@ -149,9 +126,9 @@ func (s *Store) Register(ctx context.Context, r Registration) error {
 }
 
 // CreateTeacher creates the user and its school profile atomically.
-func (s *Store) CreateTeacher(ctx context.Context, who Actor, r Registration) error {
+func (s *Store) CreateTeacher(ctx context.Context, who school.Actor, r school.Registration) error {
 	if who.Role != "admin" {
-		return ErrForbidden
+		return school.ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var pending bool
@@ -159,23 +136,23 @@ func (s *Store) CreateTeacher(ctx context.Context, who Actor, r Registration) er
 			return err
 		}
 		if pending {
-			return ErrConflict
+			return school.ErrConflict
 		}
 		return s.createAccount(ctx, tx, r, "teacher")
 	})
 }
 
 // ReviewRegistration activates a student account only after approval.
-func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, approve bool, legacyVolunteerNumber string) error {
+func (s *Store) ReviewRegistration(ctx context.Context, who school.Actor, id int32, approve bool, legacyVolunteerNumber string) error {
 	if who.Role != "admin" && !(who.Role == "teacher" && approve) {
-		return ErrForbidden
+		return school.ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		var r Registration
+		var r school.Registration
 		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash,COALESCE(volunteer_number,'') FROM school_registration
 			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash, &r.VolunteerNumber)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrConflict
+			return school.ErrConflict
 		}
 		if err != nil {
 			return err
@@ -183,7 +160,7 @@ func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, app
 		state := "rejected"
 		if approve {
 			if r.VolunteerNumber == "" {
-				r.VolunteerNumber, err = normalizeVolunteerNumber(legacyVolunteerNumber)
+				r.VolunteerNumber, err = school.NormalizeVolunteerNumber(legacyVolunteerNumber)
 				if err != nil {
 					return err
 				}
@@ -202,13 +179,13 @@ func (s *Store) ReviewRegistration(ctx context.Context, who Actor, id int32, app
 	})
 }
 
-func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r Registration, role string) error {
+func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r school.Registration, role string) error {
 	var exists bool
 	if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM user WHERE username=? COLLATE NOCASE)", r.Username).Scan(&exists); err != nil {
 		return err
 	}
 	if exists {
-		return ErrConflict
+		return school.ErrConflict
 	}
 	account, err := s.users.CreateUserTx(ctx, tx, &store.User{
 		Username: r.Username, Nickname: r.Name, PasswordHash: r.Hash, Role: store.RoleUser,
@@ -229,7 +206,7 @@ func changed(result sql.Result, err error) error {
 	}
 	n, err := result.RowsAffected()
 	if err == nil && n != 1 {
-		return ErrConflict
+		return school.ErrConflict
 	}
 	return err
 }

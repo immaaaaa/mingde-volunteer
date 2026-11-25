@@ -1,0 +1,81 @@
+package volunteer
+
+import (
+	"math"
+	"strings"
+	"time"
+)
+
+const minutesPerTenthHour = 6
+
+// HourTenths converts stored minutes to the 0.1-hour reporting unit.
+func HourTenths(minutes int32) int32 {
+	return (minutes + minutesPerTenthHour/2) / minutesPerTenthHour
+}
+
+func validHourMinutes(minutes int32) bool {
+	return minutes >= minutesPerTenthHour && minutes <= 1440 && minutes%minutesPerTenthHour == 0
+}
+
+const invalidHours = InvalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
+
+// ApprovedMinutes uses the default award unless the reviewer specifies a valid override with a reason.
+func ApprovedMinutes(estimate, minutes int32, reason string) (int32, error) {
+	defaultMinutes := max(1, HourTenths(estimate)) * minutesPerTenthHour
+	if minutes == 0 {
+		minutes = defaultMinutes
+	}
+	if !validHourMinutes(minutes) {
+		return 0, invalidHours
+	}
+	if minutes != defaultMinutes && reason == "" {
+		return 0, InvalidInput("调整工时需要填写原因")
+	}
+	return minutes, nil
+}
+
+// NormalizeTask validates an activity and canonicalizes its date values.
+func NormalizeTask(task *Task, original Task, now time.Time) error {
+	start, err := time.Parse(time.RFC3339, task.StartsAt)
+	if err != nil {
+		return InvalidInput("请输入有效的活动时间")
+	}
+	task.StartsAt = start.UTC().Format(time.RFC3339)
+	if task.StartsAt != original.StartsAt && !start.After(now) {
+		return InvalidInput("活动时间必须晚于当前时间")
+	}
+	deadline, err := time.Parse(time.RFC3339, task.Deadline)
+	if err != nil {
+		return InvalidInput("请输入有效的报名截止时间")
+	}
+	task.Deadline = deadline.UTC().Format(time.RFC3339)
+	if task.Deadline != original.Deadline && !deadline.After(now) {
+		return InvalidInput("报名截止时间必须晚于当前时间")
+	}
+	if deadline.After(start) {
+		return InvalidInput("报名截止时间不能晚于活动时间")
+	}
+	if !validHourMinutes(task.EstimatedMinutes) {
+		return invalidHours
+	}
+	if task.Capacity < 1 || task.Capacity > 10000 ||
+		strings.TrimSpace(task.Title) == "" || len(task.Title) > 250 ||
+		strings.TrimSpace(task.Description) == "" || len(task.Description) > 10000 ||
+		strings.TrimSpace(task.Location) == "" || len(task.Location) > 300 {
+		return ErrInvalid
+	}
+	if p := task.Coordinates; p != nil && (math.IsNaN(p.Latitude) || math.IsNaN(p.Longitude) ||
+		math.Abs(p.Latitude) > 90 || math.Abs(p.Longitude) > 180) {
+		return InvalidInput("请输入有效的地点坐标")
+	}
+	return nil
+}
+
+// NormalizeVolunteerNumber validates a volunteer number and preserves its leading zeros.
+func NormalizeVolunteerNumber(value string) (string, error) {
+	number := strings.TrimSpace(value)
+	if len(number) > 40 || strings.Trim(number, "@-_") == "" || strings.Trim(number, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@-_") != "" {
+		return "", InvalidInput("请填写有效义工号，最多 40 个字符")
+	}
+	return number, nil
+}

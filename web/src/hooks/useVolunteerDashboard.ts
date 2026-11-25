@@ -24,10 +24,11 @@ export const useVolunteerReviewerCandidates = (enabled: boolean) =>
     enabled,
   });
 
-export const useVolunteerApprovedHours = () =>
+export const useVolunteerApprovedHours = (enabled = true) =>
   useQuery({
     queryKey: [...volunteerHoursKey, "approved"],
     queryFn: () => volunteerServiceClient.getApprovedHours({}),
+    enabled,
   });
 
 export const useVolunteerHoursExports = () =>

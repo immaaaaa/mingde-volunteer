@@ -24,6 +24,7 @@ import (
 	"github.com/usememos/memos/server/frontend"
 	"github.com/usememos/memos/server/mcp"
 	"github.com/usememos/memos/store"
+	volunteersqlite "github.com/usememos/memos/store/volunteer/sqlite"
 )
 
 const (
@@ -109,7 +110,13 @@ func newServer(ctx context.Context, profile *profile.Profile, store *store.Store
 
 	createHandler := apiService.NewHandler
 	if volunteer {
-		createHandler = apiService.NewVolunteerHandler
+		repository, err := volunteersqlite.Open(ctx, store)
+		if err != nil {
+			return nil, errors.Wrap(err, "failed to open school repository")
+		}
+		createHandler = func(ctx context.Context) (http.Handler, error) {
+			return apiService.NewVolunteerHandler(ctx, repository)
+		}
 	}
 	apiHandler, err := createHandler(ctx)
 	if err != nil {

@@ -963,6 +963,8 @@ type VolunteerHourRecord struct {
 	ApprovedHourTenths  int32  `protobuf:"varint,12,opt,name=approved_hour_tenths,json=approvedHourTenths,proto3" json:"approved_hour_tenths,omitempty"`
 	ApprovedAt          string `protobuf:"bytes,13,opt,name=approved_at,json=approvedAt,proto3" json:"approved_at,omitempty"`
 	ExportState         string `protobuf:"bytes,15,opt,name=export_state,json=exportState,proto3" json:"export_state,omitempty"`
+	StudentUsername     string `protobuf:"bytes,16,opt,name=student_username,json=studentUsername,proto3" json:"student_username,omitempty"`
+	VolunteerNumber     string `protobuf:"bytes,17,opt,name=volunteer_number,json=volunteerNumber,proto3" json:"volunteer_number,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1091,6 +1093,20 @@ func (x *VolunteerHourRecord) GetApprovedAt() string {
 func (x *VolunteerHourRecord) GetExportState() string {
 	if x != nil {
 		return x.ExportState
+	}
+	return ""
+}
+
+func (x *VolunteerHourRecord) GetStudentUsername() string {
+	if x != nil {
+		return x.StudentUsername
+	}
+	return ""
+}
+
+func (x *VolunteerHourRecord) GetVolunteerNumber() string {
+	if x != nil {
+		return x.VolunteerNumber
 	}
 	return ""
 }
@@ -1560,10 +1576,13 @@ func (x *VolunteerBindNumberRequest) GetVolunteerNumber() string {
 }
 
 type VolunteerCreateHoursExportRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StartDate     string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
-	EndDate       string                 `protobuf:"bytes,2,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
-	ProofBy       string                 `protobuf:"bytes,3,opt,name=proof_by,json=proofBy,proto3" json:"proof_by,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	StartDate string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
+	EndDate   string                 `protobuf:"bytes,2,opt,name=end_date,json=endDate,proto3" json:"end_date,omitempty"`
+	ProofBy   string                 `protobuf:"bytes,3,opt,name=proof_by,json=proofBy,proto3" json:"proof_by,omitempty"`
+	// Set exactly one scope: inclusive dates, a calendar month (YYYY-MM), or a task ID.
+	Month         string `protobuf:"bytes,4,opt,name=month,proto3" json:"month,omitempty"`
+	TaskId        int32  `protobuf:"varint,5,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1617,6 +1636,20 @@ func (x *VolunteerCreateHoursExportRequest) GetProofBy() string {
 		return x.ProofBy
 	}
 	return ""
+}
+
+func (x *VolunteerCreateHoursExportRequest) GetMonth() string {
+	if x != nil {
+		return x.Month
+	}
+	return ""
+}
+
+func (x *VolunteerCreateHoursExportRequest) GetTaskId() int32 {
+	if x != nil {
+		return x.TaskId
+	}
+	return 0
 }
 
 type VolunteerHoursExportRequest struct {
@@ -1677,6 +1710,9 @@ type VolunteerHoursExport struct {
 	HourTenths    int32  `protobuf:"varint,9,opt,name=hour_tenths,json=hourTenths,proto3" json:"hour_tenths,omitempty"`
 	State         string `protobuf:"bytes,10,opt,name=state,proto3" json:"state,omitempty"`
 	ChangedAt     string `protobuf:"bytes,11,opt,name=changed_at,json=changedAt,proto3" json:"changed_at,omitempty"`
+	Month         string `protobuf:"bytes,12,opt,name=month,proto3" json:"month,omitempty"`
+	TaskId        int32  `protobuf:"varint,13,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	TaskTitle     string `protobuf:"bytes,14,opt,name=task_title,json=taskTitle,proto3" json:"task_title,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1784,6 +1820,27 @@ func (x *VolunteerHoursExport) GetState() string {
 func (x *VolunteerHoursExport) GetChangedAt() string {
 	if x != nil {
 		return x.ChangedAt
+	}
+	return ""
+}
+
+func (x *VolunteerHoursExport) GetMonth() string {
+	if x != nil {
+		return x.Month
+	}
+	return ""
+}
+
+func (x *VolunteerHoursExport) GetTaskId() int32 {
+	if x != nil {
+		return x.TaskId
+	}
+	return 0
+}
+
+func (x *VolunteerHoursExport) GetTaskTitle() string {
+	if x != nil {
+		return x.TaskTitle
 	}
 	return ""
 }
@@ -1919,7 +1976,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\n" +
 	"department\x18\x02 \x01(\tR\n" +
 	"department\x12\x1a\n" +
-	"\bposition\x18\x03 \x01(\tR\bposition\"\xfa\x03\n" +
+	"\bposition\x18\x03 \x01(\tR\bposition\"\xd0\x04\n" +
 	"\x13VolunteerHourRecord\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x1d\n" +
@@ -1940,7 +1997,9 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x14approved_hour_tenths\x18\f \x01(\x05R\x12approvedHourTenths\x12\x1f\n" +
 	"\vapproved_at\x18\r \x01(\tR\n" +
 	"approvedAt\x12!\n" +
-	"\fexport_state\x18\x0f \x01(\tR\vexportStateJ\x04\b\x0e\x10\x0f\"Q\n" +
+	"\fexport_state\x18\x0f \x01(\tR\vexportState\x12)\n" +
+	"\x10student_username\x18\x10 \x01(\tR\x0fstudentUsername\x12)\n" +
+	"\x10volunteer_number\x18\x11 \x01(\tR\x0fvolunteerNumberJ\x04\b\x0e\x10\x0f\"Q\n" +
 	"\x15VolunteerHoursRecords\x128\n" +
 	"\arecords\x18\x01 \x03(\v2\x1e.memos.api.VolunteerHourRecordR\arecords\"\xd1\x01\n" +
 	"\x15VolunteerStudentHours\x12\x1d\n" +
@@ -1975,14 +2034,16 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x10current_password\x18\x01 \x01(\tR\x0fcurrentPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"G\n" +
 	"\x1aVolunteerBindNumberRequest\x12)\n" +
-	"\x10volunteer_number\x18\x01 \x01(\tR\x0fvolunteerNumber\"x\n" +
+	"\x10volunteer_number\x18\x01 \x01(\tR\x0fvolunteerNumber\"\xa7\x01\n" +
 	"!VolunteerCreateHoursExportRequest\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x01 \x01(\tR\tstartDate\x12\x19\n" +
 	"\bend_date\x18\x02 \x01(\tR\aendDate\x12\x19\n" +
-	"\bproof_by\x18\x03 \x01(\tR\aproofBy\":\n" +
+	"\bproof_by\x18\x03 \x01(\tR\aproofBy\x12\x14\n" +
+	"\x05month\x18\x04 \x01(\tR\x05month\x12\x17\n" +
+	"\atask_id\x18\x05 \x01(\x05R\x06taskId\":\n" +
 	"\x1bVolunteerHoursExportRequest\x12\x1b\n" +
-	"\texport_id\x18\x01 \x01(\x05R\bexportId\"\xd7\x02\n" +
+	"\texport_id\x18\x01 \x01(\x05R\bexportId\"\xa5\x03\n" +
 	"\x14VolunteerHoursExport\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x1d\n" +
 	"\n" +
@@ -2000,7 +2061,11 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\tR\x05state\x12\x1d\n" +
 	"\n" +
-	"changed_at\x18\v \x01(\tR\tchangedAt\"R\n" +
+	"changed_at\x18\v \x01(\tR\tchangedAt\x12\x14\n" +
+	"\x05month\x18\f \x01(\tR\x05month\x12\x17\n" +
+	"\atask_id\x18\r \x01(\x05R\x06taskId\x12\x1d\n" +
+	"\n" +
+	"task_title\x18\x0e \x01(\tR\ttaskTitle\"R\n" +
 	"\x15VolunteerHoursExports\x129\n" +
 	"\aexports\x18\x01 \x03(\v2\x1f.memos.api.VolunteerHoursExportR\aexports2\xa1\v\n" +
 	"\x10VolunteerService\x12E\n" +

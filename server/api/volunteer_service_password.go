@@ -23,7 +23,7 @@ func (s *volunteerService) ChangePassword(ctx context.Context, req *connect.Requ
 	if account == nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("请先登录"))
 	}
-	if _, err := s.store.Actor(ctx, account); err != nil {
+	if _, err := s.store.Actor(ctx, schoolAccount(account)); err != nil {
 		return emptyResponse(err)
 	}
 
