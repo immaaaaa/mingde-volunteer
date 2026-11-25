@@ -48,31 +48,23 @@ func (s *volunteerService) GetApprovedHours(ctx context.Context, _ *connect.Requ
 		return nil, serviceError(err)
 	}
 	result := &pb.VolunteerApprovedHours{}
-	type studentTotal struct {
-		row     *pb.VolunteerStudentHours
-		minutes int64
-	}
-	students := make(map[int32]*studentTotal)
-	var total int64
+	students := make(map[int32]*pb.VolunteerStudentHours)
 	for _, record := range records {
 		message := hourRecordMessage(record)
 		result.Records = append(result.Records, message)
-		result.HasLegacyCredits = result.HasLegacyCredits || message.LegacyApprovedMinutes != nil
-		total += int64(record.ApprovedMinutes)
+		result.TotalApprovedHourTenths += message.ApprovedHourTenths
 		student := students[record.StudentID]
 		if student == nil {
-			student = &studentTotal{row: &pb.VolunteerStudentHours{
+			student = &pb.VolunteerStudentHours{
 				StudentId: record.StudentID, StudentName: record.StudentName, ClassName: record.ClassName,
-			}}
+			}
 			students[record.StudentID] = student
 		}
-		student.minutes += int64(record.ApprovedMinutes)
-		student.row.ApprovedCount++
+		student.ApprovedHourTenths += message.ApprovedHourTenths
+		student.ApprovedCount++
 	}
-	result.TotalApprovedHourTenths = school.HourTenths(total)
 	for _, student := range students {
-		student.row.ApprovedHourTenths = school.HourTenths(student.minutes)
-		result.Students = append(result.Students, student.row)
+		result.Students = append(result.Students, student)
 	}
 	slices.SortFunc(result.Students, func(a, b *pb.VolunteerStudentHours) int {
 		if byHours := cmp.Compare(b.ApprovedHourTenths, a.ApprovedHourTenths); byHours != 0 {
@@ -84,14 +76,10 @@ func (s *volunteerService) GetApprovedHours(ctx context.Context, _ *connect.Requ
 }
 
 func hourRecordMessage(r school.HourRecord) *pb.VolunteerHourRecord {
-	record := &pb.VolunteerHourRecord{
+	return &pb.VolunteerHourRecord{
 		EnrollmentId: r.EnrollmentID, TaskId: r.TaskID, TaskTitle: r.TaskTitle, StudentId: r.StudentID,
 		StudentName: r.StudentName, ClassName: r.ClassName, TeacherId: r.TeacherID, TeacherName: r.TeacherName,
-		StartsAt: r.StartsAt, Status: r.Status, EstimatedHourTenths: school.HourTenths(int64(r.EstimatedMinutes)),
-		ApprovedHourTenths: school.HourTenths(int64(r.ApprovedMinutes)), ApprovedAt: r.ApprovedAt,
+		StartsAt: r.StartsAt, Status: r.Status, EstimatedHourTenths: school.HourTenths(r.EstimatedMinutes),
+		ApprovedHourTenths: school.HourTenths(r.ApprovedMinutes), ApprovedAt: r.ApprovedAt,
 	}
-	if r.ApprovedMinutes%6 != 0 {
-		record.LegacyApprovedMinutes = &r.ApprovedMinutes
-	}
-	return record
 }

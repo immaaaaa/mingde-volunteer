@@ -104,12 +104,11 @@ message VolunteerHourRecord {
   string teacher_name = 8;
   string starts_at = 9;
   string status = 10;
-  // One unit is 0.1 hour. Existing minute values are rounded for reporting.
+  // Each unit is 0.1 hour.
   int32 estimated_hour_tenths = 11;
   int32 approved_hour_tenths = 12;
   string approved_at = 13;
-  // Set only for historical credits that are not a multiple of 0.1 hour.
-  optional int32 legacy_approved_minutes = 14;
+  reserved 14;
 }
 
 message VolunteerHoursRecords {
@@ -127,9 +126,8 @@ message VolunteerStudentHours {
 message VolunteerApprovedHours {
   repeated VolunteerHourRecord records = 1;
   repeated VolunteerStudentHours students = 2;
-  // Calculated from the exact stored credits, then rounded once.
   int32 total_approved_hour_tenths = 3;
-  bool has_legacy_credits = 4;
+  reserved 4;
 }
 
 message VolunteerRegistration {

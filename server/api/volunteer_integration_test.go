@@ -219,12 +219,6 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(approvedHours), `"totalApprovedHourTenths":12`)
 	require.Contains(t, string(approvedHours), `"approvedCount":1`)
 
-	// Match a previously recorded approval that predates the 0.1-hour rule.
-	_, err = base.GetDriver().GetDB().ExecContext(ctx, "UPDATE school_credit SET minutes=75 WHERE enrollment_id=1")
-	require.NoError(t, err)
-	approvedHours = expect(200, "VolunteerService/GetApprovedHours", otherTeacher, map[string]any{})
-	require.Contains(t, string(approvedHours), `"totalApprovedHourTenths":13`)
-	require.Contains(t, string(approvedHours), `"legacyApprovedMinutes":75`)
 	status, _ = call("PUT", "/api/volunteer/images/icon", winner, "image/png", bytes.NewReader(photo.Bytes()))
 	require.Equal(t, 403, status)
 	status, _ = call("PUT", "/api/volunteer/images/avatar", winner, "image/png", bytes.NewReader(photo.Bytes()))
@@ -244,5 +238,5 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	require.Equal(t, photo.Bytes(), body)
 	winnerView = expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
-	require.Contains(t, string(winnerView), `"totalMinutes":75`)
+	require.Contains(t, string(winnerView), `"totalMinutes":72`)
 }

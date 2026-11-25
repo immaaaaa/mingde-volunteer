@@ -750,14 +750,12 @@ type VolunteerHourRecord struct {
 	TeacherName  string                 `protobuf:"bytes,8,opt,name=teacher_name,json=teacherName,proto3" json:"teacher_name,omitempty"`
 	StartsAt     string                 `protobuf:"bytes,9,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	Status       string                 `protobuf:"bytes,10,opt,name=status,proto3" json:"status,omitempty"`
-	// One unit is 0.1 hour. Existing minute values are rounded for reporting.
+	// Each unit is 0.1 hour.
 	EstimatedHourTenths int32  `protobuf:"varint,11,opt,name=estimated_hour_tenths,json=estimatedHourTenths,proto3" json:"estimated_hour_tenths,omitempty"`
 	ApprovedHourTenths  int32  `protobuf:"varint,12,opt,name=approved_hour_tenths,json=approvedHourTenths,proto3" json:"approved_hour_tenths,omitempty"`
 	ApprovedAt          string `protobuf:"bytes,13,opt,name=approved_at,json=approvedAt,proto3" json:"approved_at,omitempty"`
-	// Set only for historical credits that are not a multiple of 0.1 hour.
-	LegacyApprovedMinutes *int32 `protobuf:"varint,14,opt,name=legacy_approved_minutes,json=legacyApprovedMinutes,proto3,oneof" json:"legacy_approved_minutes,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *VolunteerHourRecord) Reset() {
@@ -881,13 +879,6 @@ func (x *VolunteerHourRecord) GetApprovedAt() string {
 	return ""
 }
 
-func (x *VolunteerHourRecord) GetLegacyApprovedMinutes() int32 {
-	if x != nil && x.LegacyApprovedMinutes != nil {
-		return *x.LegacyApprovedMinutes
-	}
-	return 0
-}
-
 type VolunteerHoursRecords struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Records       []*VolunteerHourRecord `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
@@ -1009,12 +1000,10 @@ func (x *VolunteerStudentHours) GetApprovedHourTenths() int32 {
 }
 
 type VolunteerApprovedHours struct {
-	state    protoimpl.MessageState   `protogen:"open.v1"`
-	Records  []*VolunteerHourRecord   `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
-	Students []*VolunteerStudentHours `protobuf:"bytes,2,rep,name=students,proto3" json:"students,omitempty"`
-	// Calculated from the exact stored credits, then rounded once.
-	TotalApprovedHourTenths int32 `protobuf:"varint,3,opt,name=total_approved_hour_tenths,json=totalApprovedHourTenths,proto3" json:"total_approved_hour_tenths,omitempty"`
-	HasLegacyCredits        bool  `protobuf:"varint,4,opt,name=has_legacy_credits,json=hasLegacyCredits,proto3" json:"has_legacy_credits,omitempty"`
+	state                   protoimpl.MessageState   `protogen:"open.v1"`
+	Records                 []*VolunteerHourRecord   `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
+	Students                []*VolunteerStudentHours `protobuf:"bytes,2,rep,name=students,proto3" json:"students,omitempty"`
+	TotalApprovedHourTenths int32                    `protobuf:"varint,3,opt,name=total_approved_hour_tenths,json=totalApprovedHourTenths,proto3" json:"total_approved_hour_tenths,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -1068,13 +1057,6 @@ func (x *VolunteerApprovedHours) GetTotalApprovedHourTenths() int32 {
 		return x.TotalApprovedHourTenths
 	}
 	return 0
-}
-
-func (x *VolunteerApprovedHours) GetHasLegacyCredits() bool {
-	if x != nil {
-		return x.HasLegacyCredits
-	}
-	return false
 }
 
 type VolunteerRegistration struct {
@@ -1212,7 +1194,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\n" +
 	"department\x18\x02 \x01(\tR\n" +
 	"department\x12\x1a\n" +
-	"\bposition\x18\x03 \x01(\tR\bposition\"\xaa\x04\n" +
+	"\bposition\x18\x03 \x01(\tR\bposition\"\xd7\x03\n" +
 	"\x13VolunteerHourRecord\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x1d\n" +
@@ -1232,9 +1214,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x15estimated_hour_tenths\x18\v \x01(\x05R\x13estimatedHourTenths\x120\n" +
 	"\x14approved_hour_tenths\x18\f \x01(\x05R\x12approvedHourTenths\x12\x1f\n" +
 	"\vapproved_at\x18\r \x01(\tR\n" +
-	"approvedAt\x12;\n" +
-	"\x17legacy_approved_minutes\x18\x0e \x01(\x05H\x00R\x15legacyApprovedMinutes\x88\x01\x01B\x1a\n" +
-	"\x18_legacy_approved_minutes\"Q\n" +
+	"approvedAtJ\x04\b\x0e\x10\x0f\"Q\n" +
 	"\x15VolunteerHoursRecords\x128\n" +
 	"\arecords\x18\x01 \x03(\v2\x1e.memos.api.VolunteerHourRecordR\arecords\"\xd1\x01\n" +
 	"\x15VolunteerStudentHours\x12\x1d\n" +
@@ -1244,12 +1224,11 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12%\n" +
 	"\x0eapproved_count\x18\x04 \x01(\x05R\rapprovedCount\x120\n" +
-	"\x14approved_hour_tenths\x18\x05 \x01(\x05R\x12approvedHourTenths\"\xfb\x01\n" +
+	"\x14approved_hour_tenths\x18\x05 \x01(\x05R\x12approvedHourTenths\"\xd3\x01\n" +
 	"\x16VolunteerApprovedHours\x128\n" +
 	"\arecords\x18\x01 \x03(\v2\x1e.memos.api.VolunteerHourRecordR\arecords\x12<\n" +
 	"\bstudents\x18\x02 \x03(\v2 .memos.api.VolunteerStudentHoursR\bstudents\x12;\n" +
-	"\x1atotal_approved_hour_tenths\x18\x03 \x01(\x05R\x17totalApprovedHourTenths\x12,\n" +
-	"\x12has_legacy_credits\x18\x04 \x01(\bR\x10hasLegacyCredits\"v\n" +
+	"\x1atotal_approved_hour_tenths\x18\x03 \x01(\x05R\x17totalApprovedHourTenthsJ\x04\b\x04\x10\x05\"v\n" +
 	"\x15VolunteerRegistration\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x12\n" +
@@ -1340,7 +1319,6 @@ func file_api_volunteer_service_proto_init() {
 	if File_api_volunteer_service_proto != nil {
 		return
 	}
-	file_api_volunteer_service_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

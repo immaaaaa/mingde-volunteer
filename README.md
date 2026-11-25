@@ -20,9 +20,9 @@
 4. 登录学生账号，领取任务，在「我的工时」填写完成说明，按需附上 JPEG 或 PNG。
 5. 登录发布老师账号，在「完成审核」查看证明、批准或退回。调整预计工时时需填写原因。学生可在「我的工时」查询获批结果。
 
-教师可在「个人资料」选填学院、部门和职位，在「义工时」查看全校记录及已批准工时的学生汇总和明细。新工时以 0.1 小时递增。历史记录保留原始分钟数，列表按 0.1 小时显示，统计先按原始分钟数汇总再取整。
+教师可在「个人资料」选填学院、部门和职位，在「义工时」查看全校记录及已批准工时的学生汇总和明细。工时按 0.1 小时录入、显示和汇总。
 
-`VolunteerService.GetHoursRecords` 和 `VolunteerService.GetApprovedHours` 提供教师及管理员的只读 Connect 接口。统计数据包括学生 ID、任务 ID、报名 ID 和批准时间，`hour_tenths` 字段以 0.1 小时为单位。历史批准记录如有非整步长，`legacy_approved_minutes` 保留精确分钟数。
+`VolunteerService.GetHoursRecords` 和 `VolunteerService.GetApprovedHours` 提供教师及管理员的只读 Connect 接口。统计数据包括学生 ID、任务 ID、报名 ID 和批准时间，`hour_tenths` 字段以 0.1 小时为单位。
 
 ## 从源码构建
 

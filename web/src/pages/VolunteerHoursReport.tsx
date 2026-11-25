@@ -115,7 +115,6 @@ function ApprovedRecords({ dateFormatter }: { dateFormatter: Intl.DateTimeFormat
           <dd>{data.students.length} 人</dd>
         </div>
       </dl>
-      {data.hasLegacyCredits && <p className="school-muted">历史工时按原始记录汇总，显示时四舍五入到 0.1 小时。</p>}
       {data.students.length > 0 && (
         <section className="school-report-sections">
           <h2 className="mu-label">按学生汇总</h2>

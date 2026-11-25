@@ -30,9 +30,9 @@ type Proof struct {
 
 const minutesPerTenthHour = 6
 
-// HourTenths rounds positive historical minute values to the reporting unit.
-func HourTenths(minutes int64) int32 {
-	return int32((minutes + minutesPerTenthHour/2) / minutesPerTenthHour)
+// HourTenths converts stored minutes to the 0.1-hour reporting unit.
+func HourTenths(minutes int32) int32 {
+	return (minutes + minutesPerTenthHour/2) / minutesPerTenthHour
 }
 
 func validHourMinutes(minutes int32) bool {
@@ -161,7 +161,7 @@ func (s *Store) Review(ctx context.Context, who Actor, id int32, approve bool, m
 		}
 		state := "returned"
 		if approve {
-			defaultMinutes := max(1, HourTenths(int64(estimate))) * minutesPerTenthHour
+			defaultMinutes := max(1, HourTenths(estimate)) * minutesPerTenthHour
 			if minutes == 0 {
 				minutes = defaultMinutes
 			}
