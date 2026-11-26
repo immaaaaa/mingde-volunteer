@@ -557,4 +557,39 @@ func TestVolunteerWorkflow(t *testing.T) {
 	}
 	// Another user's credentials remain usable after those three changes.
 	login("teacher2")
+
+	freshAdmin := expect(200, "AuthService/SignIn", "", map[string]any{
+		"passwordCredentials": map[string]string{"username": "admin", "password": newPassword},
+	})
+	var adminSession struct{ AccessToken string }
+	require.NoError(t, json.Unmarshal(freshAdmin, &adminSession))
+	const accountsPath = "/api/volunteer/accounts"
+	code, _ = call("GET", accountsPath, otherTeacher, "", nil)
+	require.Equal(t, 403, code)
+	code, listing = call("GET", accountsPath, adminSession.AccessToken, "", nil)
+	require.Equal(t, 200, code)
+	var accounts []struct {
+		ID       int
+		Username string
+	}
+	require.NoError(t, json.Unmarshal(listing, &accounts))
+	for _, account := range accounts {
+		accountPath := accountsPath + "/" + strconv.Itoa(account.ID)
+		switch account.Username {
+		case "admin":
+			code, _ = call("DELETE", accountPath, adminSession.AccessToken, "", nil)
+			require.Equal(t, 403, code)
+		case "teacher2":
+			code, _ = call("PUT", accountPath+"/administrator", otherTeacher, "", nil)
+			require.Equal(t, 403, code)
+			code, _ = call("PUT", accountPath+"/administrator", adminSession.AccessToken, "", nil)
+			require.Equal(t, 204, code)
+			code, _ = call("GET", accountsPath, otherTeacher, "", nil)
+			require.Equal(t, 200, code)
+			code, _ = call("DELETE", accountPath, adminSession.AccessToken, "", nil)
+			require.Equal(t, 204, code)
+			code, _ = call("GET", accountsPath, otherTeacher, "", nil)
+			require.Equal(t, 401, code)
+		}
+	}
 }

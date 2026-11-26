@@ -215,6 +215,11 @@ func (s *Store) ListUsers(ctx context.Context, find *FindUser) ([]*User, error) 
 	return list, nil
 }
 
+// InvalidateUser evicts an account after a committed update through a shared transaction.
+func (s *Store) InvalidateUser(ctx context.Context, id int32) {
+	s.userCache.Delete(ctx, userCacheKey(id))
+}
+
 func (s *Store) GetUser(ctx context.Context, find *FindUser) (*User, error) {
 	if find.ID != nil {
 		if cache, ok := s.userCache.Get(ctx, userCacheKey(*find.ID)); ok {

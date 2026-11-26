@@ -3,6 +3,14 @@ package volunteer
 
 import "errors"
 
+// ManagedAccount is the school administrator's account directory entry.
+type ManagedAccount struct {
+	ID       int32  `json:"id"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Role     string `json:"role"`
+}
+
 var (
 	// ErrConflict indicates a duplicate or stale operation.
 	ErrConflict = errors.New("记录状态已改变、账号已存在或名额已满")

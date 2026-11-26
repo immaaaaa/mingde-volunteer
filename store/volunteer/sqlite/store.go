@@ -43,6 +43,7 @@ type Store struct {
 	db    *sql.DB
 	users interface {
 		CreateUserTx(context.Context, *sql.Tx, *store.User) (*store.User, error)
+		UpdateUserTx(context.Context, *sql.Tx, *store.UpdateUser) (*store.User, error)
 	}
 }
 

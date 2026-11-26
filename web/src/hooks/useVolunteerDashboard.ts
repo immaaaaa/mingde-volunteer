@@ -2,6 +2,21 @@ import { useQuery } from "@tanstack/react-query";
 import { volunteerServiceClient } from "@/connect";
 import { schoolFetch } from "@/lib/volunteer-http";
 
+interface ManagedAccount {
+  id: number;
+  username: string;
+  name: string;
+  role: string;
+}
+
+export const volunteerAccountsKey = ["volunteer-accounts"] as const;
+
+export const useVolunteerAccounts = () =>
+  useQuery({
+    queryKey: volunteerAccountsKey,
+    queryFn: async (): Promise<ManagedAccount[]> => (await schoolFetch("accounts")).json(),
+  });
+
 export const volunteerDashboardKey = ["volunteer-dashboard"] as const;
 export const volunteerHoursKey = ["volunteer-hours"] as const;
 export const volunteerReviewerCandidatesKey = ["volunteer-reviewer-candidates"] as const;

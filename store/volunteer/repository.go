@@ -15,6 +15,8 @@ type Account struct {
 // Repository is the school persistence boundary. Implementations must preserve
 // atomic account approval, enrollment review and export reservation.
 type Repository interface {
+	ManagedAccounts(context.Context, Actor) ([]ManagedAccount, error)
+	ManageAccount(ctx context.Context, actor Actor, id int32, promote bool) error
 	Actor(context.Context, Account) (Actor, error)
 	Register(context.Context, Registration) error
 	CreateTeacher(context.Context, Actor, Registration) error

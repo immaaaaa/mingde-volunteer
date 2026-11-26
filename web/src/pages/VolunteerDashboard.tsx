@@ -9,6 +9,7 @@ import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useVolunteerDashboard,
+  volunteerAccountsKey,
   volunteerDashboardKey,
   volunteerHoursKey,
   volunteerReviewerCandidatesKey,
@@ -18,6 +19,7 @@ import { showErrorToast } from "@/lib/toast";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
+import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
@@ -464,6 +466,7 @@ export default function VolunteerDashboard() {
       await operation();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
       ]);
@@ -613,69 +616,72 @@ export default function VolunteerDashboard() {
               />
             )}
             {tab === "accounts" && (admin || teacher) && (
-              <div className="school-grid">
-                {admin && (
-                  <form
-                    className="school-card school-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      void run(async () => {
-                        await api.createTeacher(accountValues(form));
-                        form.reset();
-                      }, "教师账号已创建。");
-                    }}
-                  >
-                    <h3>创建教师账号</h3>
-                    <AccountFields />
-                    <Button type="submit" variant="primary">
-                      创建账号
-                    </Button>
-                  </form>
-                )}
-                <section className="school-card">
-                  <h3>待审核的学生注册</h3>
-                  {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
-                  {data.registrations.map((r) => (
-                    <div className="school-request" key={r.id}>
-                      <strong>{r.name}</strong>
-                      <p>
-                        {r.username}
-                        {r.className ? ` · ${r.className}` : ""}
-                        {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
-                      </p>
-                      <form
-                        className="school-form"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          const legacyVolunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
-                          void run(
-                            () => api.reviewRegistration({ registrationId: r.id, approve: true, legacyVolunteerNumber }),
-                            "已批准学生注册。",
-                          );
-                        }}
-                      >
-                        {!r.volunteerNumber && <VolunteerNumberField />}
-                        <div className="school-actions">
-                          <Button type="submit" variant="primary">
-                            批准
-                          </Button>
-                          {admin && (
-                            <Button
-                              variant="neutral"
-                              onClick={() =>
-                                void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
-                              }
-                            >
-                              驳回
+              <>
+                <div className="school-grid">
+                  {admin && (
+                    <form
+                      className="school-card school-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = e.currentTarget;
+                        void run(async () => {
+                          await api.createTeacher(accountValues(form));
+                          form.reset();
+                        }, "教师账号已创建。");
+                      }}
+                    >
+                      <h3>创建教师账号</h3>
+                      <AccountFields />
+                      <Button type="submit" variant="primary">
+                        创建账号
+                      </Button>
+                    </form>
+                  )}
+                  <section className="school-card">
+                    <h3>待审核的学生注册</h3>
+                    {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
+                    {data.registrations.map((r) => (
+                      <div className="school-request" key={r.id}>
+                        <strong>{r.name}</strong>
+                        <p>
+                          {r.username}
+                          {r.className ? ` · ${r.className}` : ""}
+                          {r.volunteerNumber && ` · 义工号 ${r.volunteerNumber}`}
+                        </p>
+                        <form
+                          className="school-form"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            const legacyVolunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
+                            void run(
+                              () => api.reviewRegistration({ registrationId: r.id, approve: true, legacyVolunteerNumber }),
+                              "已批准学生注册。",
+                            );
+                          }}
+                        >
+                          {!r.volunteerNumber && <VolunteerNumberField />}
+                          <div className="school-actions">
+                            <Button type="submit" variant="primary">
+                              批准
                             </Button>
-                          )}
-                        </div>
-                      </form>
-                    </div>
-                  ))}
-                </section>
-              </div>
+                            {admin && (
+                              <Button
+                                variant="neutral"
+                                onClick={() =>
+                                  void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
+                                }
+                              >
+                                驳回
+                              </Button>
+                            )}
+                          </div>
+                        </form>
+                      </div>
+                    ))}
+                  </section>
+                </div>
+                {admin && <VolunteerAccounts run={run} />}
+              </>
             )}
             {tab === "profile" && (
               <div className="school-grid">
