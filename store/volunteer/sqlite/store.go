@@ -36,6 +36,9 @@ var schemaV6 string
 //go:embed 007.sql
 var schemaV7 string
 
+//go:embed 008.sql
+var schemaV8 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -62,7 +65,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -119,7 +122,7 @@ func (s *Store) Register(ctx context.Context, r school.Registration) error {
 		return err
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		if err := requireAvailableVolunteerNumber(ctx, tx, number, 0); err != nil {
+		if err := registrationNumberAvailable(ctx, tx, r.Username, number, 0); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number)
@@ -169,10 +172,10 @@ func (s *Store) ReviewRegistration(ctx context.Context, who school.Actor, id int
 					return err
 				}
 			}
-			if err := requireAvailableVolunteerNumber(ctx, tx, r.VolunteerNumber, id); err != nil {
+			if err := registrationNumberAvailable(ctx, tx, r.Username, r.VolunteerNumber, id); err != nil {
 				return err
 			}
-			if err := s.createAccount(ctx, tx, r, "student"); err != nil {
+			if err := s.approveStudent(ctx, tx, r); err != nil {
 				return err
 			}
 			state = "approved"

@@ -44,11 +44,13 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled'
 			WHEN e.status='claimed' AND t.starts_at>? THEN 'upcoming' ELSE e.status END,
 		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END,
-		COALESCE(batch.state,''),student.username,COALESCE(p.volunteer_number,''),e.review_revision,e.status IN ('approved','returned')
+		COALESCE(batch.state,''),CASE WHEN h.user_id IS NULL THEN student.username ELSE COALESCE(h.student_number,'') END,
+		COALESCE(p.volunteer_number,''),e.review_revision,e.status IN ('approved','returned')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id
 		JOIN user teacher ON teacher.id=t.teacher_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
+		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		LEFT JOIN school_hours_export_item item ON item.enrollment_id=e.id AND item.active=1
 		LEFT JOIN school_hours_export batch ON batch.id=item.export_id
