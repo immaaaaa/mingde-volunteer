@@ -10,7 +10,7 @@ import (
 
 // SaveTask writes task details and attachment metadata in one transaction.
 func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task, keep []string, added []school.TaskAttachment) ([]string, error) {
-	if who.Role != "teacher" {
+	if who.Role != "teacher" && !(who.Role == "admin" && task.ID != 0) {
 		return nil, school.ErrForbidden
 	}
 	if len(keep)+len(added) > 5 {
@@ -122,9 +122,18 @@ func replaceTaskAttachments(ctx context.Context, tx *sql.Tx, taskID int32, keep 
 	return removed, nil
 }
 
+// SetTaskHidden controls whether students can discover and claim a task.
+func (s *Store) SetTaskHidden(ctx context.Context, who school.Actor, id int32, hidden bool) error {
+	if who.Role != "teacher" && who.Role != "admin" {
+		return school.ErrForbidden
+	}
+	result, err := s.db.ExecContext(ctx, "UPDATE school_task SET hidden=? WHERE id=? AND deleted_at IS NULL", hidden, id)
+	return changed(result, err)
+}
+
 // DeleteTask removes a task from circulation and retains its enrollment history.
 func (s *Store) DeleteTask(ctx context.Context, who school.Actor, id int32) error {
-	if who.Role != "teacher" {
+	if who.Role != "teacher" && who.Role != "admin" {
 		return school.ErrForbidden
 	}
 	row, err := s.db.ExecContext(ctx, "UPDATE school_task SET deleted_at=? WHERE id=? AND teacher_id=? AND deleted_at IS NULL", now(), id, who.ID)
@@ -139,9 +148,9 @@ func (s *Store) DeleteTask(ctx context.Context, who school.Actor, id int32) erro
 func (s *Store) TaskAttachment(ctx context.Context, who school.Actor, id string) (school.TaskAttachment, error) {
 	file := school.TaskAttachment{ID: id}
 	err := s.db.QueryRowContext(ctx, `SELECT a.name,a.mime,a.size FROM school_task_attachment a JOIN school_task t ON t.id=a.task_id
-		WHERE a.id=? AND (t.deleted_at IS NULL OR ?='admin' OR t.teacher_id=? OR t.reviewer_student_id=?
+		WHERE a.id=? AND ((t.deleted_at IS NULL AND (t.hidden=0 OR ?<>'student')) OR ?='admin' OR t.teacher_id=? OR t.reviewer_student_id=?
 			OR EXISTS(SELECT 1 FROM school_enrollment e WHERE e.task_id=t.id AND e.student_id=?))`,
-		id, who.Role, who.ID, who.ID, who.ID).Scan(&file.Name, &file.MIME, &file.Size)
+		id, who.Role, who.Role, who.ID, who.ID, who.ID).Scan(&file.Name, &file.MIME, &file.Size)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = school.ErrForbidden
 	}

@@ -1,8 +1,10 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"image/png"
 	"log/slog"
 	"net"
 	"net/http"
@@ -59,17 +61,26 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("POST /api/volunteer/tasks", service.saveTask)
 	mux.HandleFunc("PUT /api/volunteer/tasks/{id}", service.saveTask)
 	mux.HandleFunc("DELETE /api/volunteer/tasks/{id}", service.deleteTask)
+	mux.HandleFunc("PUT /api/volunteer/tasks/{id}/visibility", service.setTaskVisibility)
 	mux.HandleFunc("GET /api/volunteer/tasks/{id}/attendance.xlsx", service.downloadAttendance)
+	mux.HandleFunc("GET /api/volunteer/monthly-attendance", service.monthlyAttendance)
 	mux.HandleFunc("GET /api/volunteer/activity-dates", service.activityDates)
 	mux.HandleFunc("GET /api/volunteer/accounts", service.managedAccounts)
 	mux.HandleFunc("DELETE /api/volunteer/accounts/{id}", service.manageAccount)
 	mux.HandleFunc("PUT /api/volunteer/accounts/{id}/administrator", service.manageAccount)
 	mux.HandleFunc("GET /api/volunteer/task-files/{id}", service.readTaskAttachment)
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/submission", service.submit)
+	mux.HandleFunc("DELETE /api/volunteer/enrollments/{id}", service.cancelClaim)
+	mux.HandleFunc("PUT /api/volunteer/enrollments/{id}/attendance", service.setAttendance)
+	mux.HandleFunc("PUT /api/volunteer/attendance", service.setAttendanceBatch)
+	mux.HandleFunc("PUT /api/volunteer/enrollments/{id}/hours", service.adjustHours)
+	mux.HandleFunc("POST /api/volunteer/direct-hours", service.enterHours)
+	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/signature", service.signEnrollment)
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
 	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)
 	mux.HandleFunc("PUT /api/volunteer/images/{kind}", service.putImage)
 	mux.HandleFunc("GET /api/volunteer/hours-exports/{id}", service.downloadHoursExport)
+	mux.HandleFunc("GET /api/volunteer/hours-exports/{id}/package", service.downloadHoursPackage)
 	var bootstrap sync.Mutex
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.EscapedPath() {
@@ -131,6 +142,7 @@ func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school
 	}
 	if student {
 		application.VolunteerNumber = req.GetVolunteerNumber()
+		application.Phone = req.GetPhone()
 	}
 	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < schoolPasswordMinBytes || len(req.GetPassword()) > schoolPasswordMaxBytes ||
 		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
@@ -204,6 +216,14 @@ func (s *volunteerService) BindVolunteerNumber(ctx context.Context, req *connect
 	return emptyResponse(s.store.BindVolunteerNumber(ctx, a, req.Msg.GetVolunteerNumber()))
 }
 
+func (s *volunteerService) SetStudentPhone(ctx context.Context, req *connect.Request[pb.VolunteerPhoneRequest]) (*connect.Response[emptypb.Empty], error) {
+	a, err := s.actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return emptyResponse(s.store.SetStudentPhone(ctx, a, req.Msg.GetPhone()))
+}
+
 func (s *volunteerService) PublishTask(ctx context.Context, req *connect.Request[pb.VolunteerPublishTaskRequest]) (*connect.Response[emptypb.Empty], error) {
 	a, err := s.actor(ctx)
 	if err != nil {
@@ -236,7 +256,39 @@ func (s *volunteerService) ClaimTask(ctx context.Context, req *connect.Request[p
 	if err != nil {
 		return nil, err
 	}
-	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId()))
+	signature := req.Msg.GetSignaturePng()
+	if err := validateSignature(signature); err != nil {
+		return emptyResponse(err)
+	}
+	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId(), signature))
+}
+
+func validateSignature(signature []byte) error {
+	if len(signature) == 0 || len(signature) > 40<<10 {
+		return school.InvalidInput("请填写签名")
+	}
+	config, err := png.DecodeConfig(bytes.NewReader(signature))
+	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 1200 || config.Height > 600 {
+		return school.InvalidInput("请重新填写签名")
+	}
+	img, err := png.Decode(bytes.NewReader(signature))
+	if err != nil {
+		return school.InvalidInput("请重新填写签名")
+	}
+	hasInk := false
+	for y := 0; y < config.Height && !hasInk; y++ {
+		for x := 0; x < config.Width; x++ {
+			_, _, _, alpha := img.At(x, y).RGBA()
+			if alpha != 0 {
+				hasInk = true
+				break
+			}
+		}
+	}
+	if !hasInk {
+		return school.InvalidInput("请填写签名")
+	}
+	return nil
 }
 
 func (s *volunteerService) ReviewCompletion(ctx context.Context, req *connect.Request[pb.VolunteerReviewCompletionRequest]) (*connect.Response[emptypb.Empty], error) {
@@ -275,6 +327,10 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		if err != nil {
 			return nil, serviceError(err)
 		}
+		result.Phone, err = s.store.StudentPhone(ctx, a)
+		if err != nil {
+			return nil, serviceError(err)
+		}
 	}
 	if a.Role == "teacher" {
 		profile, err := s.store.TeacherProfile(ctx, a)
@@ -287,7 +343,7 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 	}
 	for _, t := range tasks {
 		task := &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
-			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim}
+			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim, Hidden: t.Hidden, CanEdit: t.CanEdit}
 		if a.Role != "student" || t.ReviewerStudentID == a.ID {
 			task.ReviewerName = t.ReviewerName
 			task.ReviewerStudentId = t.ReviewerStudentID
@@ -336,7 +392,7 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 func enrollmentMessage(e school.Enrollment) *pb.VolunteerEnrollment {
 	return &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
 		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs,
-		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview}
+		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview, NeedsSignature: e.NeedsSignature}
 }
 
 func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {

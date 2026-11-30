@@ -29,6 +29,7 @@ type VolunteerRegistrationInput struct {
 	ClassName       string                 `protobuf:"bytes,3,opt,name=class_name,json=className,proto3" json:"class_name,omitempty"`
 	Password        string                 `protobuf:"bytes,4,opt,name=password,proto3" json:"password,omitempty"`
 	VolunteerNumber string                 `protobuf:"bytes,5,opt,name=volunteer_number,json=volunteerNumber,proto3" json:"volunteer_number,omitempty"`
+	Phone           string                 `protobuf:"bytes,6,opt,name=phone,proto3" json:"phone,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -94,6 +95,13 @@ func (x *VolunteerRegistrationInput) GetPassword() string {
 func (x *VolunteerRegistrationInput) GetVolunteerNumber() string {
 	if x != nil {
 		return x.VolunteerNumber
+	}
+	return ""
+}
+
+func (x *VolunteerRegistrationInput) GetPhone() string {
+	if x != nil {
+		return x.Phone
 	}
 	return ""
 }
@@ -269,6 +277,7 @@ func (x *VolunteerPublishTaskRequest) GetCoordinates() *VolunteerTaskCoordinates
 type VolunteerClaimTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TaskId        int32                  `protobuf:"varint,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
+	SignaturePng  []byte                 `protobuf:"bytes,2,opt,name=signature_png,json=signaturePng,proto3" json:"signature_png,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -308,6 +317,13 @@ func (x *VolunteerClaimTaskRequest) GetTaskId() int32 {
 		return x.TaskId
 	}
 	return 0
+}
+
+func (x *VolunteerClaimTaskRequest) GetSignaturePng() []byte {
+	if x != nil {
+		return x.SignaturePng
+	}
+	return nil
 }
 
 type VolunteerReviewCompletionRequest struct {
@@ -442,6 +458,7 @@ type VolunteerDashboard struct {
 	CanReviewDelegatedTasks bool                     `protobuf:"varint,8,opt,name=can_review_delegated_tasks,json=canReviewDelegatedTasks,proto3" json:"can_review_delegated_tasks,omitempty"`
 	DelegatedReviews        []*VolunteerEnrollment   `protobuf:"bytes,9,rep,name=delegated_reviews,json=delegatedReviews,proto3" json:"delegated_reviews,omitempty"`
 	VolunteerNumber         string                   `protobuf:"bytes,10,opt,name=volunteer_number,json=volunteerNumber,proto3" json:"volunteer_number,omitempty"`
+	Phone                   string                   `protobuf:"bytes,11,opt,name=phone,proto3" json:"phone,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -546,6 +563,13 @@ func (x *VolunteerDashboard) GetVolunteerNumber() string {
 	return ""
 }
 
+func (x *VolunteerDashboard) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
 type VolunteerTask struct {
 	state             protoimpl.MessageState     `protogen:"open.v1"`
 	Id                int32                      `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -563,6 +587,8 @@ type VolunteerTask struct {
 	ReviewerStudentId int32                      `protobuf:"varint,13,opt,name=reviewer_student_id,json=reviewerStudentId,proto3" json:"reviewer_student_id,omitempty"`
 	Coordinates       *VolunteerTaskCoordinates  `protobuf:"bytes,14,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
 	Attachments       []*VolunteerTaskAttachment `protobuf:"bytes,15,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Hidden            bool                       `protobuf:"varint,16,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	CanEdit           bool                       `protobuf:"varint,17,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -702,6 +728,20 @@ func (x *VolunteerTask) GetAttachments() []*VolunteerTaskAttachment {
 	return nil
 }
 
+func (x *VolunteerTask) GetHidden() bool {
+	if x != nil {
+		return x.Hidden
+	}
+	return false
+}
+
+func (x *VolunteerTask) GetCanEdit() bool {
+	if x != nil {
+		return x.CanEdit
+	}
+	return false
+}
+
 type VolunteerTaskCoordinates struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Latitude      float64                `protobuf:"fixed64,1,opt,name=latitude,proto3" json:"latitude,omitempty"`
@@ -836,6 +876,7 @@ type VolunteerEnrollment struct {
 	ProofIds         []string               `protobuf:"bytes,10,rep,name=proof_ids,json=proofIds,proto3" json:"proof_ids,omitempty"`
 	ReviewRevision   int32                  `protobuf:"varint,11,opt,name=review_revision,json=reviewRevision,proto3" json:"review_revision,omitempty"`
 	CanRevokeReview  bool                   `protobuf:"varint,12,opt,name=can_revoke_review,json=canRevokeReview,proto3" json:"can_revoke_review,omitempty"`
+	NeedsSignature   bool                   `protobuf:"varint,13,opt,name=needs_signature,json=needsSignature,proto3" json:"needs_signature,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -954,6 +995,13 @@ func (x *VolunteerEnrollment) GetCanRevokeReview() bool {
 	return false
 }
 
+func (x *VolunteerEnrollment) GetNeedsSignature() bool {
+	if x != nil {
+		return x.NeedsSignature
+	}
+	return false
+}
+
 type VolunteerTeacherProfile struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Faculty       string                 `protobuf:"bytes,1,opt,name=faculty,proto3" json:"faculty,omitempty"`
@@ -1035,6 +1083,8 @@ type VolunteerHourRecord struct {
 	VolunteerNumber     string `protobuf:"bytes,17,opt,name=volunteer_number,json=volunteerNumber,proto3" json:"volunteer_number,omitempty"`
 	ReviewRevision      int32  `protobuf:"varint,18,opt,name=review_revision,json=reviewRevision,proto3" json:"review_revision,omitempty"`
 	CanRevokeReview     bool   `protobuf:"varint,19,opt,name=can_revoke_review,json=canRevokeReview,proto3" json:"can_revoke_review,omitempty"`
+	CheckIn             string `protobuf:"bytes,20,opt,name=check_in,json=checkIn,proto3" json:"check_in,omitempty"`
+	CheckOut            string `protobuf:"bytes,21,opt,name=check_out,json=checkOut,proto3" json:"check_out,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1193,6 +1243,20 @@ func (x *VolunteerHourRecord) GetCanRevokeReview() bool {
 		return x.CanRevokeReview
 	}
 	return false
+}
+
+func (x *VolunteerHourRecord) GetCheckIn() string {
+	if x != nil {
+		return x.CheckIn
+	}
+	return ""
+}
+
+func (x *VolunteerHourRecord) GetCheckOut() string {
+	if x != nil {
+		return x.CheckOut
+	}
+	return ""
 }
 
 type VolunteerHoursRecords struct {
@@ -1659,6 +1723,50 @@ func (x *VolunteerBindNumberRequest) GetVolunteerNumber() string {
 	return ""
 }
 
+type VolunteerPhoneRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Phone         string                 `protobuf:"bytes,1,opt,name=phone,proto3" json:"phone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VolunteerPhoneRequest) Reset() {
+	*x = VolunteerPhoneRequest{}
+	mi := &file_api_volunteer_service_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VolunteerPhoneRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VolunteerPhoneRequest) ProtoMessage() {}
+
+func (x *VolunteerPhoneRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_volunteer_service_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VolunteerPhoneRequest.ProtoReflect.Descriptor instead.
+func (*VolunteerPhoneRequest) Descriptor() ([]byte, []int) {
+	return file_api_volunteer_service_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *VolunteerPhoneRequest) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
 type VolunteerCreateHoursExportRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	StartDate string                 `protobuf:"bytes,1,opt,name=start_date,json=startDate,proto3" json:"start_date,omitempty"`
@@ -1673,7 +1781,7 @@ type VolunteerCreateHoursExportRequest struct {
 
 func (x *VolunteerCreateHoursExportRequest) Reset() {
 	*x = VolunteerCreateHoursExportRequest{}
-	mi := &file_api_volunteer_service_proto_msgTypes[21]
+	mi := &file_api_volunteer_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1685,7 +1793,7 @@ func (x *VolunteerCreateHoursExportRequest) String() string {
 func (*VolunteerCreateHoursExportRequest) ProtoMessage() {}
 
 func (x *VolunteerCreateHoursExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_volunteer_service_proto_msgTypes[21]
+	mi := &file_api_volunteer_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1698,7 +1806,7 @@ func (x *VolunteerCreateHoursExportRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VolunteerCreateHoursExportRequest.ProtoReflect.Descriptor instead.
 func (*VolunteerCreateHoursExportRequest) Descriptor() ([]byte, []int) {
-	return file_api_volunteer_service_proto_rawDescGZIP(), []int{21}
+	return file_api_volunteer_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *VolunteerCreateHoursExportRequest) GetStartDate() string {
@@ -1745,7 +1853,7 @@ type VolunteerHoursExportRequest struct {
 
 func (x *VolunteerHoursExportRequest) Reset() {
 	*x = VolunteerHoursExportRequest{}
-	mi := &file_api_volunteer_service_proto_msgTypes[22]
+	mi := &file_api_volunteer_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1757,7 +1865,7 @@ func (x *VolunteerHoursExportRequest) String() string {
 func (*VolunteerHoursExportRequest) ProtoMessage() {}
 
 func (x *VolunteerHoursExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_volunteer_service_proto_msgTypes[22]
+	mi := &file_api_volunteer_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1770,7 +1878,7 @@ func (x *VolunteerHoursExportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolunteerHoursExportRequest.ProtoReflect.Descriptor instead.
 func (*VolunteerHoursExportRequest) Descriptor() ([]byte, []int) {
-	return file_api_volunteer_service_proto_rawDescGZIP(), []int{22}
+	return file_api_volunteer_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *VolunteerHoursExportRequest) GetExportId() int32 {
@@ -1805,7 +1913,7 @@ type VolunteerHoursExport struct {
 
 func (x *VolunteerHoursExport) Reset() {
 	*x = VolunteerHoursExport{}
-	mi := &file_api_volunteer_service_proto_msgTypes[23]
+	mi := &file_api_volunteer_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1817,7 +1925,7 @@ func (x *VolunteerHoursExport) String() string {
 func (*VolunteerHoursExport) ProtoMessage() {}
 
 func (x *VolunteerHoursExport) ProtoReflect() protoreflect.Message {
-	mi := &file_api_volunteer_service_proto_msgTypes[23]
+	mi := &file_api_volunteer_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1830,7 +1938,7 @@ func (x *VolunteerHoursExport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolunteerHoursExport.ProtoReflect.Descriptor instead.
 func (*VolunteerHoursExport) Descriptor() ([]byte, []int) {
-	return file_api_volunteer_service_proto_rawDescGZIP(), []int{23}
+	return file_api_volunteer_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *VolunteerHoursExport) GetId() int32 {
@@ -1954,7 +2062,7 @@ type VolunteerHoursExports struct {
 
 func (x *VolunteerHoursExports) Reset() {
 	*x = VolunteerHoursExports{}
-	mi := &file_api_volunteer_service_proto_msgTypes[24]
+	mi := &file_api_volunteer_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1966,7 +2074,7 @@ func (x *VolunteerHoursExports) String() string {
 func (*VolunteerHoursExports) ProtoMessage() {}
 
 func (x *VolunteerHoursExports) ProtoReflect() protoreflect.Message {
-	mi := &file_api_volunteer_service_proto_msgTypes[24]
+	mi := &file_api_volunteer_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1979,7 +2087,7 @@ func (x *VolunteerHoursExports) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolunteerHoursExports.ProtoReflect.Descriptor instead.
 func (*VolunteerHoursExports) Descriptor() ([]byte, []int) {
-	return file_api_volunteer_service_proto_rawDescGZIP(), []int{24}
+	return file_api_volunteer_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *VolunteerHoursExports) GetExports() []*VolunteerHoursExport {
@@ -1993,14 +2101,15 @@ var File_api_volunteer_service_proto protoreflect.FileDescriptor
 
 const file_api_volunteer_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1bapi/volunteer_service.proto\x12\tmemos.api\x1a\x1bgoogle/protobuf/empty.proto\"\xb2\x01\n" +
+	"\x1bapi/volunteer_service.proto\x12\tmemos.api\x1a\x1bgoogle/protobuf/empty.proto\"\xc8\x01\n" +
 	"\x1aVolunteerRegistrationInput\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
 	"class_name\x18\x03 \x01(\tR\tclassName\x12\x1a\n" +
 	"\bpassword\x18\x04 \x01(\tR\bpassword\x12)\n" +
-	"\x10volunteer_number\x18\x05 \x01(\tR\x0fvolunteerNumber\"\x9f\x01\n" +
+	"\x10volunteer_number\x18\x05 \x01(\tR\x0fvolunteerNumber\x12\x14\n" +
+	"\x05phone\x18\x06 \x01(\tR\x05phone\"\x9f\x01\n" +
 	"\"VolunteerReviewRegistrationRequest\x12'\n" +
 	"\x0fregistration_id\x18\x01 \x01(\x05R\x0eregistrationId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x126\n" +
@@ -2014,9 +2123,10 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\bcapacity\x18\x06 \x01(\x05R\bcapacity\x12+\n" +
 	"\x11estimated_minutes\x18\a \x01(\x05R\x10estimatedMinutes\x12.\n" +
 	"\x13reviewer_student_id\x18\b \x01(\x05R\x11reviewerStudentId\x12E\n" +
-	"\vcoordinates\x18\t \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\"4\n" +
+	"\vcoordinates\x18\t \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\"Y\n" +
 	"\x19VolunteerClaimTaskRequest\x12\x17\n" +
-	"\atask_id\x18\x01 \x01(\x05R\x06taskId\"\x93\x01\n" +
+	"\atask_id\x18\x01 \x01(\x05R\x06taskId\x12#\n" +
+	"\rsignature_png\x18\x02 \x01(\fR\fsignaturePng\"\x93\x01\n" +
 	" VolunteerReviewCompletionRequest\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x18\n" +
@@ -2024,7 +2134,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\"v\n" +
 	"&VolunteerRevokeCompletionReviewRequest\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12'\n" +
-	"\x0freview_revision\x18\x02 \x01(\x05R\x0ereviewRevision\"\x9d\x04\n" +
+	"\x0freview_revision\x18\x02 \x01(\x05R\x0ereviewRevision\"\xb3\x04\n" +
 	"\x12VolunteerDashboard\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12.\n" +
@@ -2036,7 +2146,8 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x1acan_review_delegated_tasks\x18\b \x01(\bR\x17canReviewDelegatedTasks\x12K\n" +
 	"\x11delegated_reviews\x18\t \x03(\v2\x1e.memos.api.VolunteerEnrollmentR\x10delegatedReviews\x12)\n" +
 	"\x10volunteer_number\x18\n" +
-	" \x01(\tR\x0fvolunteerNumber\"\xb1\x04\n" +
+	" \x01(\tR\x0fvolunteerNumber\x12\x14\n" +
+	"\x05phone\x18\v \x01(\tR\x05phone\"\xe4\x04\n" +
 	"\rVolunteerTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2053,7 +2164,9 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\rreviewer_name\x18\f \x01(\tR\freviewerName\x12.\n" +
 	"\x13reviewer_student_id\x18\r \x01(\x05R\x11reviewerStudentId\x12E\n" +
 	"\vcoordinates\x18\x0e \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\x12D\n" +
-	"\vattachments\x18\x0f \x03(\v2\".memos.api.VolunteerTaskAttachmentR\vattachments\"T\n" +
+	"\vattachments\x18\x0f \x03(\v2\".memos.api.VolunteerTaskAttachmentR\vattachments\x12\x16\n" +
+	"\x06hidden\x18\x10 \x01(\bR\x06hidden\x12\x19\n" +
+	"\bcan_edit\x18\x11 \x01(\bR\acanEdit\"T\n" +
 	"\x18VolunteerTaskCoordinates\x12\x1a\n" +
 	"\blatitude\x18\x01 \x01(\x01R\blatitude\x12\x1c\n" +
 	"\tlongitude\x18\x02 \x01(\x01R\tlongitude\"e\n" +
@@ -2061,7 +2174,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04mime\x18\x03 \x01(\tR\x04mime\x12\x12\n" +
-	"\x04size\x18\x04 \x01(\x05R\x04size\"\x91\x03\n" +
+	"\x04size\x18\x04 \x01(\x05R\x04size\"\xba\x03\n" +
 	"\x13VolunteerEnrollment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x14\n" +
@@ -2075,13 +2188,14 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\tproof_ids\x18\n" +
 	" \x03(\tR\bproofIds\x12'\n" +
 	"\x0freview_revision\x18\v \x01(\x05R\x0ereviewRevision\x12*\n" +
-	"\x11can_revoke_review\x18\f \x01(\bR\x0fcanRevokeReview\"o\n" +
+	"\x11can_revoke_review\x18\f \x01(\bR\x0fcanRevokeReview\x12'\n" +
+	"\x0fneeds_signature\x18\r \x01(\bR\x0eneedsSignature\"o\n" +
 	"\x17VolunteerTeacherProfile\x12\x18\n" +
 	"\afaculty\x18\x01 \x01(\tR\afaculty\x12\x1e\n" +
 	"\n" +
 	"department\x18\x02 \x01(\tR\n" +
 	"department\x12\x1a\n" +
-	"\bposition\x18\x03 \x01(\tR\bposition\"\xa5\x05\n" +
+	"\bposition\x18\x03 \x01(\tR\bposition\"\xdd\x05\n" +
 	"\x13VolunteerHourRecord\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x1d\n" +
@@ -2106,7 +2220,9 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x10student_username\x18\x10 \x01(\tR\x0fstudentUsername\x12)\n" +
 	"\x10volunteer_number\x18\x11 \x01(\tR\x0fvolunteerNumber\x12'\n" +
 	"\x0freview_revision\x18\x12 \x01(\x05R\x0ereviewRevision\x12*\n" +
-	"\x11can_revoke_review\x18\x13 \x01(\bR\x0fcanRevokeReviewJ\x04\b\x0e\x10\x0f\"Q\n" +
+	"\x11can_revoke_review\x18\x13 \x01(\bR\x0fcanRevokeReview\x12\x19\n" +
+	"\bcheck_in\x18\x14 \x01(\tR\acheckIn\x12\x1b\n" +
+	"\tcheck_out\x18\x15 \x01(\tR\bcheckOutJ\x04\b\x0e\x10\x0f\"Q\n" +
 	"\x15VolunteerHoursRecords\x128\n" +
 	"\arecords\x18\x01 \x03(\v2\x1e.memos.api.VolunteerHourRecordR\arecords\"\xd1\x01\n" +
 	"\x15VolunteerStudentHours\x12\x1d\n" +
@@ -2141,7 +2257,9 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x10current_password\x18\x01 \x01(\tR\x0fcurrentPassword\x12!\n" +
 	"\fnew_password\x18\x02 \x01(\tR\vnewPassword\"G\n" +
 	"\x1aVolunteerBindNumberRequest\x12)\n" +
-	"\x10volunteer_number\x18\x01 \x01(\tR\x0fvolunteerNumber\"\xa7\x01\n" +
+	"\x10volunteer_number\x18\x01 \x01(\tR\x0fvolunteerNumber\"-\n" +
+	"\x15VolunteerPhoneRequest\x12\x14\n" +
+	"\x05phone\x18\x01 \x01(\tR\x05phone\"\xa7\x01\n" +
 	"!VolunteerCreateHoursExportRequest\x12\x1d\n" +
 	"\n" +
 	"start_date\x18\x01 \x01(\tR\tstartDate\x12\x19\n" +
@@ -2176,7 +2294,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\rrestore_until\x18\x0f \x01(\tR\frestoreUntil\x12%\n" +
 	"\x0einvalidated_at\x18\x10 \x01(\tR\rinvalidatedAt\"R\n" +
 	"\x15VolunteerHoursExports\x129\n" +
-	"\aexports\x18\x01 \x03(\v2\x1f.memos.api.VolunteerHoursExportR\aexports2\x86\f\n" +
+	"\aexports\x18\x01 \x03(\v2\x1f.memos.api.VolunteerHoursExportR\aexports2\xd3\f\n" +
 	"\x10VolunteerService\x12E\n" +
 	"\fGetDashboard\x12\x16.google.protobuf.Empty\x1a\x1d.memos.api.VolunteerDashboard\x12S\n" +
 	"\x12SubmitRegistration\x12%.memos.api.VolunteerRegistrationInput\x1a\x16.google.protobuf.Empty\x12N\n" +
@@ -2191,7 +2309,8 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x10GetApprovedHours\x12\x16.google.protobuf.Empty\x1a!.memos.api.VolunteerApprovedHours\x12X\n" +
 	"\x16ListReviewerCandidates\x12\x16.google.protobuf.Empty\x1a&.memos.api.VolunteerReviewerCandidates\x12S\n" +
 	"\x0eChangePassword\x12).memos.api.VolunteerChangePasswordRequest\x1a\x16.google.protobuf.Empty\x12T\n" +
-	"\x13BindVolunteerNumber\x12%.memos.api.VolunteerBindNumberRequest\x1a\x16.google.protobuf.Empty\x12b\n" +
+	"\x13BindVolunteerNumber\x12%.memos.api.VolunteerBindNumberRequest\x1a\x16.google.protobuf.Empty\x12K\n" +
+	"\x0fSetStudentPhone\x12 .memos.api.VolunteerPhoneRequest\x1a\x16.google.protobuf.Empty\x12b\n" +
 	"\x11CreateHoursExport\x12,.memos.api.VolunteerCreateHoursExportRequest\x1a\x1f.memos.api.VolunteerHoursExport\x12L\n" +
 	"\x10ListHoursExports\x12\x16.google.protobuf.Empty\x1a .memos.api.VolunteerHoursExports\x12T\n" +
 	"\x12ArchiveHoursExport\x12&.memos.api.VolunteerHoursExportRequest\x1a\x16.google.protobuf.Empty\x12T\n" +
@@ -2211,7 +2330,7 @@ func file_api_volunteer_service_proto_rawDescGZIP() []byte {
 	return file_api_volunteer_service_proto_rawDescData
 }
 
-var file_api_volunteer_service_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_api_volunteer_service_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_api_volunteer_service_proto_goTypes = []any{
 	(*VolunteerRegistrationInput)(nil),             // 0: memos.api.VolunteerRegistrationInput
 	(*VolunteerReviewRegistrationRequest)(nil),     // 1: memos.api.VolunteerReviewRegistrationRequest
@@ -2234,11 +2353,12 @@ var file_api_volunteer_service_proto_goTypes = []any{
 	(*VolunteerRegistration)(nil),                  // 18: memos.api.VolunteerRegistration
 	(*VolunteerChangePasswordRequest)(nil),         // 19: memos.api.VolunteerChangePasswordRequest
 	(*VolunteerBindNumberRequest)(nil),             // 20: memos.api.VolunteerBindNumberRequest
-	(*VolunteerCreateHoursExportRequest)(nil),      // 21: memos.api.VolunteerCreateHoursExportRequest
-	(*VolunteerHoursExportRequest)(nil),            // 22: memos.api.VolunteerHoursExportRequest
-	(*VolunteerHoursExport)(nil),                   // 23: memos.api.VolunteerHoursExport
-	(*VolunteerHoursExports)(nil),                  // 24: memos.api.VolunteerHoursExports
-	(*emptypb.Empty)(nil),                          // 25: google.protobuf.Empty
+	(*VolunteerPhoneRequest)(nil),                  // 21: memos.api.VolunteerPhoneRequest
+	(*VolunteerCreateHoursExportRequest)(nil),      // 22: memos.api.VolunteerCreateHoursExportRequest
+	(*VolunteerHoursExportRequest)(nil),            // 23: memos.api.VolunteerHoursExportRequest
+	(*VolunteerHoursExport)(nil),                   // 24: memos.api.VolunteerHoursExport
+	(*VolunteerHoursExports)(nil),                  // 25: memos.api.VolunteerHoursExports
+	(*emptypb.Empty)(nil),                          // 26: google.protobuf.Empty
 }
 var file_api_volunteer_service_proto_depIdxs = []int32{
 	8,  // 0: memos.api.VolunteerPublishTaskRequest.coordinates:type_name -> memos.api.VolunteerTaskCoordinates
@@ -2253,8 +2373,8 @@ var file_api_volunteer_service_proto_depIdxs = []int32{
 	12, // 9: memos.api.VolunteerApprovedHours.records:type_name -> memos.api.VolunteerHourRecord
 	14, // 10: memos.api.VolunteerApprovedHours.students:type_name -> memos.api.VolunteerStudentHours
 	16, // 11: memos.api.VolunteerReviewerCandidates.students:type_name -> memos.api.VolunteerReviewerCandidate
-	23, // 12: memos.api.VolunteerHoursExports.exports:type_name -> memos.api.VolunteerHoursExport
-	25, // 13: memos.api.VolunteerService.GetDashboard:input_type -> google.protobuf.Empty
+	24, // 12: memos.api.VolunteerHoursExports.exports:type_name -> memos.api.VolunteerHoursExport
+	26, // 13: memos.api.VolunteerService.GetDashboard:input_type -> google.protobuf.Empty
 	0,  // 14: memos.api.VolunteerService.SubmitRegistration:input_type -> memos.api.VolunteerRegistrationInput
 	0,  // 15: memos.api.VolunteerService.CreateTeacher:input_type -> memos.api.VolunteerRegistrationInput
 	1,  // 16: memos.api.VolunteerService.ReviewRegistration:input_type -> memos.api.VolunteerReviewRegistrationRequest
@@ -2263,35 +2383,37 @@ var file_api_volunteer_service_proto_depIdxs = []int32{
 	4,  // 19: memos.api.VolunteerService.ReviewCompletion:input_type -> memos.api.VolunteerReviewCompletionRequest
 	5,  // 20: memos.api.VolunteerService.RevokeCompletionReview:input_type -> memos.api.VolunteerRevokeCompletionReviewRequest
 	11, // 21: memos.api.VolunteerService.UpdateTeacherProfile:input_type -> memos.api.VolunteerTeacherProfile
-	25, // 22: memos.api.VolunteerService.GetHoursRecords:input_type -> google.protobuf.Empty
-	25, // 23: memos.api.VolunteerService.GetApprovedHours:input_type -> google.protobuf.Empty
-	25, // 24: memos.api.VolunteerService.ListReviewerCandidates:input_type -> google.protobuf.Empty
+	26, // 22: memos.api.VolunteerService.GetHoursRecords:input_type -> google.protobuf.Empty
+	26, // 23: memos.api.VolunteerService.GetApprovedHours:input_type -> google.protobuf.Empty
+	26, // 24: memos.api.VolunteerService.ListReviewerCandidates:input_type -> google.protobuf.Empty
 	19, // 25: memos.api.VolunteerService.ChangePassword:input_type -> memos.api.VolunteerChangePasswordRequest
 	20, // 26: memos.api.VolunteerService.BindVolunteerNumber:input_type -> memos.api.VolunteerBindNumberRequest
-	21, // 27: memos.api.VolunteerService.CreateHoursExport:input_type -> memos.api.VolunteerCreateHoursExportRequest
-	25, // 28: memos.api.VolunteerService.ListHoursExports:input_type -> google.protobuf.Empty
-	22, // 29: memos.api.VolunteerService.ArchiveHoursExport:input_type -> memos.api.VolunteerHoursExportRequest
-	22, // 30: memos.api.VolunteerService.RestoreHoursExport:input_type -> memos.api.VolunteerHoursExportRequest
-	6,  // 31: memos.api.VolunteerService.GetDashboard:output_type -> memos.api.VolunteerDashboard
-	25, // 32: memos.api.VolunteerService.SubmitRegistration:output_type -> google.protobuf.Empty
-	25, // 33: memos.api.VolunteerService.CreateTeacher:output_type -> google.protobuf.Empty
-	25, // 34: memos.api.VolunteerService.ReviewRegistration:output_type -> google.protobuf.Empty
-	25, // 35: memos.api.VolunteerService.PublishTask:output_type -> google.protobuf.Empty
-	25, // 36: memos.api.VolunteerService.ClaimTask:output_type -> google.protobuf.Empty
-	25, // 37: memos.api.VolunteerService.ReviewCompletion:output_type -> google.protobuf.Empty
-	25, // 38: memos.api.VolunteerService.RevokeCompletionReview:output_type -> google.protobuf.Empty
-	25, // 39: memos.api.VolunteerService.UpdateTeacherProfile:output_type -> google.protobuf.Empty
-	13, // 40: memos.api.VolunteerService.GetHoursRecords:output_type -> memos.api.VolunteerHoursRecords
-	15, // 41: memos.api.VolunteerService.GetApprovedHours:output_type -> memos.api.VolunteerApprovedHours
-	17, // 42: memos.api.VolunteerService.ListReviewerCandidates:output_type -> memos.api.VolunteerReviewerCandidates
-	25, // 43: memos.api.VolunteerService.ChangePassword:output_type -> google.protobuf.Empty
-	25, // 44: memos.api.VolunteerService.BindVolunteerNumber:output_type -> google.protobuf.Empty
-	23, // 45: memos.api.VolunteerService.CreateHoursExport:output_type -> memos.api.VolunteerHoursExport
-	24, // 46: memos.api.VolunteerService.ListHoursExports:output_type -> memos.api.VolunteerHoursExports
-	25, // 47: memos.api.VolunteerService.ArchiveHoursExport:output_type -> google.protobuf.Empty
-	25, // 48: memos.api.VolunteerService.RestoreHoursExport:output_type -> google.protobuf.Empty
-	31, // [31:49] is the sub-list for method output_type
-	13, // [13:31] is the sub-list for method input_type
+	21, // 27: memos.api.VolunteerService.SetStudentPhone:input_type -> memos.api.VolunteerPhoneRequest
+	22, // 28: memos.api.VolunteerService.CreateHoursExport:input_type -> memos.api.VolunteerCreateHoursExportRequest
+	26, // 29: memos.api.VolunteerService.ListHoursExports:input_type -> google.protobuf.Empty
+	23, // 30: memos.api.VolunteerService.ArchiveHoursExport:input_type -> memos.api.VolunteerHoursExportRequest
+	23, // 31: memos.api.VolunteerService.RestoreHoursExport:input_type -> memos.api.VolunteerHoursExportRequest
+	6,  // 32: memos.api.VolunteerService.GetDashboard:output_type -> memos.api.VolunteerDashboard
+	26, // 33: memos.api.VolunteerService.SubmitRegistration:output_type -> google.protobuf.Empty
+	26, // 34: memos.api.VolunteerService.CreateTeacher:output_type -> google.protobuf.Empty
+	26, // 35: memos.api.VolunteerService.ReviewRegistration:output_type -> google.protobuf.Empty
+	26, // 36: memos.api.VolunteerService.PublishTask:output_type -> google.protobuf.Empty
+	26, // 37: memos.api.VolunteerService.ClaimTask:output_type -> google.protobuf.Empty
+	26, // 38: memos.api.VolunteerService.ReviewCompletion:output_type -> google.protobuf.Empty
+	26, // 39: memos.api.VolunteerService.RevokeCompletionReview:output_type -> google.protobuf.Empty
+	26, // 40: memos.api.VolunteerService.UpdateTeacherProfile:output_type -> google.protobuf.Empty
+	13, // 41: memos.api.VolunteerService.GetHoursRecords:output_type -> memos.api.VolunteerHoursRecords
+	15, // 42: memos.api.VolunteerService.GetApprovedHours:output_type -> memos.api.VolunteerApprovedHours
+	17, // 43: memos.api.VolunteerService.ListReviewerCandidates:output_type -> memos.api.VolunteerReviewerCandidates
+	26, // 44: memos.api.VolunteerService.ChangePassword:output_type -> google.protobuf.Empty
+	26, // 45: memos.api.VolunteerService.BindVolunteerNumber:output_type -> google.protobuf.Empty
+	26, // 46: memos.api.VolunteerService.SetStudentPhone:output_type -> google.protobuf.Empty
+	24, // 47: memos.api.VolunteerService.CreateHoursExport:output_type -> memos.api.VolunteerHoursExport
+	25, // 48: memos.api.VolunteerService.ListHoursExports:output_type -> memos.api.VolunteerHoursExports
+	26, // 49: memos.api.VolunteerService.ArchiveHoursExport:output_type -> google.protobuf.Empty
+	26, // 50: memos.api.VolunteerService.RestoreHoursExport:output_type -> google.protobuf.Empty
+	32, // [32:51] is the sub-list for method output_type
+	13, // [13:32] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
 	13, // [13:13] is the sub-list for extension extendee
 	0,  // [0:13] is the sub-list for field type_name
@@ -2308,7 +2430,7 @@ func file_api_volunteer_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_volunteer_service_proto_rawDesc), len(file_api_volunteer_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

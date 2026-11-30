@@ -95,10 +95,10 @@ func hoursWorksheet(batch school.HoursExport, records []school.HoursExportRow) s
 		writeHoursCell(&sheet, row, 2, 6, record.Name)
 		writeHoursCell(&sheet, row, 3, 6, record.Project)
 		writeHoursCell(&sheet, row, 4, 7, record.ServiceDate)
-		writeHoursCell(&sheet, row, 5, 8, "")
-		writeHoursCell(&sheet, row, 6, 9, "")
+		writeHoursCell(&sheet, row, 5, 8, record.CheckIn)
+		writeHoursCell(&sheet, row, 6, 9, record.CheckOut)
 		fmt.Fprintf(&sheet, `<c r="H%d" s="5"><v>%d.%d</v></c>`, row, record.HourTenths/10, record.HourTenths%10)
-		writeHoursCell(&sheet, row, 8, 5, batch.EnteredBy)
+		writeHoursCell(&sheet, row, 8, 5, "")
 		writeHoursCell(&sheet, row, 9, 10, batch.ProofBy)
 		sheet.WriteString(`</row>`)
 	}

@@ -62,6 +62,9 @@ export default function VolunteerTaskComposer({
       : null);
   const initialStart = localTime(task?.startsAt);
   const initialDeadline = localTime(task?.deadline);
+  const [startsAt, setStartsAt] = useState(initialStart);
+  const [deadline, setDeadline] = useState(initialDeadline);
+  const [followStart, setFollowStart] = useState(!task);
 
   function addFiles(added: File[]) {
     if (!added.length) return;
@@ -135,6 +138,9 @@ export default function VolunteerTaskComposer({
           return;
         }
         form.reset();
+        setStartsAt("");
+        setDeadline("");
+        setFollowStart(true);
         setLocation("");
         setCoordinates(undefined);
         setFiles([]);
@@ -301,11 +307,16 @@ export default function VolunteerTaskComposer({
               <input
                 name="startsAt"
                 type="datetime-local"
-                defaultValue={initialStart}
+                step={300}
+                value={startsAt}
                 required
                 aria-invalid={Boolean(dateErrors.startsAt)}
                 aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
-                onChange={() => setDateErrors({})}
+                onChange={(event) => {
+                  setStartsAt(event.target.value);
+                  if (followStart) setDeadline(event.target.value);
+                  setDateErrors({});
+                }}
               />
             </label>
             {dateErrors.startsAt && (
@@ -320,13 +331,30 @@ export default function VolunteerTaskComposer({
               <input
                 name="deadline"
                 type="datetime-local"
-                defaultValue={initialDeadline}
+                step={300}
+                value={deadline}
                 required
                 aria-invalid={Boolean(dateErrors.deadline)}
                 aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
-                onChange={() => setDateErrors(({ startsAt }) => ({ startsAt }))}
+                onChange={(event) => {
+                  setDeadline(event.target.value);
+                  setFollowStart(false);
+                  setDateErrors(({ startsAt }) => ({ startsAt }));
+                }}
               />
             </label>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setDeadline(startsAt);
+                setFollowStart(true);
+                setDateErrors(({ startsAt: error }) => ({ startsAt: error }));
+              }}
+            >
+              延用活动时间
+            </Button>
             {dateErrors.deadline && (
               <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
                 {dateErrors.deadline}

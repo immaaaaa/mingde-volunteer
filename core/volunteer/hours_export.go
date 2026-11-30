@@ -75,7 +75,7 @@ func summarizeCredits(credits []school.ExportCredit, scope school.HoursExportSco
 		batch.EndDate = scope.End.AddDate(0, 0, -1).Format(time.DateOnly)
 	}
 	var rows []school.HoursExportRow
-	rowIndex := make(map[int32]int)
+	students := make(map[int32]bool)
 	for _, credit := range credits {
 		if credit.Number == "" {
 			return batch, nil, school.InvalidInput("学生「" + credit.Name + "」还未绑定义工号，请先补填再导出")
@@ -90,23 +90,38 @@ func summarizeCredits(credits []school.ExportCredit, scope school.HoursExportSco
 			batch.StartDate = date.Format(time.DateOnly)
 			batch.EndDate = batch.StartDate
 		}
-		serviceDate := date.Format("2006/01/02")
-		index, exists := rowIndex[credit.StudentID]
-		if !exists {
-			index = len(rows)
-			rowIndex[credit.StudentID] = index
-			rows = append(rows, school.HoursExportRow{Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: serviceDate})
+		formatTime := func(value string, checkout bool) (string, error) {
+			if value == "" {
+				return "", nil
+			}
+			stamp, err := time.Parse(time.RFC3339, value)
+			if err != nil {
+				return "", err
+			}
+			formatted := stamp.In(location).Format("15:04")
+			if checkout && stamp.In(location).Format(time.DateOnly) != date.Format(time.DateOnly) {
+				formatted += "（次日）"
+			}
+			return formatted, nil
 		}
-		row := &rows[index]
-		if row.Project != credit.Project {
-			row.Project = "校园志愿服务汇总"
+		checkIn, err := formatTime(credit.CheckIn, false)
+		if err != nil {
+			return batch, nil, err
 		}
-		if row.ServiceDate != serviceDate {
-			row.ServiceDate = ""
+		checkOut, err := formatTime(credit.CheckOut, true)
+		if err != nil {
+			return batch, nil, err
 		}
 		hours := school.HourTenths(credit.Minutes)
-		row.HourTenths += hours
+		rows = append(rows, school.HoursExportRow{
+			Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: date.Format("2006/01/02"),
+			CheckIn: checkIn, CheckOut: checkOut, TaskID: credit.TaskID, StudentID: credit.StudentID,
+			Description: credit.Description, Location: credit.Location, Phone: credit.Phone, StartsAt: credit.StartsAt,
+			CheckInAt: credit.CheckIn, CheckOutAt: credit.CheckOut, HourTenths: hours, Signature: credit.Signature,
+		})
+		students[credit.StudentID] = true
 		batch.HourTenths += hours
 	}
+	batch.StudentCount = int32(len(students))
 	return batch, rows, nil
 }

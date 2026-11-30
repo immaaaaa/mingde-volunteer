@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"image"
 	_ "image/gif"
@@ -79,7 +80,7 @@ func (s *volunteerService) saveTask(w http.ResponseWriter, r *http.Request) {
 		httpFailure(w, err)
 		return
 	}
-	if a.Role != "teacher" {
+	if a.Role != "teacher" && !(a.Role == "admin" && r.Method == http.MethodPut) {
 		httpFailure(w, school.ErrForbidden)
 		return
 	}
@@ -174,6 +175,32 @@ func (s *volunteerService) deleteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.store.DeleteTask(r.Context(), a, int32(id)); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *volunteerService) setTaskVisibility(w http.ResponseWriter, r *http.Request) {
+	a, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id < 1 {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	var request struct {
+		Hidden *bool `json:"hidden"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil || request.Hidden == nil {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.SetTaskHidden(r.Context(), a, int32(id), *request.Hidden); err != nil {
 		httpFailure(w, err)
 		return
 	}

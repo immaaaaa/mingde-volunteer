@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"image"
+	"image/color"
 	"image/png"
 	"io"
 	"mime/multipart"
@@ -95,6 +96,10 @@ func TestVolunteerWorkflow(t *testing.T) {
 		return string(content)
 	}
 	const password = "School-Test-123"
+	var signature bytes.Buffer
+	signatureImage := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	signatureImage.Set(5, 5, color.Black)
+	require.NoError(t, png.Encode(&signature, signatureImage))
 	login := func(name string) string {
 		response := expect(200, "AuthService/SignIn", "", map[string]any{
 			"passwordCredentials": map[string]string{"username": name, "password": password},
@@ -111,12 +116,16 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(404, "MemoService/ListMemos", admin, map[string]any{})
 
 	account := func(name string) map[string]string {
-		return map[string]string{"username": name, "name": name, "password": password, "className": "一班"}
+		return map[string]string{"username": name, "name": name, "password": password, "className": "一班", "phone": "13800138000"}
 	}
 	for _, name := range []string{"teacher1", "teacher2"} {
 		expect(200, "VolunteerService/CreateTeacher", admin, account(name))
 	}
 	expect(400, "VolunteerService/SubmitRegistration", "", account("student1"))
+	missingPhone := account("missing-phone")
+	missingPhone["volunteerNumber"] = "000099"
+	delete(missingPhone, "phone")
+	expect(400, "VolunteerService/SubmitRegistration", "", missingPhone)
 	for i, name := range []string{"student1", "student2", "reviewer1"} {
 		studentAccount := account(name)
 		if i == 0 {
@@ -148,6 +157,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 
 	students := []string{login("student1"), login("student2")}
 	require.Contains(t, string(expect(200, "VolunteerService/GetDashboard", students[0], map[string]any{})), `"volunteerNumber":"000001"`)
+	require.Contains(t, string(expect(200, "VolunteerService/GetDashboard", students[0], map[string]any{})), `"phone":"13800138000"`)
+	expect(403, "VolunteerService/SetStudentPhone", teacher, map[string]string{"phone": "13800138000"})
+	expect(400, "VolunteerService/SetStudentPhone", students[0], map[string]string{"phone": "123"})
 	expect(400, "VolunteerService/SubmitRegistration", "", duplicate)
 	expect(403, "VolunteerService/BindVolunteerNumber", teacher, map[string]string{"volunteerNumber": "009999"})
 	expect(400, "VolunteerService/BindVolunteerNumber", students[1], map[string]string{"volunteerNumber": "000001"})
@@ -206,11 +218,13 @@ func TestVolunteerWorkflow(t *testing.T) {
 	code, blankRoster := call("GET", attendancePath, admin, "", nil)
 	require.Equal(t, 200, code)
 	require.Contains(t, worksheet(blankRoster), "报名 0 人")
+	expect(400, "VolunteerService/ClaimTask", students[0], map[string]any{"taskId": 1})
+	expect(400, "VolunteerService/ClaimTask", students[0], map[string]any{"taskId": 1, "signaturePng": []byte("invalid")})
 	var wait sync.WaitGroup
 	statuses := make([]int, 2)
 	for i, token := range students {
 		wait.Go(func() {
-			statuses[i], _ = rpc("VolunteerService/ClaimTask", token, map[string]int{"taskId": 1})
+			statuses[i], _ = rpc("VolunteerService/ClaimTask", token, map[string]any{"taskId": 1, "signaturePng": signature.Bytes()})
 		})
 	}
 	wait.Wait()
@@ -219,6 +233,22 @@ func TestVolunteerWorkflow(t *testing.T) {
 	if statuses[1] == 200 {
 		winner = students[1]
 	}
+	loser := students[0]
+	if statuses[0] == 200 {
+		loser = students[1]
+	}
+	code, _ = call("DELETE", "/api/volunteer/enrollments/1", "", "", nil)
+	require.Equal(t, 401, code)
+	code, _ = call("DELETE", "/api/volunteer/enrollments/1", loser, "", nil)
+	require.Equal(t, 409, code)
+	code, _ = call("DELETE", "/api/volunteer/enrollments/1", winner, "", nil)
+	require.Equal(t, 204, code)
+	code, blankRoster = call("GET", attendancePath, admin, "", nil)
+	require.Equal(t, 200, code)
+	require.Contains(t, worksheet(blankRoster), "报名 0 人")
+	code, _ = call("DELETE", "/api/volunteer/enrollments/1", winner, "", nil)
+	require.Equal(t, 409, code)
+	expect(200, "VolunteerService/ClaimTask", winner, map[string]any{"taskId": 1, "signaturePng": signature.Bytes()})
 
 	allHours := expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
 	require.Contains(t, string(allHours), `"status":"upcoming"`)
@@ -251,6 +281,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, failedFiles)
 	require.Equal(t, 204, submit(winner, "1", false))
+	code, _ = call("DELETE", "/api/volunteer/enrollments/1", winner, "", nil)
+	require.Equal(t, 409, code)
 	allHours = expect(200, "VolunteerService/GetHoursRecords", otherTeacher, map[string]any{})
 	require.Contains(t, string(allHours), `"status":"submitted"`)
 	require.NotContains(t, string(allHours), "proofIds")
@@ -312,8 +344,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(400, "VolunteerService/PublishTask", teacher, task)
 	task["reviewerStudentId"] = reviewerID
 	expect(200, "VolunteerService/PublishTask", teacher, task)
-	expect(200, "VolunteerService/ClaimTask", winner, map[string]int{"taskId": 2})
-	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]int{"taskId": 2})
+	expect(200, "VolunteerService/ClaimTask", winner, map[string]any{"taskId": 2, "signaturePng": signature.Bytes()})
+	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]any{"taskId": 2, "signaturePng": signature.Bytes()})
 	require.Equal(t, 204, submit(winner, "2", false))
 	require.Equal(t, 204, submit(reviewer, "3", false))
 	delegated := expect(200, "VolunteerService/GetDashboard", reviewer, map[string]any{})
@@ -406,8 +438,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(edited), "修改过的任务")
 	require.NotContains(t, string(edited), wavID)
 	require.NoFileExists(t, filepath.Join(dir, "task-files", wavID))
-	expect(200, "VolunteerService/ClaimTask", winner, map[string]int{"taskId": 3})
-	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]int{"taskId": 3})
+	expect(200, "VolunteerService/ClaimTask", winner, map[string]any{"taskId": 3, "signaturePng": signature.Bytes()})
+	expect(200, "VolunteerService/ClaimTask", reviewer, map[string]any{"taskId": 3, "signaturePng": signature.Bytes()})
 	require.Equal(t, 204, submit(winner, "4", false))
 	status, _ = call("DELETE", "/api/volunteer/tasks/3", otherTeacher, "", nil)
 	require.Equal(t, 403, status)
@@ -425,6 +457,16 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(credited), "修改过的任务")
 
 	activityDate := now.Add(10 * time.Hour).Format(time.DateOnly)
+	monthlyPath := "/api/volunteer/monthly-attendance?month=" + activityDate[:7]
+	status, _ = call("GET", monthlyPath, winner, "", nil)
+	require.Equal(t, 403, status)
+	status, preview := call("GET", monthlyPath+"&preview=1", teacher, "", nil)
+	require.Equal(t, 200, status)
+	require.Contains(t, string(preview), `"count":3`)
+	status, monthlyWorkbook := call("GET", monthlyPath, teacher, "", nil)
+	require.Equal(t, 200, status)
+	require.Contains(t, worksheet(monthlyWorkbook), "修改过的任务")
+	require.Contains(t, worksheet(monthlyWorkbook), "13800138000")
 	previousDay := now.Add(-14 * time.Hour).Format(time.DateOnly)
 	month := map[string]string{"startDate": activityDate, "endDate": activityDate}
 	expect(403, "VolunteerService/CreateHoursExport", winner, month)
@@ -445,7 +487,10 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Equal(t, 200, status)
 	exportSheet := worksheet(workbook)
 	require.Contains(t, exportSheet, `t="inlineStr"><is><t xml:space="preserve">00000`)
-	require.Contains(t, exportSheet, `<v>3.2</v>`)
+	require.Contains(t, exportSheet, `<v>1.2</v>`)
+	require.Contains(t, exportSheet, `<v>1.0</v>`)
+	require.Contains(t, exportSheet, `<c r="F3" s="8" t="inlineStr">`)
+	require.Contains(t, exportSheet, `<c r="G3" s="9" t="inlineStr">`)
 	require.Contains(t, exportSheet, `李伯威`)
 	require.NotContains(t, exportSheet, `<f>`)
 	batchID := map[string]int{"exportId": 1}
@@ -466,6 +511,52 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, string(monthBatch), `"month":"`+calendarMonth+`"`)
 	require.Contains(t, string(monthBatch), `"recordCount":2`)
 	require.Contains(t, string(monthBatch), `"hourTenths":22`)
+	status, _ = call("GET", "/api/volunteer/hours-exports/3/package", winner, "", nil)
+	require.Equal(t, 403, status)
+	status, packagePreview := call("GET", "/api/volunteer/hours-exports/3/package?preview=1", teacher, "", nil)
+	require.Equal(t, 200, status)
+	require.Contains(t, string(packagePreview), `"count":2`)
+	status, packageBytes := call("GET", "/api/volunteer/hours-exports/3/package", teacher, "", nil)
+	require.Equal(t, 200, status)
+	packageZip, err := zip.NewReader(bytes.NewReader(packageBytes), int64(len(packageBytes)))
+	require.NoError(t, err)
+	require.Len(t, packageZip.File, 3)
+	require.Equal(t, "义工时统计表.xlsx", packageZip.File[0].Name)
+	require.Equal(t, "义工服务签到表.xlsx", packageZip.File[1].Name)
+	require.Equal(t, "义工时活动申请表.docx", packageZip.File[2].Name)
+	readPackageFile := func(file *zip.File) []byte {
+		reader, err := file.Open()
+		require.NoError(t, err)
+		content, err := io.ReadAll(reader)
+		require.NoError(t, err)
+		require.NoError(t, reader.Close())
+		return content
+	}
+	packageHours := worksheet(readPackageFile(packageZip.File[0]))
+	require.Contains(t, packageHours, `<c r="I3" s="5"/>`)
+	for _, kind := range []string{"hours", "attendance", "application"} {
+		status, material := call("GET", "/api/volunteer/hours-exports/3/package?file="+kind, teacher, "", nil)
+		require.Equal(t, 200, status)
+		_, err := zip.NewReader(bytes.NewReader(material), int64(len(material)))
+		require.NoError(t, err)
+	}
+	packageAttendance := worksheet(readPackageFile(packageZip.File[1]))
+	require.Contains(t, packageHours, "图书整理")
+	require.Contains(t, packageAttendance, "图书整理")
+	require.NotContains(t, packageHours, "修改过的任务")
+	require.NotContains(t, packageAttendance, "修改过的任务")
+	docx := readPackageFile(packageZip.File[2])
+	docxZip, err := zip.NewReader(bytes.NewReader(docx), int64(len(docx)))
+	require.NoError(t, err)
+	var docXML string
+	for _, file := range docxZip.File {
+		if file.Name == "word/document.xml" {
+			docXML = string(readPackageFile(file))
+		}
+	}
+	require.NotEmpty(t, docXML)
+	require.NotContains(t, docXML, "{month}")
+	require.Contains(t, docXML, "2.2")
 	status, original := call("GET", exportPath, admin, "", nil)
 	require.Equal(t, 200, status)
 	require.Equal(t, workbook, original)

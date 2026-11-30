@@ -24,15 +24,20 @@ type Repository interface {
 	Registrations(context.Context, Actor) ([]Registration, error)
 	VolunteerNumber(context.Context, Actor) (string, error)
 	BindVolunteerNumber(context.Context, Actor, string) error
+	StudentPhone(context.Context, Actor) (string, error)
+	SetStudentPhone(context.Context, Actor, string) error
 	TeacherProfile(context.Context, Actor) (TeacherProfile, error)
 	UpdateTeacherProfile(context.Context, Actor, TeacherProfile) error
 	ReviewerCandidates(context.Context, Actor) ([]ReviewerCandidate, error)
 	SaveTask(context.Context, Actor, Task, []string, []TaskAttachment) ([]string, error)
 	DeleteTask(context.Context, Actor, int32) error
+	SetTaskHidden(context.Context, Actor, int32, bool) error
 	Tasks(context.Context, Actor) ([]Task, error)
 	ActivityDates(context.Context, Actor) ([]ActivityDate, error)
 	TaskAttendance(context.Context, Actor, int32) (ActivityDate, []AttendanceEntry, error)
-	Claim(context.Context, Actor, int32) error
+	MonthlyAttendance(context.Context, Actor, time.Time, time.Time) ([]MonthlyAttendanceEntry, error)
+	Claim(context.Context, Actor, int32, []byte) error
+	CancelClaim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
 	Review(context.Context, Actor, int32, bool, int32, string) error
 	RevokeReview(ctx context.Context, actor Actor, enrollmentID, reviewRevision int32) error
@@ -44,6 +49,11 @@ type Repository interface {
 	Image(context.Context, string, int32) (string, []byte, error)
 	PutImage(context.Context, string, int32, string, []byte) error
 	HoursRecords(context.Context, Actor, bool) ([]HourRecord, error)
+	SetAttendance(context.Context, Actor, int32, string, string) error
+	SetAttendanceBatch(context.Context, Actor, []int32, string, string) error
+	AdjustHours(context.Context, Actor, int32, int32, int32, string, ...bool) error
+	EnterHours(context.Context, Actor, DirectHoursBatch) error
+	SignEnrollment(context.Context, Actor, int32, []byte) error
 	HoursExportRepository
 }
 
@@ -67,8 +77,9 @@ type HoursExportScope struct {
 
 // ExportCredit is an approved credit available to include in a new batch.
 type ExportCredit struct {
-	EnrollmentID, StudentID, Minutes int32
-	Name, Number, Project, StartsAt  string
+	EnrollmentID, StudentID, TaskID, Minutes                                         int32
+	Name, Number, Project, Description, Location, Phone, StartsAt, CheckIn, CheckOut string
+	Signature                                                                        []byte
 }
 
 // SummarizeCredits converts the selected credits to workbook rows inside the reservation transaction.

@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -15,15 +16,15 @@ import {
   volunteerReviewerCandidatesKey,
 } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
-import { showErrorToast } from "@/lib/toast";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
-import { type VolunteerAction as Action, downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
+import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
+import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
 
@@ -47,34 +48,37 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 
 type Tab = "tasks" | "records" | "hours" | "accounts" | "profile";
 
+export async function approveVolunteerBatch(entries: { label: string; operation: () => Promise<unknown> }[]) {
+  const failures: string[] = [];
+  let approved = 0;
+  for (const entry of entries) {
+    try {
+      await entry.operation();
+      approved += 1;
+    } catch (error) {
+      failures.push(`${entry.label}：${getErrorMessage(error)}`);
+    }
+  }
+  return { approved, failures };
+}
+
 function TaskCard({
   task,
   student,
-  teacher,
+  enrollment,
   canExport,
   run,
 }: {
   task: VolunteerTask;
   student: boolean;
-  teacher: boolean;
+  enrollment?: VolunteerEnrollment;
   canExport: boolean;
   run: Action;
 }) {
   const [editing, setEditing] = useState(false);
+  const [canceling, setCanceling] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-
-  async function downloadAttendance() {
-    setDownloading(true);
-    try {
-      const title = task.title.replace(/[^\p{L}\p{N} _-]/gu, "_").slice(0, 64);
-      await downloadSchoolFile(`tasks/${task.id}/attendance.xlsx`, `签到表_${title}_${task.id}.xlsx`);
-    } catch (error) {
-      showErrorToast(getErrorMessage(error, "下载签到表失败。"));
-    } finally {
-      setDownloading(false);
-    }
-  }
+  const [signing, setSigning] = useState(false);
   if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} />;
   return (
     <article className="school-card">
@@ -83,17 +87,20 @@ function TaskCard({
         <span className="school-tag">
           {task.claimed} / {task.capacity} 人
         </span>
+        {task.hidden && <span className="school-tag">已隐藏</span>}
       </div>
       <p className="school-description">{task.description}</p>
       <dl className="school-meta">
-        <div>
-          <dt>
-            <MapPin className="mu-icon-sm" />
-            地点
-          </dt>
-          <dd>{task.location}</dd>
-          <TaskLocationPreview task={task} />
-        </div>
+        {task.location && (
+          <div>
+            <dt>
+              <MapPin className="mu-icon-sm" />
+              地点
+            </dt>
+            <dd>{task.location}</dd>
+            <TaskLocationPreview task={task} />
+          </div>
+        )}
         <div>
           <dt>
             <CalendarDays className="mu-icon-sm" />
@@ -138,10 +145,18 @@ function TaskCard({
       )}
       {canExport && (
         <div className="school-actions">
-          <Button variant="neutral" disabled={downloading} onClick={() => void downloadAttendance()}>
-            {downloading ? "正在导出…" : "导出签到表"}
+          <Button
+            variant="ghost"
+            onClick={() =>
+              void run(
+                () => schoolFetch(`tasks/${task.id}/visibility`, { method: "PUT", body: JSON.stringify({ hidden: !task.hidden }) }),
+                task.hidden ? "任务已显示。" : "任务已隐藏。",
+              )
+            }
+          >
+            {task.hidden ? "显示到广场" : "在广场隐藏"}
           </Button>
-          {teacher && (
+          {task.canEdit && (
             <>
               <Button variant="ghost" onClick={() => setEditing(true)}>
                 修改任务
@@ -153,7 +168,7 @@ function TaskCard({
           )}
         </div>
       )}
-      {teacher && (
+      {task.canEdit && (
         <ConfirmDialog
           open={deleting}
           onOpenChange={setDeleting}
@@ -165,14 +180,44 @@ function TaskCard({
           onConfirm={() => run(() => schoolFetch(`tasks/${task.id}`, { method: "DELETE" }), "任务已删除。")}
         />
       )}
-      {student && (
-        <Button
-          variant="primary"
-          disabled={!task.canClaim}
-          onClick={() => void run(() => api.claimTask({ taskId: task.id }), "已领取任务。")}
-        >
+      {student && enrollment?.status === "claimed" && (
+        <div className="school-actions">
+          <Button type="button" variant="neutral" onClick={() => setCanceling(true)}>
+            取消领取
+          </Button>
+        </div>
+      )}
+      {canceling && (
+        <ConfirmDialog
+          open
+          onOpenChange={setCanceling}
+          title="取消领取任务"
+          description="取消后将释放名额，重新领取时需要再次签名。"
+          confirmLabel="确认取消领取"
+          cancelLabel="返回"
+          onConfirm={() =>
+            run(async () => {
+              await schoolFetch(`enrollments/${enrollment?.id}`, { method: "DELETE" });
+              setCanceling(false);
+            }, "已取消领取任务。")
+          }
+        />
+      )}
+      {student && !enrollment && (
+        <Button variant="primary" disabled={!task.canClaim} onClick={() => setSigning(true)}>
           {task.canClaim ? "领取任务" : "当前不可领取"}
         </Button>
+      )}
+      {signing && (
+        <VolunteerSignatureDialog
+          onClose={() => setSigning(false)}
+          onConfirm={(signaturePng) =>
+            void run(async () => {
+              await api.claimTask({ taskId: task.id, signaturePng });
+              setSigning(false);
+            }, "已领取任务。")
+          }
+        />
       )}
     </article>
   );
@@ -226,6 +271,7 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
 }
 
 function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; student: boolean; run: Action }) {
+  const [signing, setSigning] = useState(false);
   const canSubmit = student && (item.status === "claimed" || item.status === "returned");
   const canReview = !student && item.status === "submitted";
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -260,6 +306,26 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       {!student && <p className="school-muted">学生 · {item.studentName}</p>}
       {item.description && <p className="school-description">{item.description}</p>}
       {item.awardedMinutes > 0 && <p className="school-credit">已计入 {formatVolunteerMinutes(item.awardedMinutes)}</p>}
+      {student && item.needsSignature && (
+        <Button type="button" variant="neutral" onClick={() => setSigning(true)}>
+          补签签到表
+        </Button>
+      )}
+      {signing && (
+        <VolunteerSignatureDialog
+          supplemental
+          onClose={() => setSigning(false)}
+          onConfirm={(signature) =>
+            void run(async () => {
+              await schoolFetch(`enrollments/${item.id}/signature`, {
+                method: "POST",
+                body: new Blob([signature.slice().buffer as ArrayBuffer], { type: "image/png" }),
+              });
+              setSigning(false);
+            }, "签名已保存。")
+          }
+        />
+      )}
       {item.reason && <p className="school-muted">审核说明 · {item.reason}</p>}
       {item.proofIds.length > 0 && (
         <div className="school-proofs">
@@ -325,8 +391,45 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
   );
 }
 
-function EnrollmentList({ items, student, run }: { items: VolunteerEnrollment[]; student: boolean; run: Action }) {
+function EnrollmentList({
+  items,
+  student,
+  run,
+  approveBatch,
+  busy,
+}: {
+  items: VolunteerEnrollment[];
+  student: boolean;
+  run: Action;
+  approveBatch?: (items: VolunteerEnrollment[]) => void;
+  busy?: boolean;
+}) {
   if (!items.length) return <p className="school-empty">{student ? "目前没有任务记录。" : "目前没有审核记录。"}</p>;
+  if (approveBatch) {
+    const groups = Map.groupBy(items, (item) => item.taskId);
+    return (
+      <div className="school-grid">
+        {Array.from(groups, ([taskId, group]) => (
+          <section className="school-card" key={taskId}>
+            <div className="school-card-title">
+              <h3>{group[0].title}</h3>
+              <span className="school-tag">待审核 {group.length} 人</span>
+            </div>
+            <div className="school-actions">
+              <Button type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
+                按预计工时一键批准
+              </Button>
+            </div>
+            <div className="school-grid">
+              {group.map((item) => (
+                <EnrollmentCard key={item.id} item={item} student={false} run={run} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
   return (
     <div className="school-grid">
       {items.map((item) => (
@@ -458,6 +561,41 @@ export default function VolunteerDashboard() {
   const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
+  const batchBusy = useRef(false);
+  const runBatch = async (entries: { label: string; operation: () => Promise<unknown> }[]) => {
+    if (busy || batchBusy.current) return;
+    batchBusy.current = true;
+    setBusy(true);
+    setNotice(undefined);
+    const result = await approveVolunteerBatch(entries);
+    try {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
+      ]);
+      setNotice({
+        message: `已批准 ${result.approved} 条${result.failures.length ? `；${result.failures.length} 条未批准：${result.failures.join("；")}` : "。"}`,
+        error: result.failures.length > 0,
+      });
+    } catch (error) {
+      setNotice({
+        message: `已批准 ${result.approved} 条，刷新失败：${getErrorMessage(error)}${result.failures.length ? `；未批准：${result.failures.join("；")}` : ""}`,
+        error: true,
+      });
+    } finally {
+      batchBusy.current = false;
+      setBusy(false);
+    }
+  };
+  const approveEnrollments = (items: VolunteerEnrollment[]) =>
+    void runBatch(
+      items.map((item) => ({
+        label: item.studentName,
+        operation: () => api.reviewCompletion({ enrollmentId: item.id, approve: true, minutes: 0, reason: "" }),
+      })),
+    );
   const run: Action = async (operation, message) => {
     if (busy) return;
     setBusy(true);
@@ -494,6 +632,36 @@ export default function VolunteerDashboard() {
   const student = data.role === "student";
   const teacher = data.role === "teacher";
   const admin = data.role === "admin";
+  if (student && !data.phone) {
+    return (
+      <main className="school-auth">
+        <section className="school-panel">
+          <h1>完善个人资料</h1>
+          <p>请填写手机号，用于生成活动签到表。</p>
+          <form
+            className="school-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const phone = String(new FormData(event.currentTarget).get("phone"));
+              void run(() => api.setStudentPhone({ phone }), "手机号已保存。");
+            }}
+          >
+            <label>
+              手机号
+              <input name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="1[0-9]{10}" required />
+            </label>
+            {notice && <p role={notice.error ? "alert" : "status"}>{notice.message}</p>}
+            <Button type="submit" variant="primary" disabled={busy}>
+              保存并继续
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => void logout()}>
+              退出登录
+            </Button>
+          </form>
+        </section>
+      </main>
+    );
+  }
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   tabs.push(["profile", "个人资料"]);
@@ -523,12 +691,30 @@ export default function VolunteerDashboard() {
                 type="button"
                 aria-current={key === tab ? "page" : undefined}
                 onClick={() => {
-                  setTab(key);
-                  setNotice(undefined);
+                  const changePage = () => {
+                    setTab(key);
+                    setNotice(undefined);
+                  };
+                  if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    document.startViewTransition(() => flushSync(changePage));
+                  } else {
+                    changePage();
+                  }
                 }}
               >
                 <Icon className="mu-icon" aria-hidden="true" />
                 {label}
+                {(key === "hours" || key === "records"
+                  ? (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length
+                  : key === "accounts"
+                    ? data.registrations.length
+                    : 0) > 0 && (
+                  <span className="school-pending-badge">
+                    {key === "accounts"
+                      ? data.registrations.length
+                      : (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -560,7 +746,14 @@ export default function VolunteerDashboard() {
                 {data.tasks.length ? (
                   <div className="school-grid">
                     {data.tasks.map((task) => (
-                      <TaskCard key={task.id} task={task} student={student} teacher={teacher} canExport={teacher || admin} run={run} />
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        student={student}
+                        enrollment={data.enrollments.find((item) => item.taskId === task.id)}
+                        canExport={teacher || admin}
+                        run={run}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -602,6 +795,8 @@ export default function VolunteerDashboard() {
                     )}
                     student={false}
                     run={run}
+                    approveBatch={studentHoursView === "review" ? approveEnrollments : undefined}
+                    busy={busy}
                   />
                 ) : (
                   <EnrollmentList items={data.enrollments} student run={run} />
@@ -610,8 +805,17 @@ export default function VolunteerDashboard() {
             )}
             {tab === "hours" && (teacher || admin) && (
               <VolunteerHoursReport
+                pendingCount={data.enrollments.filter((item) => item.status === "submitted").length}
                 dateFormatter={dateFormatter}
-                review={<EnrollmentList items={data.enrollments.filter((item) => item.status === "submitted")} student={false} run={run} />}
+                review={
+                  <EnrollmentList
+                    items={data.enrollments.filter((item) => item.status === "submitted")}
+                    student={false}
+                    run={run}
+                    approveBatch={approveEnrollments}
+                    busy={busy}
+                  />
+                }
                 run={run}
               />
             )}
@@ -639,6 +843,25 @@ export default function VolunteerDashboard() {
                   )}
                   <section className="school-card">
                     <h3>待审核的学生注册</h3>
+                    {data.registrations.length > 0 && (
+                      <div className="school-actions">
+                        <Button
+                          type="button"
+                          variant="primary"
+                          disabled={busy}
+                          onClick={() =>
+                            void runBatch(
+                              data.registrations.map((r) => ({
+                                label: r.name,
+                                operation: () => api.reviewRegistration({ registrationId: r.id, approve: true }),
+                              })),
+                            )
+                          }
+                        >
+                          一键批准全部注册
+                        </Button>
+                      </div>
+                    )}
                     {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
                     {data.registrations.map((r) => (
                       <div className="school-request" key={r.id}>
@@ -687,6 +910,33 @@ export default function VolunteerDashboard() {
               <div className="school-grid">
                 {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
                 {student && <StudentVolunteerNumber number={data.volunteerNumber} run={run} />}
+                {student && (
+                  <form
+                    className="school-card school-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const phone = String(new FormData(event.currentTarget).get("phone"));
+                      void run(() => api.setStudentPhone({ phone }), "手机号已保存。");
+                    }}
+                  >
+                    <h3>手机号</h3>
+                    <label>
+                      手机号
+                      <input
+                        name="phone"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel"
+                        pattern="1[0-9]{10}"
+                        defaultValue={data.phone}
+                        required
+                      />
+                    </label>
+                    <Button type="submit" variant="primary">
+                      保存手机号
+                    </Button>
+                  </form>
+                )}
                 <VolunteerPasswordForm />
                 <ImageForm kind="avatar" title="个人头像" run={run} />
                 {admin && <ImageForm kind="icon" title="校园图标" run={run} />}

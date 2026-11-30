@@ -88,3 +88,12 @@ func NormalizeVolunteerNumber(value string) (string, error) {
 	}
 	return number, nil
 }
+
+// NormalizePhone validates and normalizes a student's phone number.
+func NormalizePhone(value string) (string, error) {
+	phone := strings.TrimSpace(value)
+	if len(phone) != 11 || phone[0] != '1' || strings.Trim(phone, "0123456789") != "" {
+		return "", InvalidInput("请填写 11 位手机号")
+	}
+	return phone, nil
+}

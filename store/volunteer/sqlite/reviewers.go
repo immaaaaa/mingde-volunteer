@@ -7,7 +7,7 @@ import (
 
 // ReviewerCandidates lists active student accounts for the publishing teacher.
 func (s *Store) ReviewerCandidates(ctx context.Context, who school.Actor) ([]school.ReviewerCandidate, error) {
-	if who.Role != "teacher" {
+	if who.Role != "teacher" && who.Role != "admin" {
 		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.username,COALESCE(NULLIF(u.nickname,''),u.username),p.class_name

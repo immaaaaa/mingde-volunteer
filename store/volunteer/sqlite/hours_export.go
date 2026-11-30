@@ -38,10 +38,14 @@ func (s *Store) CreateHoursExport(ctx context.Context, who school.Actor, scope s
 		if err != nil {
 			return err
 		}
+		students := make(map[int32]bool)
+		for _, credit := range credits {
+			students[credit.StudentID] = true
+		}
 		if err := tx.QueryRowContext(ctx, `INSERT INTO school_hours_export
 			(start_date,end_date,proof_by,entered_by,created_by,created_at,record_count,student_count,hour_tenths,rows_json,task_id,task_title,month)
 			VALUES (?,?,?,?,?,?,?,?,?,?,NULLIF(?,0),?,?) RETURNING `+hoursExportColumns,
-			snapshot.StartDate, snapshot.EndDate, proofBy, who.Name, who.ID, now(), len(credits), len(exportRows), snapshot.HourTenths,
+			snapshot.StartDate, snapshot.EndDate, proofBy, who.Name, who.ID, now(), len(credits), len(students), snapshot.HourTenths,
 			string(payload), scope.TaskID, snapshot.TaskTitle, scope.Month).Scan(hoursExportFields(&batch)...); err != nil {
 			return err
 		}
@@ -67,14 +71,14 @@ func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportSc
 		where = "t.id=?"
 		args = []any{scope.TaskID}
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT e.id,e.student_id,COALESCE(NULLIF(u.nickname,''),u.username),
-		COALESCE(p.volunteer_number,''),t.title,t.starts_at,c.minutes
+	rows, err := tx.QueryContext(ctx, `SELECT e.id,e.student_id,t.id,COALESCE(NULLIF(u.nickname,''),u.username),
+		COALESCE(p.volunteer_number,''),t.title,t.description,t.location,COALESCE(p.phone,''),t.starts_at,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature
 		FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
 		JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
 		WHERE e.status='approved' AND `+where+` AND NOT EXISTS
 			(SELECT 1 FROM school_hours_export_item i WHERE i.enrollment_id=e.id AND i.active=1)
-		ORDER BY p.volunteer_number,u.id,t.starts_at,e.id`, args...)
+		ORDER BY t.starts_at,t.id,p.volunteer_number,u.id,e.id`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -82,8 +86,17 @@ func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportSc
 	var credits []school.ExportCredit
 	for rows.Next() {
 		var credit school.ExportCredit
-		if err := rows.Scan(&credit.EnrollmentID, &credit.StudentID, &credit.Name, &credit.Number, &credit.Project, &credit.StartsAt, &credit.Minutes); err != nil {
+		var estimated int32
+		if err := rows.Scan(&credit.EnrollmentID, &credit.StudentID, &credit.TaskID, &credit.Name, &credit.Number, &credit.Project, &credit.Description, &credit.Location, &credit.Phone, &credit.StartsAt, &credit.Minutes, &estimated, &credit.CheckIn, &credit.CheckOut, &credit.Signature); err != nil {
 			return nil, err
+		}
+		if credit.CheckIn == "" {
+			start, err := time.Parse(time.RFC3339, credit.StartsAt)
+			if err != nil {
+				return nil, err
+			}
+			credit.CheckIn = start.Format(time.RFC3339)
+			credit.CheckOut = start.Add(time.Duration(estimated) * time.Minute).Format(time.RFC3339)
 		}
 		credits = append(credits, credit)
 	}

@@ -1,0 +1,69 @@
+package sqlite
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	school "github.com/usememos/memos/store/volunteer"
+)
+
+// AdjustHours changes an approved award and invalidates affected export snapshots.
+func (s *Store) AdjustHours(ctx context.Context, who school.Actor, id, revision, minutes int32, reason string, align ...bool) error {
+	if who.Role != "teacher" && who.Role != "admin" {
+		return school.ErrForbidden
+	}
+	if minutes == 0 {
+		return school.InvalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
+	}
+	if _, err := school.ApprovedMinutes(minutes, minutes, ""); err != nil {
+		return err
+	}
+	reason = strings.TrimSpace(reason)
+	if len(reason) > 2000 {
+		return school.ErrInvalid
+	}
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		var oldMinutes int32
+		err := tx.QueryRowContext(ctx, `SELECT c.minutes FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
+			WHERE e.id=? AND e.status='approved' AND e.review_revision=?`, id, revision).Scan(&oldMinutes)
+		if errors.Is(err, sql.ErrNoRows) {
+			return school.ErrConflict
+		}
+		if err != nil {
+			return err
+		}
+		aligned := len(align) > 0 && align[0]
+		if oldMinutes == minutes && !aligned {
+			return nil
+		}
+		if aligned {
+			var start string
+			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(e.check_in,t.starts_at) FROM school_enrollment e JOIN school_task t ON t.id=e.task_id WHERE e.id=?`, id).Scan(&start); err != nil {
+				return err
+			}
+			stamp, err := time.Parse(time.RFC3339, start)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", start, stamp.Add(time.Duration(minutes)*time.Minute).Format(time.RFC3339), id); err != nil {
+				return err
+			}
+		}
+		at := now()
+		if err := revokeExportItem(ctx, tx, id, at); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO school_credit_adjustment(enrollment_id,old_minutes,new_minutes,reason,changed_by,changed_at)
+			VALUES (?,?,?,?,?,?)`, id, oldMinutes, minutes, reason, who.ID, at); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, "UPDATE school_enrollment SET review_revision=review_revision+1 WHERE id=?", id)
+		return err
+	})
+}

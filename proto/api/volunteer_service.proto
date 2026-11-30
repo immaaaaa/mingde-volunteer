@@ -21,6 +21,7 @@ service VolunteerService {
   rpc ListReviewerCandidates(google.protobuf.Empty) returns (VolunteerReviewerCandidates);
   rpc ChangePassword(VolunteerChangePasswordRequest) returns (google.protobuf.Empty);
   rpc BindVolunteerNumber(VolunteerBindNumberRequest) returns (google.protobuf.Empty);
+  rpc SetStudentPhone(VolunteerPhoneRequest) returns (google.protobuf.Empty);
   rpc CreateHoursExport(VolunteerCreateHoursExportRequest) returns (VolunteerHoursExport);
   rpc ListHoursExports(google.protobuf.Empty) returns (VolunteerHoursExports);
   rpc ArchiveHoursExport(VolunteerHoursExportRequest) returns (google.protobuf.Empty);
@@ -33,6 +34,7 @@ message VolunteerRegistrationInput {
   string class_name = 3;
   string password = 4;
   string volunteer_number = 5;
+  string phone = 6;
 }
 
 message VolunteerReviewRegistrationRequest {
@@ -55,6 +57,7 @@ message VolunteerPublishTaskRequest {
 
 message VolunteerClaimTaskRequest {
   int32 task_id = 1;
+  bytes signature_png = 2;
 }
 
 message VolunteerReviewCompletionRequest {
@@ -80,6 +83,7 @@ message VolunteerDashboard {
   bool can_review_delegated_tasks = 8;
   repeated VolunteerEnrollment delegated_reviews = 9;
   string volunteer_number = 10;
+  string phone = 11;
 }
 
 message VolunteerTask {
@@ -98,6 +102,8 @@ message VolunteerTask {
   int32 reviewer_student_id = 13;
   VolunteerTaskCoordinates coordinates = 14;
   repeated VolunteerTaskAttachment attachments = 15;
+  bool hidden = 16;
+  bool can_edit = 17;
 }
 
 message VolunteerTaskCoordinates {
@@ -125,6 +131,7 @@ message VolunteerEnrollment {
   repeated string proof_ids = 10;
   int32 review_revision = 11;
   bool can_revoke_review = 12;
+  bool needs_signature = 13;
 }
 
 message VolunteerTeacherProfile {
@@ -154,6 +161,8 @@ message VolunteerHourRecord {
   string volunteer_number = 17;
   int32 review_revision = 18;
   bool can_revoke_review = 19;
+  string check_in = 20;
+  string check_out = 21;
 }
 
 message VolunteerHoursRecords {
@@ -201,6 +210,10 @@ message VolunteerChangePasswordRequest {
 
 message VolunteerBindNumberRequest {
   string volunteer_number = 1;
+}
+
+message VolunteerPhoneRequest {
+  string phone = 1;
 }
 
 message VolunteerCreateHoursExportRequest {

@@ -3,7 +3,10 @@ package api
 import (
 	"cmp"
 	"context"
+	"encoding/json"
+	"net/http"
 	"slices"
+	"strconv"
 
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/emptypb"
@@ -11,6 +14,35 @@ import (
 	pb "github.com/usememos/memos/proto/gen/api"
 	school "github.com/usememos/memos/store/volunteer"
 )
+
+func (s *volunteerService) adjustHours(w http.ResponseWriter, r *http.Request) {
+	a, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id <= 0 {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	var input struct {
+		Minutes  int32  `json:"minutes"`
+		Revision *int32 `json:"revision"`
+		Reason   string `json:"reason"`
+		Align    bool   `json:"align"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Revision == nil {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.AdjustHours(r.Context(), a, int32(id), *input.Revision, input.Minutes, input.Reason, input.Align); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
 
 func (s *volunteerService) UpdateTeacherProfile(ctx context.Context, req *connect.Request[pb.VolunteerTeacherProfile]) (*connect.Response[emptypb.Empty], error) {
 	a, err := s.actor(ctx)
@@ -83,5 +115,6 @@ func hourRecordMessage(r school.HourRecord) *pb.VolunteerHourRecord {
 		ApprovedHourTenths: school.HourTenths(r.ApprovedMinutes), ApprovedAt: r.ApprovedAt, ExportState: r.ExportState,
 		StudentUsername: r.StudentUsername, VolunteerNumber: r.VolunteerNumber,
 		ReviewRevision: r.ReviewRevision, CanRevokeReview: r.CanRevokeReview,
+		CheckIn: r.CheckIn, CheckOut: r.CheckOut,
 	}
 }

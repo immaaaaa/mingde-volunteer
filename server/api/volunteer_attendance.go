@@ -21,6 +21,24 @@ var attendanceStyles string
 //go:embed volunteer_template/attendance_theme.xml
 var attendanceTheme string
 
+func (s *volunteerService) cancelClaim(w http.ResponseWriter, r *http.Request) {
+	actor, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id <= 0 {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.CancelClaim(r.Context(), actor, int32(id)); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *volunteerService) activityDates(w http.ResponseWriter, r *http.Request) {
 	actor, err := s.httpActor(r)
 	if err != nil {
@@ -35,6 +53,56 @@ func (s *volunteerService) activityDates(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(dates)
+}
+
+func (s *volunteerService) setAttendance(w http.ResponseWriter, r *http.Request) {
+	actor, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id <= 0 {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	var request struct {
+		CheckIn  string `json:"checkIn"`
+		CheckOut string `json:"checkOut"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1024)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.SetAttendance(r.Context(), actor, int32(id), request.CheckIn, request.CheckOut); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *volunteerService) setAttendanceBatch(w http.ResponseWriter, r *http.Request) {
+	actor, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	var request struct {
+		EnrollmentIDs []int32 `json:"enrollmentIds"`
+		CheckIn       string  `json:"checkIn"`
+		CheckOut      string  `json:"checkOut"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 32<<10)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.SetAttendanceBatch(r.Context(), actor, request.EnrollmentIDs, request.CheckIn, request.CheckOut); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *volunteerService) downloadAttendance(w http.ResponseWriter, r *http.Request) {

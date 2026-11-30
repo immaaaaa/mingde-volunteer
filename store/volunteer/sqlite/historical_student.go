@@ -39,6 +39,9 @@ func (s *Store) approveStudent(ctx context.Context, tx *sql.Tx, r school.Registr
 	if err := changed(result, err); err != nil {
 		return err
 	}
+	if _, err = tx.ExecContext(ctx, "UPDATE school_profile SET phone=NULLIF(?,'') WHERE user_id=?", r.Phone, id); err != nil {
+		return err
+	}
 	_, err = tx.ExecContext(ctx, "DELETE FROM school_historical_student WHERE user_id=?", id)
 	return err
 }

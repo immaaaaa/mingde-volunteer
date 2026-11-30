@@ -34,10 +34,13 @@ type HoursExport struct {
 	TaskTitle, Month, InvalidatedAt                                     string
 }
 
-// HoursExportRow is the frozen interval total for one student.
+// HoursExportRow is one frozen approved activity record.
 type HoursExportRow struct {
-	Number, Name, Project, ServiceDate string
-	HourTenths                         int32
+	Number, Name, Project, ServiceDate, CheckIn, CheckOut         string
+	TaskID, StudentID                                             int32
+	Description, Location, Phone, StartsAt, CheckInAt, CheckOutAt string
+	HourTenths                                                    int32
+	Signature                                                     []byte
 }
 
 // ActivityDate is the published activity shown on the school calendar.
@@ -53,6 +56,28 @@ type AttendanceEntry struct {
 	ApprovedMinutes int32
 }
 
+// MonthlyAttendanceEntry is an approved record for a monthly sign-in sheet.
+type MonthlyAttendanceEntry struct {
+	TaskID, StudentID                                                              int32
+	Title, Description, Location, StartsAt, Number, Name, Phone, CheckIn, CheckOut string
+	Minutes                                                                        int32
+	Signature                                                                      []byte
+}
+
+// DirectHoursEntry is one student's award in a staff-entered batch.
+type DirectHoursEntry struct {
+	StudentID, Minutes, Revision              int32
+	Choice, ExpectedStatus, CheckIn, CheckOut string
+}
+
+// DirectHoursBatch groups staff-entered awards by activity.
+type DirectHoursBatch struct {
+	TaskID                       int32
+	Title, Description, StartsAt string
+	EstimatedMinutes             int32
+	Entries                      []DirectHoursEntry
+}
+
 // TeacherProfile holds the teacher's optional personal details.
 type TeacherProfile struct {
 	Faculty, Department, Position string
@@ -63,6 +88,7 @@ type HourRecord struct {
 	EnrollmentID, TaskID, StudentID, TeacherID, EstimatedMinutes, ApprovedMinutes int32
 	TaskTitle, StudentName, ClassName, TeacherName, StartsAt, Status, ApprovedAt  string
 	ExportState, StudentUsername, VolunteerNumber                                 string
+	CheckIn, CheckOut                                                             string
 	ReviewRevision                                                                int32
 	CanRevokeReview                                                               bool
 }
@@ -82,8 +108,8 @@ type Actor struct {
 
 // Registration contains a pending account request, with a pre-hashed password.
 type Registration struct {
-	ID                                               int32
-	Username, Name, ClassName, Hash, VolunteerNumber string
+	ID                                                      int32
+	Username, Name, ClassName, Hash, VolunteerNumber, Phone string
 }
 
 // Task is a published activity with its enrollment period and capacity.
@@ -94,7 +120,7 @@ type Task struct {
 	ReviewerName                                                  string
 	ID, Capacity, EstimatedMinutes, Claimed                       int32
 	Title, Description, Location, StartsAt, Deadline, TeacherName string
-	CanClaim                                                      bool
+	CanClaim, Hidden, CanEdit                                     bool
 }
 
 // Enrollment is the student's progress and any approved hours.
@@ -104,6 +130,7 @@ type Enrollment struct {
 	ProofIDs                                        []string
 	ReviewRevision                                  int32
 	CanRevokeReview                                 bool
+	NeedsSignature                                  bool
 }
 
 // Proof holds the stable key and metadata of a disk-backed image.

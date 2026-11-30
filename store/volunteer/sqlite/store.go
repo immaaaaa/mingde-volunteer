@@ -39,6 +39,9 @@ var schemaV7 string
 //go:embed 008.sql
 var schemaV8 string
 
+//go:embed 009.sql
+var schemaV9 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -65,7 +68,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -121,13 +124,17 @@ func (s *Store) Register(ctx context.Context, r school.Registration) error {
 	if err != nil {
 		return err
 	}
+	phone, err := school.NormalizePhone(r.Phone)
+	if err != nil {
+		return err
+	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		if err := registrationNumberAvailable(ctx, tx, r.Username, number, 0); err != nil {
 			return err
 		}
-		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number)
-			SELECT ?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
-			r.Username, r.Name, r.ClassName, r.Hash, number, r.Username)
+		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number,phone)
+			SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
+			r.Username, r.Name, r.ClassName, r.Hash, number, phone, r.Username)
 		return changed(result, err)
 	})
 }
@@ -156,8 +163,8 @@ func (s *Store) ReviewRegistration(ctx context.Context, who school.Actor, id int
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var r school.Registration
-		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash,COALESCE(volunteer_number,'') FROM school_registration
-			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash, &r.VolunteerNumber)
+		err := tx.QueryRowContext(ctx, `SELECT username,name,class_name,password_hash,COALESCE(volunteer_number,''),COALESCE(phone,'') FROM school_registration
+			WHERE id=? AND state='pending'`, id).Scan(&r.Username, &r.Name, &r.ClassName, &r.Hash, &r.VolunteerNumber, &r.Phone)
 		if errors.Is(err, sql.ErrNoRows) {
 			return school.ErrConflict
 		}
@@ -200,8 +207,8 @@ func (s *Store) createAccount(ctx context.Context, tx *sql.Tx, r school.Registra
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile(user_id,role,class_name,volunteer_number) VALUES (?,?,?,NULLIF(?,''))",
-		account.ID, role, r.ClassName, r.VolunteerNumber)
+	_, err = tx.ExecContext(ctx, "INSERT INTO school_profile(user_id,role,class_name,volunteer_number,phone) VALUES (?,?,?,NULLIF(?,''),NULLIF(?,''))",
+		account.ID, role, r.ClassName, r.VolunteerNumber, r.Phone)
 	return err
 }
 

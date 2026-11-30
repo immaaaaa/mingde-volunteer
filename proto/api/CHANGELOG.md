@@ -29,6 +29,9 @@ instead, and update `core/configuration/testdata/compat/` in the same change. Af
 
 ### Breaking
 
+- `VolunteerService.SubmitRegistration` now requires a valid student phone number in `phone`.
+- `VolunteerService.ClaimTask` now requires a nonempty PNG signature in `signature_png`; clients must collect and send it
+  with every new claim.
 - Removed `InstanceSetting.MemoRelatedSetting`, `memo_related_setting`, and the `MEMO_RELATED` key.
   Reactions now use the full Unicode emoji picker. Configuration files declaring `instance/settings/MEMO_RELATED` or
   `memoRelatedSetting` are rejected; remove that setting from configuration files. Stored reactions are preserved.

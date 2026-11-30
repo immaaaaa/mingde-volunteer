@@ -1,0 +1,7 @@
+@font-face {
+  font-family: "Mingde Title";
+  src: url("/fonts/mingde-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}

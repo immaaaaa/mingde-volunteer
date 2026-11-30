@@ -4,6 +4,7 @@ import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/use
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import type { VolunteerAction } from "@/lib/volunteer-http";
+import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerHourRecordTable, { reportStatuses } from "./VolunteerHourRecordTable";
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursOverview from "./VolunteerHoursOverview";
@@ -124,13 +125,15 @@ function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeF
 export default function VolunteerHoursReport({
   dateFormatter,
   review,
+  pendingCount,
   run,
 }: {
   dateFormatter: Intl.DateTimeFormat;
   review: ReactNode;
+  pendingCount: number;
   run: VolunteerAction;
 }) {
-  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "exports">("overview");
+  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "exports" | "direct">("overview");
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">
@@ -141,10 +144,13 @@ export default function VolunteerHoursReport({
           全部记录
         </button>
         <button type="button" aria-current={view === "review" ? "page" : undefined} onClick={() => setView("review")}>
-          待审批
+          待审批 {pendingCount > 0 && <span className="school-pending-badge">{pendingCount}</span>}
         </button>
         <button type="button" aria-current={view === "approved" ? "page" : undefined} onClick={() => setView("approved")}>
           已批准统计
+        </button>
+        <button type="button" aria-current={view === "direct" ? "page" : undefined} onClick={() => setView("direct")}>
+          直接录入
         </button>
         <button type="button" aria-current={view === "exports" ? "page" : undefined} onClick={() => setView("exports")}>
           导出与归档
@@ -155,6 +161,7 @@ export default function VolunteerHoursReport({
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} run={run} />}
       {view === "review" && review}
       {view === "exports" && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
+      {view === "direct" && <VolunteerDirectHours run={run} />}
     </>
   );
 }

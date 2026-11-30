@@ -16,14 +16,20 @@ func TestExportMonthScope(t *testing.T) {
 	require.Equal(t, "2024-01-31T16:00:00Z", scope.Start.UTC().Format(time.RFC3339))
 	require.Equal(t, "2024-02-29T16:00:00Z", scope.End.UTC().Format(time.RFC3339))
 	batch, rows, err := summarizeCredits([]school.ExportCredit{
-		{StudentID: 1, Minutes: 60, Number: "001", Project: "活动甲", StartsAt: "2024-01-31T16:00:00Z"},
+		{StudentID: 1, Minutes: 60, Number: "001", Project: "活动甲", StartsAt: "2024-01-31T16:00:00Z", CheckIn: "2024-01-31T16:05:00Z", CheckOut: "2024-02-01T16:02:00Z"},
 		{StudentID: 1, Minutes: 72, Number: "001", Project: "活动乙", StartsAt: "2024-02-29T15:59:59Z"},
 	}, scope, beijing)
 	require.NoError(t, err)
 	require.Equal(t, "2024-02-01", batch.StartDate)
 	require.Equal(t, "2024-02-29", batch.EndDate)
 	require.EqualValues(t, 22, batch.HourTenths)
-	require.Equal(t, []school.HoursExportRow{{Number: "001", Project: "校园志愿服务汇总", HourTenths: 22}}, rows)
+	require.EqualValues(t, 1, batch.StudentCount)
+	require.Len(t, rows, 2)
+	require.Equal(t, "活动甲", rows[0].Project)
+	require.Equal(t, "2024/02/01", rows[0].ServiceDate)
+	require.Equal(t, "00:05", rows[0].CheckIn)
+	require.Equal(t, "00:02（次日）", rows[0].CheckOut)
+	require.Equal(t, "活动乙", rows[1].Project)
 }
 
 func TestExportScopeValidation(t *testing.T) {

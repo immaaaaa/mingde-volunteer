@@ -13,7 +13,7 @@ import VolunteerStudentHours from "./VolunteerStudentHours";
 
 const beijingDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" });
 const dateKey = (value: string) => beijingDate.format(new Date(value));
-const calendarMetrics = { activities: "活动数", students: "获批学生数", hours: "获批工时" } as const;
+const calendarMetrics = { activities: "活动数", students: "获批学生数", hours: "总义工时（小时）" } as const;
 const countScale = [0, 1, 3, 7, Infinity];
 const hourScale = [0, 10, 30, 70, Infinity];
 type CalendarMetric = keyof typeof calendarMetrics;
@@ -24,12 +24,12 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   const approved = useVolunteerApprovedHours();
   const today = dateKey(new Date().toISOString());
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [year, setYear] = useState(today.slice(0, 4));
   const [scope, setScope] = useState<"month" | "year">("month");
   const [activityId, setActivityId] = useState("");
   const [search, setSearch] = useState("");
-  const [studentId, setStudentId] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
-  const [metric, setMetric] = useState<CalendarMetric>("activities");
+  const [metric, setMetric] = useState<CalendarMetric>("hours");
   const [showAll, setShowAll] = useState(false);
   const [studentView, setStudentView] = useState<VolunteerHourRecord>();
   if (studentView) {
@@ -45,7 +45,10 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   }
   if (!activities.data || !approved.data) return <p role="status">正在读取活动总览…</p>;
 
-  const period = scope === "year" ? month.slice(0, 4) : month;
+  const period = scope === "year" ? year : month;
+  const years = [...new Set([today.slice(0, 4), ...activities.data.map((activity) => dateKey(activity.startsAt).slice(0, 4))])]
+    .sort()
+    .reverse();
   const visibleActivities = activities.data.flatMap((activity) => {
     const day = dateKey(activity.startsAt);
     return day.startsWith(period) ? [{ activity, day }] : [];
@@ -54,16 +57,14 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   const activeActivityId = activityOptions.some((activity) => activity.id === Number(activityId)) ? activityId : "";
   const projectIds = new Set(activityOptions.filter(({ id }) => !activeActivityId || id === Number(activeActivityId)).map(({ id }) => id));
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const studentFilter = terms.length > 0 || studentId !== "";
+  const studentFilter = terms.length > 0;
   const activityRecords = approved.data.records.filter((record) => projectIds.has(record.taskId));
   const matchingRecords = activityRecords.filter((record) =>
-    terms.every((term) => [record.studentName, record.studentUsername].some((value) => value.toLowerCase().includes(term))),
+    terms.every((term) =>
+      [record.studentName, record.studentUsername, record.taskTitle].some((value) => value.toLowerCase().includes(term)),
+    ),
   );
-  const students = new Map(matchingRecords.map((record) => [record.studentId, record]));
-  const studentOptions = [...students.values()].sort(
-    (a, b) => a.studentName.localeCompare(b.studentName, "zh-CN") || a.studentUsername.localeCompare(b.studentUsername),
-  );
-  const records = matchingRecords.filter((record) => !studentId || record.studentId === Number(studentId));
+  const records = matchingRecords;
   const matchingProjectIds = studentFilter ? new Set(records.map((record) => record.taskId)) : projectIds;
   const days = new Map<string, CalendarDay>();
   let activityCount = 0;
@@ -93,10 +94,12 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
       studentTotals.set(record.studentId, { record, hours: record.approvedHourTenths, tasks: 1 });
     }
   }
-  const details = (selectedDate ? records.filter((record) => dateKey(record.startsAt) === selectedDate) : [...records]).sort((a, b) =>
-    b.startsAt.localeCompare(a.startsAt),
+  const details = (selectedDate ? records.filter((record) => dateKey(record.startsAt).startsWith(selectedDate)) : [...records]).sort(
+    (a, b) => b.startsAt.localeCompare(a.startsAt),
   );
-  const dateActivities = days.get(selectedDate)?.activities ?? [];
+  const dateActivities = selectedDate
+    ? [...days].filter(([date]) => date.startsWith(selectedDate)).flatMap(([, day]) => day.activities)
+    : [];
   const summary = [
     { label: "志愿活动", value: `${activityCount} 项`, icon: CalendarDays },
     { label: "获批学生", value: `${new Set(records.map((record) => record.studentId)).size} 人`, icon: Users },
@@ -113,7 +116,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
 
   function resetSelection() {
     setActivityId("");
-    setStudentId("");
+
     setSelectedDate("");
     setShowAll(false);
   }
@@ -128,23 +131,45 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
     <div className="school-report-sections">
       <div className="school-overview-filters">
         <div>
-          <label htmlFor="volunteer-overview-month">月份</label>
-          <Input id="volunteer-overview-month" type="month" value={month} onChange={(event) => changeMonth(event.target.value)} />
-        </div>
-        <div>
           <label htmlFor="volunteer-overview-scope">统计范围</label>
           <select
             id="volunteer-overview-scope"
             value={scope}
             onChange={(event) => {
               setScope(event.target.value === "year" ? "year" : "month");
+              setMonth(today.slice(0, 7));
               resetSelection();
             }}
           >
             <option value="month">当月</option>
-            <option value="year">全年</option>
+            <option value="year">当年</option>
           </select>
         </div>
+        {scope === "month" && (
+          <div>
+            <label htmlFor="volunteer-overview-month">月份</label>
+            <Input id="volunteer-overview-month" type="month" value={month} onChange={(event) => changeMonth(event.target.value)} />
+          </div>
+        )}
+        {scope === "year" && (
+          <div>
+            <label htmlFor="volunteer-overview-year">年份</label>
+            <select
+              id="volunteer-overview-year"
+              value={year}
+              onChange={(event) => {
+                setYear(event.target.value);
+                resetSelection();
+              }}
+            >
+              {years.map((value) => (
+                <option key={value} value={value}>
+                  {value}年
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="volunteer-overview-activity">志愿活动</label>
           <select
@@ -152,7 +177,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
             value={activeActivityId}
             onChange={(event) => {
               setActivityId(event.target.value);
-              setStudentId("");
+
               setSelectedDate("");
               setShowAll(false);
             }}
@@ -166,38 +191,19 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
           </select>
         </div>
         <div>
-          <label htmlFor="volunteer-overview-search">搜索学生</label>
+          <label htmlFor="volunteer-overview-search">搜索记录</label>
           <Input
             id="volunteer-overview-search"
             type="search"
-            placeholder="输入姓名或学号"
+            placeholder="输入学号、姓名或活动名称"
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
-              setStudentId("");
+
               setSelectedDate("");
               setShowAll(false);
             }}
           />
-        </div>
-        <div>
-          <label htmlFor="volunteer-overview-student">学生档案</label>
-          <select
-            id="volunteer-overview-student"
-            value={studentId}
-            onChange={(event) => {
-              setStudentId(event.target.value);
-              setSelectedDate("");
-              setShowAll(false);
-            }}
-          >
-            <option value="">{studentOptions.length === 0 ? "没有匹配学生" : "全部匹配学生"}</option>
-            {studentOptions.map((student) => (
-              <option key={student.studentId} value={student.studentId}>
-                {student.studentName} · {student.studentUsername}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
       <dl className="school-overview-summary">
@@ -232,24 +238,61 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
               </select>
             </div>
           </div>
-          <div className="school-month-calendar">
-            <MonthNavigator visibleMonth={month} onMonthChange={changeMonth} />
-            <MonthCalendar
-              month={month}
-              data={calendarData}
-              today={today}
-              selectedDate={selectedDate}
-              getLevel={(count) => scale.findIndex((limit) => count <= limit) as ActivityLevel}
-              formatDay={(count, date) => {
+          {scope === "year" ? (
+            <div className="school-year-heatmap" role="group" aria-label={`${year}年月度活动分布`}>
+              {Array.from({ length: 12 }, (_, index) => {
+                const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+                const monthDays = [...days].filter(([date]) => date.startsWith(key)).map(([, day]) => day);
+                const count =
+                  metric === "activities"
+                    ? monthDays.reduce((total, day) => total + day.activities.length, 0)
+                    : metric === "hours"
+                      ? monthDays.reduce((total, day) => total + day.hours, 0)
+                      : new Set(monthDays.flatMap((day) => [...day.students])).size;
+                const level = scale.findIndex((limit) => count <= limit) as ActivityLevel;
                 const value = metric === "hours" ? formatHourTenths(count) : `${count} ${metric === "activities" ? "项" : "人"}`;
-                return `${date} · ${calendarMetrics[metric]} ${value}`;
-              }}
-              onClick={(date) => {
-                setSelectedDate(date === selectedDate ? "" : date);
-                setShowAll(false);
-              }}
-            />
-          </div>
+                return (
+                  <Button
+                    key={key}
+                    type="button"
+                    variant="neutral"
+                    aria-pressed={selectedDate === key}
+                    aria-label={`${index + 1}月 · ${calendarMetrics[metric]} ${value}`}
+                    className={`school-year-month ${level === 0 ? "" : ACTIVITY_CHIP_TINTS[level as Exclude<ActivityLevel, 0>]}`}
+                    onClick={() => {
+                      setSelectedDate(selectedDate === key ? "" : key);
+                      setShowAll(false);
+                    }}
+                  >
+                    <span className="school-year-month-content">
+                      <span>{index + 1}月</span>
+                      <span className="mu-caption" title={value}>
+                        {metric === "hours" ? (count / 10).toFixed(1) : value}
+                      </span>
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="school-month-calendar">
+              <MonthNavigator visibleMonth={month} onMonthChange={changeMonth} />
+              <MonthCalendar
+                month={month}
+                data={calendarData}
+                today={today}
+                selectedDate={selectedDate}
+                getLevel={(count) => scale.findIndex((limit) => count <= limit) as ActivityLevel}
+                formatDay={(count, date) =>
+                  `${date} · ${calendarMetrics[metric]} ${metric === "hours" ? formatHourTenths(count) : `${count} ${metric === "activities" ? "项" : "人"}`}`
+                }
+                onClick={(date) => {
+                  setSelectedDate(date === selectedDate ? "" : date);
+                  setShowAll(false);
+                }}
+              />
+            </div>
+          )}
           <div className="school-heatmap-legend mu-caption" role="group" aria-label={`${calendarMetrics[metric]}色阶`}>
             {scale.map((limit, level) => {
               const minimum = level === 0 ? 0 : scale[level - 1] + 1;

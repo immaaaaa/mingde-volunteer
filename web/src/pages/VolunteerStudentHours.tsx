@@ -1,4 +1,5 @@
 import { Button } from "@usememos/ui";
+import { useState } from "react";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -20,6 +21,21 @@ export default function VolunteerStudentHours({
   const { data, error } = useVolunteerHoursRecords();
   const records = data?.records.filter((record) => record.studentId === student.studentId);
   const approved = records?.filter((record) => record.status === "approved") ?? [];
+  const currentYear = new Intl.DateTimeFormat("en", { timeZone: "Asia/Shanghai", year: "numeric" }).format(new Date());
+  const [year, setYear] = useState(currentYear);
+  const years = [
+    ...new Set([currentYear, ...approved.map((record) => new Date(Date.parse(record.startsAt) + 8 * 3600000).toISOString().slice(0, 4))]),
+  ]
+    .sort()
+    .reverse();
+  const monthly = Array.from({ length: 12 }, (_, index) =>
+    approved
+      .filter((record) =>
+        new Date(Date.parse(record.startsAt) + 8 * 3600000).toISOString().startsWith(`${year}-${String(index + 1).padStart(2, "0")}`),
+      )
+      .reduce((total, record) => total + record.approvedHourTenths / 10, 0),
+  );
+  const maximum = Math.max(1, ...monthly);
   return (
     <section className="school-report-sections">
       <Button variant="neutral" className="justify-self-start" onClick={onBack}>
@@ -39,6 +55,46 @@ export default function VolunteerStudentHours({
         )}
       </div>
       <h3 className="mu-label">学生全部义工记录</h3>
+      {records && (
+        <section className="school-card">
+          <div className="school-card-title">
+            <h3>每月获批义工时</h3>
+            <label>
+              年份{" "}
+              <select value={year} onChange={(event) => setYear(event.target.value)}>
+                {years.map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <svg viewBox="0 0 720 230" role="img" aria-label={`${year}年每月获批工时折线图`} className="school-hours-chart">
+            <title>{year}年每月获批工时</title>
+            <path d="M40 20V190H690" fill="none" stroke="currentColor" opacity="0.2" />
+            <polyline
+              points={monthly.map((hours, index) => `${45 + index * 57},${185 - (hours / maximum) * 145}`).join(" ")}
+              fill="none"
+              stroke="#2563eb"
+            />
+            {monthly.map((hours, index) => (
+              <g key={index + 1}>
+                <circle cx={45 + index * 57} cy={185 - (hours / maximum) * 145} r="4" fill="#2563eb">
+                  <title>
+                    {index + 1}月 {hours.toFixed(1)} 小时
+                  </title>
+                </circle>
+                <text x={45 + index * 57} y={175 - (hours / maximum) * 145} textAnchor="middle" fill="currentColor" fontSize="12">
+                  {hours.toFixed(1)}
+                </text>
+                <text x={45 + index * 57} y="215" textAnchor="middle" fill="currentColor" fontSize="12">
+                  {index + 1}月
+                </text>
+              </g>
+            ))}
+          </svg>
+          <p className="school-muted">单位：小时 · 按活动日期归入月份</p>
+        </section>
+      )}
       {error && (
         <p className="school-error" role="alert">
           {getErrorMessage(error)}
