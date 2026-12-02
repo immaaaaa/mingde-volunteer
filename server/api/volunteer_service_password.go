@@ -50,9 +50,9 @@ func (s *volunteerService) ChangePassword(ctx context.Context, req *connect.Requ
 	if err != nil {
 		return emptyResponse(err)
 	}
-	newHash, now := string(hash), time.Now().Unix()
+	newHash, nowSec := string(hash), time.Now().Unix()
 	_, err = s.api.Store.UpdateUser(ctx, &store.UpdateUser{
-		ID: account.ID, UpdatedTs: &now, PasswordHash: &newHash, ExpectedPasswordHash: &account.PasswordHash,
+		ID: account.ID, UpdatedTs: &nowSec, PasswordHash: &newHash, ExpectedPasswordHash: &account.PasswordHash,
 	})
 	if errors.Is(err, store.ErrUserPasswordChanged) {
 		return nil, connect.NewError(connect.CodeAborted, errors.New("账号状态已变更，请重新登录后再试"))

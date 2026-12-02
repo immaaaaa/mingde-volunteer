@@ -5,8 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	school "github.com/usememos/memos/store/volunteer"
 	"strings"
+
+	school "github.com/usememos/memos/store/volunteer"
 )
 
 // Claim inserts one enrollment while holding the SQLite write transaction.
@@ -59,10 +60,10 @@ func (s *Store) Submit(ctx context.Context, who school.Actor, id int32, descript
 		if err != nil {
 			return err
 		}
+		defer rows.Close()
 		for rows.Next() {
 			var key string
 			if err := rows.Scan(&key); err != nil {
-				rows.Close()
 				return err
 			}
 			replaced = append(replaced, key)
@@ -103,8 +104,8 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 		if err != nil {
 			return err
 		}
-		if who.Role != "admin" && !(who.Role == "teacher" && who.ID == owner) &&
-			!(who.Role == "student" && who.ID == delegate && who.ID != student) {
+		if who.Role != "admin" && (who.Role != "teacher" || who.ID != owner) &&
+			(who.Role != "student" || who.ID != delegate || who.ID == student) {
 			return school.ErrForbidden
 		}
 		if status != "submitted" {

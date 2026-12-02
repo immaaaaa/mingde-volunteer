@@ -2,6 +2,13 @@
 
 源码和版本标签由 Git 管理。书院版本使用 `school/YY.MM.N`。`release/YY.MM.N/` 存放 Windows 和 Linux x86-64 二进制、systemd 单元、SHA256 和对应提交号。构建产物由发布目录保管，Git 跟踪源码、打包脚本和部署配置。
 
+## 主分支预览镜像
+
+主分支更新后，`Build Canary Image` 工作流使用仓库的 `GITHUB_TOKEN` 将 Linux amd64 和 arm64 镜像发布到
+`ghcr.io/<仓库所有者>/<仓库名称>:canary`，不需要配置 Docker Hub 凭据。当前学校仓库对应
+`ghcr.io/immaaaaa/mingde-volunteer:canary`。镜像包的访问权限在 GitHub Packages 中管理；此工作流不修改包的公开或私有设置。
+`canary` 随主分支移动，正式部署仍建议使用已验证的版本产物或固定镜像摘要。
+
 ## 生成版本
 
 在 Windows 安装 Go、Node.js 和 pnpm，把 `go.exe` 放进 `PATH`，在干净的已提交源码上执行。下面用 `26.11.4` 举例。

@@ -4,13 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	school "github.com/usememos/memos/store/volunteer"
 	"time"
+
+	school "github.com/usememos/memos/store/volunteer"
 )
 
 // SaveTask writes task details and attachment metadata in one transaction.
 func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task, keep []string, added []school.TaskAttachment) ([]string, error) {
-	if who.Role != "teacher" && !(who.Role == "admin" && task.ID != 0) {
+	if who.Role != "teacher" && (who.Role != "admin" || task.ID == 0) {
 		return nil, school.ErrForbidden
 	}
 	if len(keep)+len(added) > 5 {
@@ -137,11 +138,11 @@ func (s *Store) DeleteTask(ctx context.Context, who school.Actor, id int32) erro
 		return school.ErrForbidden
 	}
 	row, err := s.db.ExecContext(ctx, "UPDATE school_task SET deleted_at=? WHERE id=? AND teacher_id=? AND deleted_at IS NULL", now(), id, who.ID)
-	if err := changed(row, err); errors.Is(err, school.ErrConflict) {
+	err = changed(row, err)
+	if errors.Is(err, school.ErrConflict) {
 		return school.ErrForbidden
-	} else {
-		return err
 	}
+	return err
 }
 
 // TaskAttachment returns metadata for a file visible to an authenticated actor.

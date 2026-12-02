@@ -158,7 +158,7 @@ func (s *Store) CreateTeacher(ctx context.Context, who school.Actor, r school.Re
 
 // ReviewRegistration activates a student account only after approval.
 func (s *Store) ReviewRegistration(ctx context.Context, who school.Actor, id int32, approve bool, legacyVolunteerNumber string) error {
-	if who.Role != "admin" && !(who.Role == "teacher" && approve) {
+	if who.Role != "admin" && (who.Role != "teacher" || !approve) {
 		return school.ErrForbidden
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {

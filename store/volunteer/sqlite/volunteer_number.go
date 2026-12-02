@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+
 	school "github.com/usememos/memos/store/volunteer"
 )
 

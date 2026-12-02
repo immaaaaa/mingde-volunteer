@@ -169,7 +169,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	candidates := expect(200, "VolunteerService/ListReviewerCandidates", teacher, map[string]any{})
 	var roster struct {
 		Students []struct {
-			StudentId int
+			StudentID int
 			Username  string
 		}
 	}
@@ -178,7 +178,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	var reviewerID int
 	for _, candidate := range roster.Students {
 		if candidate.Username == "reviewer1" {
-			reviewerID = candidate.StudentId
+			reviewerID = candidate.StudentID
 		}
 	}
 	require.Positive(t, reviewerID)
@@ -291,12 +291,12 @@ func TestVolunteerWorkflow(t *testing.T) {
 
 	dashboard := expect(200, "VolunteerService/GetDashboard", teacher, map[string]any{})
 	var view struct {
-		Enrollments []struct{ ProofIds []string }
+		Enrollments []struct{ ProofIDs []string }
 	}
 	require.NoError(t, json.Unmarshal(dashboard, &view))
 	require.Len(t, view.Enrollments, 1)
-	require.Len(t, view.Enrollments[0].ProofIds, 1)
-	path := "/api/volunteer/proofs/" + view.Enrollments[0].ProofIds[0]
+	require.Len(t, view.Enrollments[0].ProofIDs, 1)
+	path := "/api/volunteer/proofs/" + view.Enrollments[0].ProofIDs[0]
 	status, _ := call("GET", path, otherTeacher, "", nil)
 	require.Equal(t, 403, status)
 	status, _ = call("GET", path, reviewer, "", nil)
@@ -352,16 +352,16 @@ func TestVolunteerWorkflow(t *testing.T) {
 	var queue struct {
 		CanReviewDelegatedTasks bool
 		DelegatedReviews        []struct {
-			Id       int
-			ProofIds []string
+			ID       int
+			ProofIDs []string
 		}
 	}
 	require.NoError(t, json.Unmarshal(delegated, &queue))
 	require.True(t, queue.CanReviewDelegatedTasks)
 	require.Len(t, queue.DelegatedReviews, 1)
-	require.Equal(t, 2, queue.DelegatedReviews[0].Id)
-	require.Len(t, queue.DelegatedReviews[0].ProofIds, 1)
-	delegatedProof := "/api/volunteer/proofs/" + queue.DelegatedReviews[0].ProofIds[0]
+	require.Equal(t, 2, queue.DelegatedReviews[0].ID)
+	require.Len(t, queue.DelegatedReviews[0].ProofIDs, 1)
+	delegatedProof := "/api/volunteer/proofs/" + queue.DelegatedReviews[0].ProofIDs[0]
 	status, _ = call("GET", delegatedProof, reviewer, "", nil)
 	require.Equal(t, 200, status)
 	expect(403, "VolunteerService/ReviewCompletion", reviewer, map[string]any{"enrollmentId": 3, "approve": true})
@@ -401,24 +401,24 @@ func TestVolunteerWorkflow(t *testing.T) {
 	listing := expect(200, "VolunteerService/GetDashboard", winner, map[string]any{})
 	var taskView struct {
 		Tasks []struct {
-			Id          int
+			ID          int
 			Coordinates struct{ Latitude, Longitude float64 }
-			Attachments []struct{ Id, Name, Mime string }
+			Attachments []struct{ ID, Name, MIME string }
 		}
 	}
 	require.NoError(t, json.Unmarshal(listing, &taskView))
-	require.Equal(t, 3, taskView.Tasks[0].Id)
+	require.Equal(t, 3, taskView.Tasks[0].ID)
 	require.Equal(t, 31.2, taskView.Tasks[0].Coordinates.Latitude)
 	require.Len(t, taskView.Tasks[0].Attachments, 2)
 	var photoID, wavID string
 	for _, file := range taskView.Tasks[0].Attachments {
 		if file.Name == "photo.png" {
-			photoID = file.Id
-			require.Equal(t, "image/png", file.Mime)
+			photoID = file.ID
+			require.Equal(t, "image/png", file.MIME)
 		}
 		if file.Name == "intro.wav" {
-			wavID = file.Id
-			require.Equal(t, "audio/wav", file.Mime)
+			wavID = file.ID
+			require.Equal(t, "audio/wav", file.MIME)
 		}
 	}
 	require.NotEmpty(t, photoID)
@@ -681,6 +681,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 			require.Equal(t, 204, code)
 			code, _ = call("GET", accountsPath, otherTeacher, "", nil)
 			require.Equal(t, 401, code)
+		default:
+			continue
 		}
 	}
 }

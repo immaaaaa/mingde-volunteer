@@ -59,15 +59,15 @@ type Server struct {
 }
 
 func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store) (*Server, error) {
-	return newServer(ctx, profile, store, false)
+	return newHTTPServer(ctx, profile, store, false)
 }
 
 // NewVolunteerServer serves the school application using the Memos runtime.
 func NewVolunteerServer(ctx context.Context, profile *profile.Profile, store *store.Store) (*Server, error) {
-	return newServer(ctx, profile, store, true)
+	return newHTTPServer(ctx, profile, store, true)
 }
 
-func newServer(ctx context.Context, profile *profile.Profile, store *store.Store, volunteer bool) (*Server, error) {
+func newHTTPServer(ctx context.Context, profile *profile.Profile, store *store.Store, volunteer bool) (*Server, error) {
 	s := &Server{
 		Store:     store,
 		Profile:   profile,

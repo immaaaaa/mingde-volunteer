@@ -24,7 +24,7 @@ var (
 type InvalidInput string
 
 func (e InvalidInput) Error() string { return string(e) }
-func (e InvalidInput) Unwrap() error { return ErrInvalid }
+func (InvalidInput) Unwrap() error   { return ErrInvalid }
 
 // HoursExport is a dated export batch and its import confirmation state.
 type HoursExport struct {

@@ -11,7 +11,7 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/emptypb"
 
-	volunteer "github.com/usememos/memos/core/volunteer"
+	"github.com/usememos/memos/core/volunteer"
 	pb "github.com/usememos/memos/proto/gen/api"
 	school "github.com/usememos/memos/store/volunteer"
 )

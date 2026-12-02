@@ -21,8 +21,13 @@ var hoursWorkbookStyles string
 //go:embed volunteer_template/theme.xml
 var hoursWorkbookTheme string
 
+//revive:disable-next-line:unsecure-url-scheme OOXML namespace URIs are fixed identifiers, not network endpoints.
 const workbookSheetNS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+
+//revive:disable-next-line:unsecure-url-scheme OOXML namespace URIs are fixed identifiers, not network endpoints.
 const workbookDocumentNS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+//revive:disable-next-line:unsecure-url-scheme OOXML namespace URIs are fixed identifiers, not network endpoints.
 const workbookPackageNS = "http://schemas.openxmlformats.org/package/2006/relationships"
 
 func hoursWorkbook(batch school.HoursExport, records []school.HoursExportRow) ([]byte, error) {

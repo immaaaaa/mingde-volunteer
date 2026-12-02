@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"image"
+
+	// Register the GIF decoder used to inspect activity attachments.
 	_ "image/gif"
 	"io"
 	"mime"
@@ -17,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	// Register the WebP decoder used to inspect activity attachments.
 	_ "golang.org/x/image/webp"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -70,6 +73,8 @@ func taskMediaType(file io.ReadSeeker, name string) (string, error) {
 		if len(header) > 4 && strings.EqualFold(filepath.Ext(name), ".mp3") && header[0] == 0xff && header[1]&0xe0 == 0xe0 && header[1]&0x06 != 0 {
 			return "audio/mpeg", nil
 		}
+	default:
+		return "", school.ErrInvalid
 	}
 	return "", school.ErrInvalid
 }
@@ -80,7 +85,7 @@ func (s *volunteerService) saveTask(w http.ResponseWriter, r *http.Request) {
 		httpFailure(w, err)
 		return
 	}
-	if a.Role != "teacher" && !(a.Role == "admin" && r.Method == http.MethodPut) {
+	if a.Role != "teacher" && (a.Role != "admin" || r.Method != http.MethodPut) {
 		httpFailure(w, school.ErrForbidden)
 		return
 	}

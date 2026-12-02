@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"image"
+
+	// Register the JPEG decoder used to validate uploaded activity photos.
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -18,8 +20,9 @@ import (
 	"strings"
 	"time"
 
-	"connectrpc.com/connect"
 	"uuid"
+
+	"connectrpc.com/connect"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -127,7 +130,7 @@ func httpFailure(w http.ResponseWriter, err error) {
 	if !ok {
 		connectErr, _ = errors.AsType[*connect.Error](serviceError(err))
 	}
-	code := http.StatusInternalServerError
+	var code int
 	switch connectErr.Code() {
 	case connect.CodeInvalidArgument:
 		code = http.StatusBadRequest
@@ -137,6 +140,8 @@ func httpFailure(w http.ResponseWriter, err error) {
 		code = http.StatusForbidden
 	case connect.CodeFailedPrecondition:
 		code = http.StatusConflict
+	default:
+		code = http.StatusInternalServerError
 	}
 	http.Error(w, connectErr.Message(), code)
 }

@@ -2,10 +2,11 @@ package sqlite
 
 import (
 	"context"
-	school "github.com/usememos/memos/store/volunteer"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	school "github.com/usememos/memos/store/volunteer"
 )
 
 // TeacherProfile returns the authenticated teacher's details.

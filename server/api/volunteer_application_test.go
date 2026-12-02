@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	school "github.com/usememos/memos/store/volunteer"
 )
 

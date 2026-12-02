@@ -125,7 +125,10 @@
 }
 
 @keyframes school-page-out {
-  to { opacity: 0; transform: translateY(-5px); }
+  to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
 }
 .school-nav.school-primary-nav {
   align-self: start;
@@ -240,7 +243,9 @@
 
 .school-shell button,
 .school-auth button {
-  transition: transform 140ms ease-out, opacity 140ms ease-out;
+  transition:
+    transform 140ms ease-out,
+    opacity 140ms ease-out;
 }
 
 .school-shell button:active:not(:disabled),
@@ -249,24 +254,38 @@
 }
 
 @keyframes school-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .school-content > *,
   .school-grid > .school-card,
-  .school-panel { animation: none; }
+  .school-panel {
+    animation: none;
+  }
   .school-shell button,
-  .school-auth button { transition: none; }
+  .school-auth button {
+    transition: none;
+  }
 }
 
 @media (max-width: 600px) {
   .school-shell input,
   .school-shell textarea,
   .school-shell select,
-  .school-auth input { font-size: 16px; }
-  .school-nav button { min-height: 44px; }
+  .school-auth input {
+    font-size: 16px;
+  }
+  .school-nav button {
+    min-height: 44px;
+  }
 }
 
 .school-card h3 {
@@ -722,30 +741,136 @@
   touch-action: none;
 }
 
-.school-nav button { position: relative; }
-.school-pending-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 12px; color: white; background: #2563eb; font: 11px/1 sans-serif; vertical-align: super; transform: translateY(-5px); }
-.school-hours-chart { display: block; width: 100%; max-height: 300px; }
-.school-report-table table { min-width: 0; width: 100%; }
-.school-report-table th, .school-report-table td { padding: 0.5rem; white-space: nowrap; }
-.school-report-table td:last-child { white-space: normal; }
-.school-report-table td:last-child button { padding-inline: 0.3rem; }
+.school-nav button {
+  position: relative;
+}
+.school-pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 12px;
+  color: white;
+  background: #2563eb;
+  font: 11px / 1 sans-serif;
+  vertical-align: super;
+  transform: translateY(-5px);
+}
+.school-hours-chart {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+}
+.school-report-table table {
+  min-width: 0;
+  width: 100%;
+}
+.school-report-table th,
+.school-report-table td {
+  padding: 0.5rem;
+  white-space: nowrap;
+}
+.school-report-table td:last-child {
+  white-space: normal;
+}
+.school-report-table td:last-child button {
+  padding-inline: 0.3rem;
+}
 
-.school-nav .school-pending-badge { position: absolute; top: -4px; right: -4px; transform: none; border: 2px solid var(--mu-surface); }
-@media (max-width: 767px) { .school-report-table td button { min-height: 44px; } .school-hours-chart { min-width: 600px; } .school-card:has(.school-hours-chart) { overflow-x: auto; } }
+.school-nav .school-pending-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  transform: none;
+  border: 2px solid var(--mu-surface);
+}
+@media (max-width: 767px) {
+  .school-report-table td button {
+    min-height: 44px;
+  }
+  .school-hours-chart {
+    min-width: 600px;
+  }
+  .school-card:has(.school-hours-chart) {
+    overflow-x: auto;
+  }
+}
 
-.school-approved-table th[scope="row"] { min-width: 7rem; }
-.school-approved-table td:last-child { white-space: nowrap; }
-.school-pending-badge { animation: school-enter 160ms ease-out both; }
-@media (prefers-reduced-motion: reduce) { .school-pending-badge { animation: none; } }
+.school-approved-table th[scope="row"] {
+  min-width: 7rem;
+}
+.school-approved-table td:last-child {
+  white-space: nowrap;
+}
+.school-pending-badge {
+  animation: school-enter 160ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-pending-badge {
+    animation: none;
+  }
+}
 
-.school-hours-chart polyline { stroke-width: 2; }
+.school-hours-chart polyline {
+  stroke-width: 2;
+}
 
-.school-year-heatmap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; padding-block: 0.75rem; }
-.school-year-heatmap .school-year-month { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; height: auto; aspect-ratio: 4 / 3; min-height: 44px; padding: 0.125rem; border: 1px solid var(--mu-line); border-radius: var(--mu-radius-sm); transition: transform 160ms ease, opacity 160ms ease; }
-.school-year-month[aria-pressed="true"] { border-color: var(--school-blue); }
-.school-year-month:active { transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { .school-year-heatmap .school-year-month { transition: none; } .school-year-month:active { transform: none; } }
+.school-year-heatmap {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding-block: 0.75rem;
+}
+.school-year-heatmap .school-year-month {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  min-height: 44px;
+  padding: 0.125rem;
+  border: 1px solid var(--mu-line);
+  border-radius: var(--mu-radius-sm);
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+.school-year-month[aria-pressed="true"] {
+  border-color: var(--school-blue);
+}
+.school-year-month:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-year-heatmap .school-year-month {
+    transition: none;
+  }
+  .school-year-month:active {
+    transform: none;
+  }
+}
 
-.school-year-month-content { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; width: 100%; min-width: 0; }
-.school-year-month-content > span { display: block; white-space: nowrap; line-height: 1.1; }
-.school-year-month > .mu-button-label { display: block; width: 100%; overflow: visible; line-height: 1; flex: none; }
+.school-year-month-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  width: 100%;
+  min-width: 0;
+}
+.school-year-month-content > span {
+  display: block;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.school-year-month > .mu-button-label {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  line-height: 1;
+  flex: none;
+}

@@ -25,7 +25,7 @@ func (s *Store) RevokeReview(ctx context.Context, who school.Actor, enrollmentID
 		if err != nil {
 			return err
 		}
-		if who.Role != "admin" && who.Role != "teacher" && !(who.Role == "student" && who.ID == delegateID && who.ID != studentID) {
+		if who.Role != "admin" && who.Role != "teacher" && (who.Role != "student" || who.ID != delegateID || who.ID == studentID) {
 			return school.ErrForbidden
 		}
 		if revision != reviewRevision || (status != "approved" && status != "returned") {
