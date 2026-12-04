@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/pkg/errors"
@@ -56,8 +57,7 @@ func (m *Manager) Restore(ctx context.Context, id string, uploaded bool, finaliz
 		rollbackCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
 		defer cancel()
 		rollbackErr := m.db.RestoreDatabase(rollbackCtx, rollbackDatabase)
-		for i := len(moved) - 1; i >= 0; i-- {
-			name := moved[i]
+		for _, name := range slices.Backward(moved) {
 			live := filepath.Join(m.data, name)
 			old := filepath.Join(stage, "before-"+name)
 			if err := os.RemoveAll(live); err != nil {
