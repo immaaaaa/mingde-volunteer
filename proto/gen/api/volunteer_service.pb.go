@@ -167,18 +167,21 @@ func (x *VolunteerReviewRegistrationRequest) GetLegacyVolunteerNumber() string {
 }
 
 type VolunteerPublishTaskRequest struct {
-	state             protoimpl.MessageState    `protogen:"open.v1"`
-	Title             string                    `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
-	Description       string                    `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	Location          string                    `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
-	StartsAt          string                    `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	Deadline          string                    `protobuf:"bytes,5,opt,name=deadline,proto3" json:"deadline,omitempty"`
-	Capacity          int32                     `protobuf:"varint,6,opt,name=capacity,proto3" json:"capacity,omitempty"`
-	EstimatedMinutes  int32                     `protobuf:"varint,7,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"`
-	ReviewerStudentId int32                     `protobuf:"varint,8,opt,name=reviewer_student_id,json=reviewerStudentId,proto3" json:"reviewer_student_id,omitempty"`
-	Coordinates       *VolunteerTaskCoordinates `protobuf:"bytes,9,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state              protoimpl.MessageState    `protogen:"open.v1"`
+	Title              string                    `protobuf:"bytes,1,opt,name=title,proto3" json:"title,omitempty"`
+	Description        string                    `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	Location           string                    `protobuf:"bytes,3,opt,name=location,proto3" json:"location,omitempty"`
+	StartsAt           string                    `protobuf:"bytes,4,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	Deadline           string                    `protobuf:"bytes,5,opt,name=deadline,proto3" json:"deadline,omitempty"`
+	Capacity           int32                     `protobuf:"varint,6,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	EstimatedMinutes   int32                     `protobuf:"varint,7,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"`
+	ReviewerStudentId  int32                     `protobuf:"varint,8,opt,name=reviewer_student_id,json=reviewerStudentId,proto3" json:"reviewer_student_id,omitempty"`
+	Coordinates        *VolunteerTaskCoordinates `protobuf:"bytes,9,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
+	AllowRepeat        bool                      `protobuf:"varint,10,opt,name=allow_repeat,json=allowRepeat,proto3" json:"allow_repeat,omitempty"`
+	ParticipationStart string                    `protobuf:"bytes,11,opt,name=participation_start,json=participationStart,proto3" json:"participation_start,omitempty"`
+	ParticipationEnd   string                    `protobuf:"bytes,12,opt,name=participation_end,json=participationEnd,proto3" json:"participation_end,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *VolunteerPublishTaskRequest) Reset() {
@@ -274,10 +277,33 @@ func (x *VolunteerPublishTaskRequest) GetCoordinates() *VolunteerTaskCoordinates
 	return nil
 }
 
+func (x *VolunteerPublishTaskRequest) GetAllowRepeat() bool {
+	if x != nil {
+		return x.AllowRepeat
+	}
+	return false
+}
+
+func (x *VolunteerPublishTaskRequest) GetParticipationStart() string {
+	if x != nil {
+		return x.ParticipationStart
+	}
+	return ""
+}
+
+func (x *VolunteerPublishTaskRequest) GetParticipationEnd() string {
+	if x != nil {
+		return x.ParticipationEnd
+	}
+	return ""
+}
+
 type VolunteerClaimTaskRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TaskId        int32                  `protobuf:"varint,1,opt,name=task_id,json=taskId,proto3" json:"task_id,omitempty"`
 	SignaturePng  []byte                 `protobuf:"bytes,2,opt,name=signature_png,json=signaturePng,proto3" json:"signature_png,omitempty"`
+	CheckIn       string                 `protobuf:"bytes,3,opt,name=check_in,json=checkIn,proto3" json:"check_in,omitempty"`
+	CheckOut      string                 `protobuf:"bytes,4,opt,name=check_out,json=checkOut,proto3" json:"check_out,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -324,6 +350,20 @@ func (x *VolunteerClaimTaskRequest) GetSignaturePng() []byte {
 		return x.SignaturePng
 	}
 	return nil
+}
+
+func (x *VolunteerClaimTaskRequest) GetCheckIn() string {
+	if x != nil {
+		return x.CheckIn
+	}
+	return ""
+}
+
+func (x *VolunteerClaimTaskRequest) GetCheckOut() string {
+	if x != nil {
+		return x.CheckOut
+	}
+	return ""
 }
 
 type VolunteerReviewCompletionRequest struct {
@@ -571,26 +611,29 @@ func (x *VolunteerDashboard) GetPhone() string {
 }
 
 type VolunteerTask struct {
-	state             protoimpl.MessageState     `protogen:"open.v1"`
-	Id                int32                      `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title             string                     `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Description       string                     `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	Location          string                     `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
-	StartsAt          string                     `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	Deadline          string                     `protobuf:"bytes,6,opt,name=deadline,proto3" json:"deadline,omitempty"`
-	Capacity          int32                      `protobuf:"varint,7,opt,name=capacity,proto3" json:"capacity,omitempty"`
-	EstimatedMinutes  int32                      `protobuf:"varint,8,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"`
-	Claimed           int32                      `protobuf:"varint,9,opt,name=claimed,proto3" json:"claimed,omitempty"`
-	TeacherName       string                     `protobuf:"bytes,10,opt,name=teacher_name,json=teacherName,proto3" json:"teacher_name,omitempty"`
-	CanClaim          bool                       `protobuf:"varint,11,opt,name=can_claim,json=canClaim,proto3" json:"can_claim,omitempty"`
-	ReviewerName      string                     `protobuf:"bytes,12,opt,name=reviewer_name,json=reviewerName,proto3" json:"reviewer_name,omitempty"`
-	ReviewerStudentId int32                      `protobuf:"varint,13,opt,name=reviewer_student_id,json=reviewerStudentId,proto3" json:"reviewer_student_id,omitempty"`
-	Coordinates       *VolunteerTaskCoordinates  `protobuf:"bytes,14,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
-	Attachments       []*VolunteerTaskAttachment `protobuf:"bytes,15,rep,name=attachments,proto3" json:"attachments,omitempty"`
-	Hidden            bool                       `protobuf:"varint,16,opt,name=hidden,proto3" json:"hidden,omitempty"`
-	CanEdit           bool                       `protobuf:"varint,17,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state              protoimpl.MessageState     `protogen:"open.v1"`
+	Id                 int32                      `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title              string                     `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Description        string                     `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Location           string                     `protobuf:"bytes,4,opt,name=location,proto3" json:"location,omitempty"`
+	StartsAt           string                     `protobuf:"bytes,5,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	Deadline           string                     `protobuf:"bytes,6,opt,name=deadline,proto3" json:"deadline,omitempty"`
+	Capacity           int32                      `protobuf:"varint,7,opt,name=capacity,proto3" json:"capacity,omitempty"`
+	EstimatedMinutes   int32                      `protobuf:"varint,8,opt,name=estimated_minutes,json=estimatedMinutes,proto3" json:"estimated_minutes,omitempty"`
+	Claimed            int32                      `protobuf:"varint,9,opt,name=claimed,proto3" json:"claimed,omitempty"`
+	TeacherName        string                     `protobuf:"bytes,10,opt,name=teacher_name,json=teacherName,proto3" json:"teacher_name,omitempty"`
+	CanClaim           bool                       `protobuf:"varint,11,opt,name=can_claim,json=canClaim,proto3" json:"can_claim,omitempty"`
+	ReviewerName       string                     `protobuf:"bytes,12,opt,name=reviewer_name,json=reviewerName,proto3" json:"reviewer_name,omitempty"`
+	ReviewerStudentId  int32                      `protobuf:"varint,13,opt,name=reviewer_student_id,json=reviewerStudentId,proto3" json:"reviewer_student_id,omitempty"`
+	Coordinates        *VolunteerTaskCoordinates  `protobuf:"bytes,14,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
+	Attachments        []*VolunteerTaskAttachment `protobuf:"bytes,15,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	Hidden             bool                       `protobuf:"varint,16,opt,name=hidden,proto3" json:"hidden,omitempty"`
+	CanEdit            bool                       `protobuf:"varint,17,opt,name=can_edit,json=canEdit,proto3" json:"can_edit,omitempty"`
+	AllowRepeat        bool                       `protobuf:"varint,18,opt,name=allow_repeat,json=allowRepeat,proto3" json:"allow_repeat,omitempty"`
+	ParticipationStart string                     `protobuf:"bytes,19,opt,name=participation_start,json=participationStart,proto3" json:"participation_start,omitempty"`
+	ParticipationEnd   string                     `protobuf:"bytes,20,opt,name=participation_end,json=participationEnd,proto3" json:"participation_end,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *VolunteerTask) Reset() {
@@ -742,6 +785,27 @@ func (x *VolunteerTask) GetCanEdit() bool {
 	return false
 }
 
+func (x *VolunteerTask) GetAllowRepeat() bool {
+	if x != nil {
+		return x.AllowRepeat
+	}
+	return false
+}
+
+func (x *VolunteerTask) GetParticipationStart() string {
+	if x != nil {
+		return x.ParticipationStart
+	}
+	return ""
+}
+
+func (x *VolunteerTask) GetParticipationEnd() string {
+	if x != nil {
+		return x.ParticipationEnd
+	}
+	return ""
+}
+
 type VolunteerTaskCoordinates struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Latitude      float64                `protobuf:"fixed64,1,opt,name=latitude,proto3" json:"latitude,omitempty"`
@@ -877,6 +941,8 @@ type VolunteerEnrollment struct {
 	ReviewRevision   int32                  `protobuf:"varint,11,opt,name=review_revision,json=reviewRevision,proto3" json:"review_revision,omitempty"`
 	CanRevokeReview  bool                   `protobuf:"varint,12,opt,name=can_revoke_review,json=canRevokeReview,proto3" json:"can_revoke_review,omitempty"`
 	NeedsSignature   bool                   `protobuf:"varint,13,opt,name=needs_signature,json=needsSignature,proto3" json:"needs_signature,omitempty"`
+	CheckIn          string                 `protobuf:"bytes,14,opt,name=check_in,json=checkIn,proto3" json:"check_in,omitempty"`
+	CheckOut         string                 `protobuf:"bytes,15,opt,name=check_out,json=checkOut,proto3" json:"check_out,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1000,6 +1066,20 @@ func (x *VolunteerEnrollment) GetNeedsSignature() bool {
 		return x.NeedsSignature
 	}
 	return false
+}
+
+func (x *VolunteerEnrollment) GetCheckIn() string {
+	if x != nil {
+		return x.CheckIn
+	}
+	return ""
+}
+
+func (x *VolunteerEnrollment) GetCheckOut() string {
+	if x != nil {
+		return x.CheckOut
+	}
+	return ""
 }
 
 type VolunteerTeacherProfile struct {
@@ -2122,7 +2202,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\"VolunteerReviewRegistrationRequest\x12'\n" +
 	"\x0fregistration_id\x18\x01 \x01(\x05R\x0eregistrationId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x126\n" +
-	"\x17legacy_volunteer_number\x18\x03 \x01(\tR\x15legacyVolunteerNumber\"\xea\x02\n" +
+	"\x17legacy_volunteer_number\x18\x03 \x01(\tR\x15legacyVolunteerNumber\"\xeb\x03\n" +
 	"\x1bVolunteerPublishTaskRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1a\n" +
@@ -2132,10 +2212,16 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\bcapacity\x18\x06 \x01(\x05R\bcapacity\x12+\n" +
 	"\x11estimated_minutes\x18\a \x01(\x05R\x10estimatedMinutes\x12.\n" +
 	"\x13reviewer_student_id\x18\b \x01(\x05R\x11reviewerStudentId\x12E\n" +
-	"\vcoordinates\x18\t \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\"Y\n" +
+	"\vcoordinates\x18\t \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\x12!\n" +
+	"\fallow_repeat\x18\n" +
+	" \x01(\bR\vallowRepeat\x12/\n" +
+	"\x13participation_start\x18\v \x01(\tR\x12participationStart\x12+\n" +
+	"\x11participation_end\x18\f \x01(\tR\x10participationEnd\"\x91\x01\n" +
 	"\x19VolunteerClaimTaskRequest\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\x05R\x06taskId\x12#\n" +
-	"\rsignature_png\x18\x02 \x01(\fR\fsignaturePng\"\x93\x01\n" +
+	"\rsignature_png\x18\x02 \x01(\fR\fsignaturePng\x12\x19\n" +
+	"\bcheck_in\x18\x03 \x01(\tR\acheckIn\x12\x1b\n" +
+	"\tcheck_out\x18\x04 \x01(\tR\bcheckOut\"\x93\x01\n" +
 	" VolunteerReviewCompletionRequest\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x18\n" +
@@ -2156,7 +2242,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x11delegated_reviews\x18\t \x03(\v2\x1e.memos.api.VolunteerEnrollmentR\x10delegatedReviews\x12)\n" +
 	"\x10volunteer_number\x18\n" +
 	" \x01(\tR\x0fvolunteerNumber\x12\x14\n" +
-	"\x05phone\x18\v \x01(\tR\x05phone\"\xe4\x04\n" +
+	"\x05phone\x18\v \x01(\tR\x05phone\"\xe5\x05\n" +
 	"\rVolunteerTask\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12 \n" +
@@ -2175,7 +2261,10 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\vcoordinates\x18\x0e \x01(\v2#.memos.api.VolunteerTaskCoordinatesR\vcoordinates\x12D\n" +
 	"\vattachments\x18\x0f \x03(\v2\".memos.api.VolunteerTaskAttachmentR\vattachments\x12\x16\n" +
 	"\x06hidden\x18\x10 \x01(\bR\x06hidden\x12\x19\n" +
-	"\bcan_edit\x18\x11 \x01(\bR\acanEdit\"T\n" +
+	"\bcan_edit\x18\x11 \x01(\bR\acanEdit\x12!\n" +
+	"\fallow_repeat\x18\x12 \x01(\bR\vallowRepeat\x12/\n" +
+	"\x13participation_start\x18\x13 \x01(\tR\x12participationStart\x12+\n" +
+	"\x11participation_end\x18\x14 \x01(\tR\x10participationEnd\"T\n" +
 	"\x18VolunteerTaskCoordinates\x12\x1a\n" +
 	"\blatitude\x18\x01 \x01(\x01R\blatitude\x12\x1c\n" +
 	"\tlongitude\x18\x02 \x01(\x01R\tlongitude\"e\n" +
@@ -2183,7 +2272,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04mime\x18\x03 \x01(\tR\x04mime\x12\x12\n" +
-	"\x04size\x18\x04 \x01(\x05R\x04size\"\xba\x03\n" +
+	"\x04size\x18\x04 \x01(\x05R\x04size\"\xf2\x03\n" +
 	"\x13VolunteerEnrollment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x05R\x02id\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x14\n" +
@@ -2198,7 +2287,9 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	" \x03(\tR\bproofIds\x12'\n" +
 	"\x0freview_revision\x18\v \x01(\x05R\x0ereviewRevision\x12*\n" +
 	"\x11can_revoke_review\x18\f \x01(\bR\x0fcanRevokeReview\x12'\n" +
-	"\x0fneeds_signature\x18\r \x01(\bR\x0eneedsSignature\"o\n" +
+	"\x0fneeds_signature\x18\r \x01(\bR\x0eneedsSignature\x12\x19\n" +
+	"\bcheck_in\x18\x0e \x01(\tR\acheckIn\x12\x1b\n" +
+	"\tcheck_out\x18\x0f \x01(\tR\bcheckOut\"o\n" +
 	"\x17VolunteerTeacherProfile\x12\x18\n" +
 	"\afaculty\x18\x01 \x01(\tR\afaculty\x12\x1e\n" +
 	"\n" +

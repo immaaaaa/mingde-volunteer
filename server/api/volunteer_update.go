@@ -97,7 +97,13 @@ func extractVolunteerUpdate(reader io.Reader, destination, arch string) error {
 }
 
 func (s *volunteerService) installUpdate(w http.ResponseWriter, r *http.Request) {
+	if !s.takeBackupOperation(w) {
+		return
+	}
+	defer s.backupOp.Unlock()
+	s.dataMu.RLock()
 	actor, err := s.httpActor(r)
+	s.dataMu.RUnlock()
 	if err != nil {
 		httpFailure(w, err)
 		return
@@ -147,6 +153,25 @@ func (s *volunteerService) installUpdate(w http.ResponseWriter, r *http.Request)
 	output, err := exec.CommandContext(ctx, candidate, "--version").Output()
 	if err != nil || len(output) == 0 || len(output) > 200 {
 		httpFailure(w, school.InvalidInput("更新程序版本检查失败"))
+		return
+	}
+	s.dataMu.Lock()
+	defer s.dataMu.Unlock()
+	actor, err = s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	if actor.Role != "admin" {
+		httpFailure(w, school.ErrForbidden)
+		return
+	}
+	backupCtx, backupCancel := context.WithTimeout(r.Context(), 5*time.Minute)
+	defer backupCancel()
+	_, err = s.backups.Create(backupCtx, "pre-update")
+	s.recordBackupResult("pre-update", err)
+	if err != nil {
+		httpFailure(w, err)
 		return
 	}
 	backup := executable + ".previous"

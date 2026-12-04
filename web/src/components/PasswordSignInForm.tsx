@@ -16,6 +16,7 @@ import { useTranslate } from "@/utils/i18n";
 
 interface PasswordSignInFormProps {
   redirectPath?: string;
+  usernameLabel?: string;
 }
 
 interface SignInError {
@@ -24,7 +25,7 @@ interface SignInError {
   credentials: boolean;
 }
 
-function PasswordSignInForm({ redirectPath }: PasswordSignInFormProps) {
+function PasswordSignInForm({ redirectPath, usernameLabel }: PasswordSignInFormProps) {
   const t = useTranslate();
   const navigateTo = useNavigateTo();
   const { initialize } = useAuth();
@@ -87,6 +88,7 @@ function PasswordSignInForm({ redirectPath }: PasswordSignInFormProps) {
     <form className="flex w-full flex-col gap-4" onSubmit={handleFormSubmit}>
       <CredentialFields
         idPrefix="signin"
+        usernameLabel={usernameLabel}
         username={username}
         password={password}
         passwordAutoComplete="current-password"

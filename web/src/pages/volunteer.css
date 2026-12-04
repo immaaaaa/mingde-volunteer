@@ -360,6 +360,13 @@
   color: var(--mu-text);
 }
 
+.school-form .school-export-month > input.mu-input[type="month"] {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .school-form input[type="checkbox"],
 .school-form input[type="radio"] {
   width: 1.1rem;
@@ -437,8 +444,15 @@
   grid-column: 1 / -1;
 }
 .school-compose-details {
+  gap: 1rem;
   padding: 0.75rem 0.15rem 0;
   border-top: 1px solid var(--mu-line);
+}
+.school-compose-details label {
+  line-height: 1.5;
+}
+.school-compose-details .school-actions {
+  margin: 0;
 }
 .school-compose-details[hidden] {
   display: none;
@@ -883,13 +897,26 @@
 .school-task-time-grid > label,
 .school-task-time-grid .school-date-field > label {
   display: grid;
-  grid-template-rows: minmax(2.75rem, auto) auto;
+  grid-template-rows: minmax(2rem, auto) auto;
   align-content: start;
   gap: 0.5rem;
 }
 .school-task-time-grid input {
   width: 100%;
   min-width: 0;
+}
+.school-task-time-grid .school-date-field {
+  gap: 0.5rem;
+}
+.school-task-field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+.school-task-field-heading button {
+  flex-shrink: 0;
 }
 .school-identity-menu {
   position: relative;
@@ -913,4 +940,122 @@
   background: var(--mu-surface);
   border: 1px solid var(--mu-border);
   border-radius: 0.75rem;
+}
+
+.school-report-filter > span,
+.school-report-filter > label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.school-report-filter > :not(span):not(label) {
+  min-width: 0;
+}
+.school-review-time-grid,
+.school-task-time-grid,
+.school-task-capacity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.school-review-time-grid > label,
+.school-task-capacity-grid > label {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .school-review-time-grid,
+  .school-task-time-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .school-task-capacity-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .school-task-details-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .school-compose-details label.school-choice {
+    min-height: 24px;
+  }
+}
+
+.school-participation-dialog {
+  width: min(56rem, calc(100vw - 2rem));
+}
+
+.school-todo-popup {
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+}
+.school-todo-list,
+.school-backup-list {
+  display: grid;
+  gap: 0.85rem;
+}
+.school-todo-item,
+.school-backup-entry {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  overflow-wrap: anywhere;
+  animation: school-enter 180ms ease-out both;
+}
+.school-todo-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  cursor: pointer;
+}
+.school-todo-item summary svg {
+  transition: transform 160ms ease;
+}
+.school-todo-item details[open] summary svg {
+  transform: rotate(180deg);
+}
+.school-todo-item li button {
+  min-height: 44px;
+  width: 100%;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: start;
+}
+.school-backup-panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school-backup-panel .school-form {
+  display: grid;
+  gap: 0.85rem;
+}
+.school-backup-panel label,
+.school-backup-restore label {
+  display: grid;
+  gap: 0.5rem;
+}
+.school-backup-restore {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+@media (max-width: 600px) {
+  .school-todo-popup {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-todo-item,
+  .school-backup-entry {
+    animation: none;
+  }
+  .school-todo-item summary svg {
+    transition: none;
+  }
 }

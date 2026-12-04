@@ -45,6 +45,12 @@ var schemaV9 string
 //go:embed 010.sql
 var schemaV10 string
 
+//go:embed 011.sql
+var schemaV11 string
+
+//go:embed 012.sql
+var schemaV12 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -71,7 +77,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10}
+		migrations := schoolMigrations()
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -83,9 +89,36 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 				return err
 			}
 		}
+		if version < 11 {
+			rows, err := tx.QueryContext(ctx, "PRAGMA foreign_key_check")
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			invalid := rows.Next()
+			rowErr := rows.Err()
+			if err := rows.Close(); err != nil {
+				return err
+			}
+			if rowErr != nil {
+				return rowErr
+			}
+			if invalid {
+				return errors.New("school migration contains invalid foreign key references")
+			}
+			// The replacement table now contains the same primary keys. Clear the
+			// deferred DROP bookkeeping only after checking the final schema.
+			if _, err := tx.ExecContext(ctx, "PRAGMA defer_foreign_keys=OFF"); err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 	return s, err
+}
+
+func schoolMigrations() []string {
+	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12}
 }
 
 func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {

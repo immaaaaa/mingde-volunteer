@@ -1,0 +1,131 @@
+import { Button } from "@usememos/ui";
+import { useState } from "react";
+import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
+import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
+import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
+
+export default function VolunteerStudentRequest({ run }: { run: VolunteerAction }) {
+  const { data } = useVolunteerDashboard();
+  const [taskId, setTaskId] = useState("");
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [hours, setHours] = useState("1");
+  const [error, setError] = useState("");
+  return (
+    <form
+      className="school-card school-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!volunteerDuration(start, end)) {
+          setError("结束时间须晚于开始时间，且总时长不超过 24 小时。");
+          return;
+        }
+        setError("");
+        void run(async () => {
+          await schoolFetch("request-hours", {
+            method: "POST",
+            body: JSON.stringify({
+              taskId: Number(taskId),
+              entries: [
+                {
+                  minutes: Math.round(Number(hours) * 60),
+                  checkIn: new Date(`${start}+08:00`).toISOString(),
+                  checkOut: new Date(`${end}+08:00`).toISOString(),
+                },
+              ],
+            }),
+          });
+          setTaskId("");
+          setStart("");
+          setEnd("");
+        }, "申请已提交，等待活动发布老师审批。");
+      }}
+    >
+      <h2>申请录入工时</h2>
+      <p>审核通过后计入工时，尚未签名的记录可在批准后补签。</p>
+      <label>
+        活动
+        <select
+          required
+          value={taskId}
+          onChange={(event) => {
+            const value = event.target.value;
+            setTaskId(value);
+            const task = data?.tasks.find((item) => String(item.id) === value);
+            if (task) {
+              const time = localVolunteerTime(task.startsAt);
+              const amount = String(task.estimatedMinutes / 60);
+              setStart(time);
+              setHours(amount);
+              setEnd(volunteerCheckout(time, amount));
+            }
+          }}
+        >
+          <option value="">请选择活动</option>
+          {data?.tasks.map((task) => {
+            const record = data.enrollments.find((item) => item.taskId === task.id);
+            const blocked = !task.allowRepeat && (record?.status === "approved" || record?.status === "submitted");
+            return (
+              <option key={task.id} value={task.id} disabled={blocked}>
+                {task.title}
+                {blocked ? "（已有获批或待审记录）" : ""}
+              </option>
+            );
+          })}
+        </select>
+      </label>
+      <div className="school-review-time-grid">
+        <label>
+          开始时间
+          <input
+            required
+            type="datetime-local"
+            step={volunteerTimeStep(start)}
+            value={start}
+            onChange={(event) => {
+              setStart(event.target.value);
+              setEnd(volunteerCheckout(event.target.value, hours));
+            }}
+          />
+        </label>
+        <label>
+          结束时间
+          <input
+            required
+            type="datetime-local"
+            step={volunteerTimeStep(end)}
+            value={end}
+            onChange={(event) => {
+              setEnd(event.target.value);
+              const value = volunteerDuration(start, event.target.value);
+              if (value) setHours(value);
+            }}
+          />
+        </label>
+        <label>
+          录入时长（小时）
+          <input
+            required
+            type="number"
+            min={1 / 60}
+            max={24}
+            step="any"
+            value={hours}
+            onChange={(event) => {
+              setHours(event.target.value);
+              setEnd(volunteerCheckout(start, event.target.value));
+            }}
+          />
+        </label>
+      </div>
+      {error && (
+        <p className="school-field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <Button type="submit" variant="primary">
+        提交申请
+      </Button>
+    </form>
+  );
+}

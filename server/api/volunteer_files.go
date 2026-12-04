@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/hex"
@@ -28,7 +27,6 @@ import (
 )
 
 const proofLimit = 10 << 20
-const smallImageLimit = 512 << 10
 
 func openManagedDirectory(ctx context.Context, dir string, exists func(context.Context, string) (bool, error)) (string, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
@@ -292,32 +290,4 @@ func (s *volunteerService) readImage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", mime)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	_, _ = w.Write(data)
-}
-
-func (s *volunteerService) putImage(w http.ResponseWriter, r *http.Request) {
-	a, err := s.httpActor(r)
-	if err != nil {
-		httpFailure(w, err)
-		return
-	}
-	kind := r.PathValue("kind")
-	id, ok := imageOwner(kind, a.ID)
-	if !ok || (kind == "icon" && a.Role != "admin") {
-		httpFailure(w, school.ErrForbidden)
-		return
-	}
-	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, smallImageLimit))
-	if err != nil {
-		httpFailure(w, school.ErrInvalid)
-		return
-	}
-	mime, err := imageType(bytes.NewReader(data), 2_000_000)
-	if err == nil {
-		err = s.store.PutImage(r.Context(), kind, id, mime, data)
-	}
-	if err != nil {
-		httpFailure(w, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

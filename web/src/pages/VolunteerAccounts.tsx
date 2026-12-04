@@ -86,6 +86,19 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                           </Button>
                         )}
                         {!account.owner && (
+                          <Button
+                            variant="neutral"
+                            onClick={() =>
+                              void run(
+                                () => schoolFetch(`accounts/${account.id}/reset-password`, { method: "POST" }),
+                                "密码已重置为学号（非学生账号为登录用户名），原登录会话已退出。",
+                              )
+                            }
+                          >
+                            重置密码
+                          </Button>
+                        )}
+                        {!account.owner && (
                           <Button variant="danger" onClick={() => setAction({ ...account, promote: false })}>
                             删除账号
                           </Button>

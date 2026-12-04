@@ -65,21 +65,21 @@ func (s *Store) CreateHoursExport(ctx context.Context, who school.Actor, scope s
 }
 
 func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportScope) ([]school.ExportCredit, error) {
-	where := "t.starts_at>=? AND t.starts_at<?"
+	where := "CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>=? AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END<?"
 	args := []any{scope.Start.UTC().Format(time.RFC3339), scope.End.UTC().Format(time.RFC3339)}
 	if scope.TaskID != 0 {
 		where = "t.id=?"
 		args = []any{scope.TaskID}
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT e.id,e.student_id,t.id,COALESCE(NULLIF(u.nickname,''),u.username),
-		COALESCE(d.volunteer_number,p.volunteer_number,''),t.title,t.description,t.location,COALESCE(p.phone,''),t.starts_at,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature,CASE WHEN t.publisher_role='admin' THEN '李伯威' ELSE COALESCE(NULLIF(publisher.nickname,''),publisher.username) END
+		COALESCE(d.volunteer_number,p.volunteer_number,''),t.title,t.description,t.location,COALESCE(p.phone,''),CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature,CASE WHEN t.publisher_role='admin' THEN '李伯威' ELSE COALESCE(NULLIF(publisher.nickname,''),publisher.username) END
 		FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
 		JOIN school_task t ON t.id=e.task_id JOIN user publisher ON publisher.id=t.teacher_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		WHERE e.status='approved' AND `+where+` AND NOT EXISTS
 			(SELECT 1 FROM school_hours_export_item i WHERE i.enrollment_id=e.id AND i.active=1)
-		ORDER BY t.starts_at,t.id,p.volunteer_number,u.id,e.id`, args...)
+		ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,p.volunteer_number,u.id,e.id`, args...)
 	if err != nil {
 		return nil, err
 	}

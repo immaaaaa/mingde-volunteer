@@ -96,3 +96,21 @@ func (s *volunteerService) reviewWithTimes(w http.ResponseWriter, r *http.Reques
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (s *volunteerService) requestHours(w http.ResponseWriter, r *http.Request) {
+	who, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	var batch school.DirectHoursBatch
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&batch); err != nil {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	if err := s.store.RequestHours(r.Context(), who, batch); err != nil {
+		httpFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

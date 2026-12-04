@@ -68,7 +68,7 @@ func (s *Store) SetAttendanceBatch(ctx context.Context, who school.Actor, ids []
 				return school.InvalidInput("请只选择同一活动的学生")
 			}
 			taskID = currentTask
-			in, out, err := attendanceTimes(start, checkIn, checkOut)
+			in, out, err := enrollmentParticipationTimes(ctx, tx, id, checkIn, checkOut)
 			if err != nil {
 				return err
 			}
@@ -129,14 +129,14 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 	if who.Role != "teacher" && who.Role != "admin" {
 		return nil, school.ErrForbidden
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,t.title,t.description,t.location,t.starts_at,t.estimated_minutes,
+	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,t.title,t.description,t.location,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,t.estimated_minutes,
 		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),COALESCE(p.phone,''),
 		COALESCE(e.check_in,''),COALESCE(e.check_out,''),c.minutes,e.signature
 		FROM school_enrollment e JOIN school_credit c ON c.enrollment_id=e.id
 		JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=u.id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
-		WHERE e.status='approved' AND t.starts_at>=? AND t.starts_at<? ORDER BY t.starts_at,t.id,e.id`,
+		WHERE e.status='approved' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>=? AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END<? ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,e.id`,
 		start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339))
 	if err != nil {
 		return nil, err
@@ -168,10 +168,11 @@ func (s *Store) ActivityDates(ctx context.Context, who school.Actor) ([]school.A
 	if who.Role != "teacher" && who.Role != "admin" {
 		return nil, school.ErrForbidden
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.starts_at FROM school_task t
-		WHERE t.deleted_at IS NULL OR EXISTS(
-			SELECT 1 FROM school_enrollment e JOIN school_credit c ON c.enrollment_id=e.id WHERE e.task_id=t.id)
-		ORDER BY t.starts_at DESC,t.id DESC`)
+	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,CASE WHEN e.repeat_entry=1 THEN MIN(e.check_in) ELSE t.starts_at END AS occurrence_start FROM school_task t
+        LEFT JOIN school_enrollment e ON e.task_id=t.id AND e.repeat_entry=1
+        WHERE t.deleted_at IS NULL OR EXISTS(
+            SELECT 1 FROM school_enrollment approved JOIN school_credit c ON c.enrollment_id=approved.id WHERE approved.task_id=t.id)
+        GROUP BY t.id,date(e.check_in,'+8 hours') ORDER BY occurrence_start DESC,t.id DESC`)
 	if err != nil {
 		return nil, err
 	}

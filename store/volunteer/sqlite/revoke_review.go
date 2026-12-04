@@ -14,11 +14,11 @@ func (s *Store) RevokeReview(ctx context.Context, who school.Actor, enrollmentID
 		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		var studentID, delegateID, revision int32
+		var studentID, delegateID, revision, enteredBy int32
 		var status string
-		err := tx.QueryRowContext(ctx, `SELECT e.student_id,COALESCE(t.reviewer_student_id,0),e.status,e.review_revision
+		err := tx.QueryRowContext(ctx, `SELECT e.student_id,COALESCE(t.reviewer_student_id,0),e.status,e.review_revision,COALESCE(e.entered_by,0)
 			FROM school_enrollment e JOIN school_task t ON t.id=e.task_id WHERE e.id=?`, enrollmentID).
-			Scan(&studentID, &delegateID, &status, &revision)
+			Scan(&studentID, &delegateID, &status, &revision, &enteredBy)
 		if errors.Is(err, sql.ErrNoRows) {
 			return school.ErrForbidden
 		}
@@ -26,6 +26,9 @@ func (s *Store) RevokeReview(ctx context.Context, who school.Actor, enrollmentID
 			return err
 		}
 		if who.Role != "admin" && who.Role != "teacher" && (who.Role != "student" || who.ID != delegateID || who.ID == studentID) {
+			return school.ErrForbidden
+		}
+		if who.Role == "student" && enteredBy != 0 {
 			return school.ErrForbidden
 		}
 		if revision != reviewRevision || (status != "approved" && status != "returned") {

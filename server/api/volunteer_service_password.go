@@ -3,6 +3,8 @@ package api
 import (
 	"context"
 	"errors"
+	"net/http"
+	"strconv"
 	"time"
 
 	"connectrpc.com/connect"
@@ -13,7 +15,49 @@ import (
 	"github.com/usememos/memos/internal/clientip"
 	pb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
+	school "github.com/usememos/memos/store/volunteer"
 )
+
+func (s *volunteerService) resetAccountPassword(w http.ResponseWriter, r *http.Request) {
+	actor, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 32)
+	if err != nil || id < 1 {
+		httpFailure(w, school.ErrInvalid)
+		return
+	}
+	accounts, err := s.store.ManagedAccounts(r.Context(), actor)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	for _, account := range accounts {
+		if account.ID != int32(id) {
+			continue
+		}
+		if account.Owner || account.ID == actor.ID {
+			httpFailure(w, school.ErrForbidden)
+			return
+		}
+		hash, err := bcrypt.GenerateFromPassword([]byte(account.Username), bcrypt.DefaultCost)
+		if err != nil {
+			httpFailure(w, err)
+			return
+		}
+		if err := s.store.ResetPassword(r.Context(), actor, account.ID, string(hash)); err != nil {
+			httpFailure(w, err)
+			return
+		}
+		s.api.Store.InvalidateUser(r.Context(), account.ID)
+		s.api.revokePasswordSessions(context.WithoutCancel(r.Context()), account.ID, "")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	httpFailure(w, school.ErrForbidden)
+}
 
 func (s *volunteerService) ChangePassword(ctx context.Context, req *connect.Request[pb.VolunteerChangePasswordRequest]) (*connect.Response[emptypb.Empty], error) {
 	account, err := s.api.fetchCurrentUser(ctx)

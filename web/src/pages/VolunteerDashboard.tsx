@@ -15,6 +15,7 @@ import {
   volunteerHoursKey,
   volunteerReviewerCandidatesKey,
 } from "@/hooks/useVolunteerDashboard";
+import { type VolunteerTodo, type VolunteerTodoEntry, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
@@ -22,14 +23,18 @@ import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTime
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
+import VolunteerBackups from "./VolunteerBackups";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursReport from "./VolunteerHoursReport";
+import VolunteerParticipationDialog from "./VolunteerParticipationDialog";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
+import VolunteerStudentRequest from "./VolunteerStudentRequest";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
+import VolunteerTodos from "./VolunteerTodos";
 import VolunteerUpdate from "./VolunteerUpdate";
 
 const images = "image/jpeg,image/png";
@@ -91,6 +96,11 @@ function TaskCard({
         <span className="school-tag">
           {task.claimed} / {task.capacity} 人
         </span>
+        {task.allowRepeat && (
+          <span className="school-tag">
+            长期活动 · {task.participationStart} 至 {task.participationEnd}
+          </span>
+        )}
         {task.hidden && <span className="school-tag">已隐藏</span>}
       </div>
       <p className="school-description">{task.description}</p>
@@ -207,12 +217,13 @@ function TaskCard({
           }
         />
       )}
-      {student && !enrollment && (
+      {student && (!enrollment || task.allowRepeat) && (
         <Button variant="primary" disabled={!task.canClaim} onClick={() => setSigning(true)}>
-          {task.canClaim ? "领取任务" : "当前不可领取"}
+          {task.canClaim ? (task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
         </Button>
       )}
-      {signing && (
+      {signing && task.allowRepeat && <VolunteerParticipationDialog task={task} run={run} onClose={() => setSigning(false)} />}
+      {signing && !task.allowRepeat && (
         <VolunteerSignatureDialog
           onClose={() => setSigning(false)}
           onConfirm={(signaturePng) =>
@@ -279,14 +290,20 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
   const { data: activityDashboard } = useVolunteerDashboard();
   const activity = activityDashboard?.tasks.find((task) => task.id === item.taskId);
   const [reviewHours, setReviewHours] = useState(String(item.estimatedMinutes / 60));
-  const [reviewStart, setReviewStart] = useState(activity ? localVolunteerTime(activity.startsAt) : "");
+  const [reviewStart, setReviewStart] = useState(
+    item.checkIn ? localVolunteerTime(item.checkIn) : activity ? localVolunteerTime(activity.startsAt) : "",
+  );
   const [reviewEnd, setReviewEnd] = useState(
-    activity ? volunteerCheckout(localVolunteerTime(activity.startsAt), String(item.estimatedMinutes / 60)) : "",
+    item.checkOut
+      ? localVolunteerTime(item.checkOut)
+      : activity
+        ? volunteerCheckout(localVolunteerTime(activity.startsAt), String(item.estimatedMinutes / 60))
+        : "",
   );
   const canSubmit = student && (item.status === "claimed" || item.status === "returned");
   const canReview = !student && item.status === "submitted";
   const reviewTimes = useQuery({
-    queryKey: ["volunteer-review-times", item.id],
+    queryKey: ["volunteer-review-times", item.id, item.reviewRevision, activity?.startsAt, item.estimatedMinutes],
     enabled: canReview,
     queryFn: async () => (await schoolFetch(`enrollments/${item.id}/attendance`)).json() as Promise<{ checkIn: string; checkOut: string }>,
   });
@@ -329,12 +346,17 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
     );
   }
   return (
-    <article className="school-card">
+    <article className="school-card mu-focus" id={`school-enrollment-${item.id}`} tabIndex={-1}>
       <div className="school-card-title">
         <h3>{item.title}</h3>
         <span className="school-tag">{statusLabels[item.status] ?? item.status}</span>
       </div>
       {!student && <p className="school-muted">学生 · {item.studentName}</p>}
+      {item.checkIn && (
+        <p className="school-muted">
+          本次参与 · {dateFormatter.format(new Date(item.checkIn))} — {dateFormatter.format(new Date(item.checkOut))}
+        </p>
+      )}
       {item.description && <p className="school-description">{item.description}</p>}
       {item.awardedMinutes > 0 && <p className="school-credit">已计入 {formatVolunteerMinutes(item.awardedMinutes)}</p>}
       {student && item.needsSignature && (
@@ -382,46 +404,48 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       )}
       {canReview && (
         <form className="school-form school-card-form" onSubmit={review}>
-          <label>
-            批准工时（小时）
-            <input
-              type="number"
-              name="approvedHours"
-              min={1 / 60}
-              max={24}
-              step="any"
-              value={reviewHours}
-              onChange={(event) => {
-                setReviewHours(event.target.value);
-                setReviewEnd(volunteerCheckout(reviewStart, event.target.value));
-              }}
-            />
-          </label>
-          <label>
-            签到时间
-            <input
-              type="datetime-local"
-              step={volunteerTimeStep(reviewStart)}
-              value={reviewStart}
-              onChange={(event) => {
-                setReviewStart(event.target.value);
-                setReviewEnd(volunteerCheckout(event.target.value, reviewHours));
-              }}
-            />
-          </label>
-          <label>
-            签退时间
-            <input
-              type="datetime-local"
-              step={volunteerTimeStep(reviewEnd)}
-              value={reviewEnd}
-              onChange={(event) => {
-                setReviewEnd(event.target.value);
-                const value = volunteerDuration(reviewStart, event.target.value);
-                if (value) setReviewHours(value);
-              }}
-            />
-          </label>
+          <div className="school-review-time-grid">
+            <label>
+              批准工时（小时）
+              <input
+                type="number"
+                name="approvedHours"
+                min={1 / 60}
+                max={24}
+                step="any"
+                value={reviewHours}
+                onChange={(event) => {
+                  setReviewHours(event.target.value);
+                  setReviewEnd(volunteerCheckout(reviewStart, event.target.value));
+                }}
+              />
+            </label>
+            <label>
+              签到时间
+              <input
+                type="datetime-local"
+                step={volunteerTimeStep(reviewStart)}
+                value={reviewStart}
+                onChange={(event) => {
+                  setReviewStart(event.target.value);
+                  setReviewEnd(volunteerCheckout(event.target.value, reviewHours));
+                }}
+              />
+            </label>
+            <label>
+              签退时间
+              <input
+                type="datetime-local"
+                step={volunteerTimeStep(reviewEnd)}
+                value={reviewEnd}
+                onChange={(event) => {
+                  setReviewEnd(event.target.value);
+                  const value = volunteerDuration(reviewStart, event.target.value);
+                  if (value) setReviewHours(value);
+                }}
+              />
+            </label>
+          </div>
           <label>
             审核说明（调整工时或退回时必填）
             <textarea name="reason" maxLength={600} />
@@ -479,7 +503,7 @@ function EnrollmentList({
           <section className="school-card" key={taskId}>
             <div className="school-card-title">
               <h3>{group[0].title}</h3>
-              <span className="school-tag">待审核 {group.length} 人</span>
+              <span className="school-tag">待审核 {group.length} 条</span>
             </div>
             <div className="school-actions">
               <Button type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
@@ -502,56 +526,6 @@ function EnrollmentList({
         <EnrollmentCard key={item.id} item={item} student={student} run={run} />
       ))}
     </div>
-  );
-}
-
-function ImageForm({ kind, title, run }: { kind: "avatar" | "icon"; title: string; run: Action }) {
-  const [url, setURL] = useState("");
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    let objectURL = "";
-    void schoolFetch(`images/${kind}`, { signal: controller.signal })
-      .then((res) => res.blob())
-      .then((blob) => {
-        if (controller.signal.aborted) return;
-        objectURL = URL.createObjectURL(blob);
-        setURL(objectURL);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setURL("");
-      });
-    return () => {
-      controller.abort();
-      if (objectURL) URL.revokeObjectURL(objectURL);
-    };
-  }, [kind, revision]);
-  return (
-    <form
-      className="school-card school-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const file = new FormData(form).get("image");
-        if (file instanceof File && file.size > 0) {
-          void run(async () => {
-            await schoolFetch(`images/${kind}`, { method: "PUT", body: file });
-            setRevision((v) => v + 1);
-            form.reset();
-          }, "图片已保存。");
-        }
-      }}
-    >
-      <h3>{title}</h3>
-      {url && <img className="school-avatar" src={url} alt={title} />}
-      <label>
-        选择图片（JPEG 或 PNG，最多 512 KB）
-        <input type="file" name="image" required accept={images} />
-      </label>
-      <Button type="submit" variant="primary">
-        保存图片
-      </Button>
-    </form>
   );
 }
 
@@ -592,28 +566,19 @@ function TeacherProfileForm({ profile, run }: { profile: VolunteerTeacherProfile
 }
 
 function StudentVolunteerNumber({ number, run }: { number: string; run: Action }) {
-  if (number) {
-    return (
-      <section className="school-card school-form">
-        <h3>义工号</h3>
-        <p>{number}</p>
-      </section>
-    );
-  }
-
   return (
     <form
       className="school-card school-form"
       onSubmit={(event) => {
         event.preventDefault();
         const volunteerNumber = String(new FormData(event.currentTarget).get("volunteerNumber") ?? "");
-        void run(() => api.bindVolunteerNumber({ volunteerNumber }), "义工号已绑定。");
+        void run(() => api.bindVolunteerNumber({ volunteerNumber }), "义工号已保存。");
       }}
     >
-      <h3>绑定义工号</h3>
-      <VolunteerNumberField />
+      <h3>义工号</h3>
+      <VolunteerNumberField defaultValue={number} />
       <Button type="submit" variant="primary">
-        绑定
+        保存义工号
       </Button>
     </form>
   );
@@ -628,7 +593,32 @@ export default function VolunteerDashboard() {
     queryFn: async () => (await schoolFetch("identity")).json() as Promise<{ id: number; roles: string[]; owner: boolean }>,
   });
   const [tab, setTab] = useState<Tab>("tasks");
-  const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history">("mine");
+  const todoSequence = useRef(0);
+  const [todoTarget, setTodoTarget] = useState<{
+    kind: VolunteerTodo["kind"];
+    enrollmentId?: number;
+    registrationId?: number;
+    request: number;
+  }>();
+  useEffect(() => {
+    if (!todoTarget) return;
+    const frame = requestAnimationFrame(() => {
+      let element: HTMLElement | null = null;
+      if (todoTarget.enrollmentId) element = document.getElementById(`school-enrollment-${todoTarget.enrollmentId}`);
+      else if (todoTarget.registrationId) element = document.getElementById(`school-registration-${todoTarget.registrationId}`);
+      else if (todoTarget.kind === "backup") element = document.getElementById("school-backup-panel");
+      else if (todoTarget.kind === "profile") element = document.querySelector('.school-main input[name="volunteerNumber"]');
+      if (element) {
+        element.scrollIntoView({
+          block: "center",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+        element.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [todoTarget, tab, dashboard.data]);
+  const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history" | "request">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
   const batchBusy = useRef(false);
@@ -641,6 +631,7 @@ export default function VolunteerDashboard() {
     try {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerTodosKey }),
         queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
@@ -674,6 +665,7 @@ export default function VolunteerDashboard() {
       await operation();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: volunteerDashboardKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerTodosKey }),
         queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
@@ -746,6 +738,29 @@ export default function VolunteerDashboard() {
       </main>
     );
   }
+  function openTodo(item: VolunteerTodo, entry?: VolunteerTodoEntry) {
+    void queryClient
+      .invalidateQueries({ queryKey: volunteerDashboardKey })
+      .then(() => {
+        if (item.kind === "approval") {
+          setTab(student ? "records" : "hours");
+          setStudentHoursView("review");
+        } else if (item.kind === "registrations") setTab("accounts");
+        else if (item.kind === "profile" || item.kind === "backup") setTab("profile");
+        else {
+          setTab("records");
+          setStudentHoursView("mine");
+        }
+        todoSequence.current += 1;
+        setTodoTarget({
+          kind: item.kind,
+          enrollmentId: entry?.enrollmentId,
+          registrationId: entry?.registrationId,
+          request: todoSequence.current,
+        });
+      })
+      .catch((error) => setNotice({ message: getErrorMessage(error), error: true }));
+  }
   const visibleTasks = data.tasks.filter((task) => !student || !task.hidden);
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
@@ -793,6 +808,7 @@ export default function VolunteerDashboard() {
               </select>
             </label>
           </details>
+          <VolunteerTodos onOpen={openTodo} />
           <VolunteerThemeSwitch />
           <Button variant="neutral" onClick={() => void logout()}>
             退出
@@ -811,6 +827,7 @@ export default function VolunteerDashboard() {
                 onClick={() => {
                   const changePage = () => {
                     setTab(key);
+                    setTodoTarget(undefined);
                     setNotice(undefined);
                   };
                   if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -840,7 +857,7 @@ export default function VolunteerDashboard() {
         <main className="school-main">
           <div className="school-page-title">
             <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
-            {student && tab === "records" && (studentHoursView === "mine" || !data.canReviewDelegatedTasks) && (
+            {student && tab === "records" && studentHoursView === "mine" && (
               <div>
                 <span className="school-muted">已获义工时</span>
                 <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
@@ -881,7 +898,7 @@ export default function VolunteerDashboard() {
             )}
             {tab === "records" && student && (
               <>
-                {data.canReviewDelegatedTasks && (
+                {
                   <nav className="school-nav school-report-nav" aria-label="义工时子栏">
                     <button
                       type="button"
@@ -892,21 +909,34 @@ export default function VolunteerDashboard() {
                     </button>
                     <button
                       type="button"
-                      aria-current={studentHoursView === "review" ? "page" : undefined}
-                      onClick={() => setStudentHoursView("review")}
+                      aria-current={studentHoursView === "request" ? "page" : undefined}
+                      onClick={() => setStudentHoursView("request")}
                     >
-                      待审批
+                      申请录入
                     </button>
-                    <button
-                      type="button"
-                      aria-current={studentHoursView === "history" ? "page" : undefined}
-                      onClick={() => setStudentHoursView("history")}
-                    >
-                      审批记录
-                    </button>
+                    {data.canReviewDelegatedTasks && (
+                      <>
+                        <button
+                          type="button"
+                          aria-current={studentHoursView === "review" ? "page" : undefined}
+                          onClick={() => setStudentHoursView("review")}
+                        >
+                          待审批
+                        </button>
+                        <button
+                          type="button"
+                          aria-current={studentHoursView === "history" ? "page" : undefined}
+                          onClick={() => setStudentHoursView("history")}
+                        >
+                          审批记录
+                        </button>
+                      </>
+                    )}
                   </nav>
-                )}
-                {data.canReviewDelegatedTasks && studentHoursView !== "mine" ? (
+                }
+                {studentHoursView === "request" ? (
+                  <VolunteerStudentRequest run={run} />
+                ) : data.canReviewDelegatedTasks && studentHoursView !== "mine" ? (
                   <EnrollmentList
                     items={data.delegatedReviews.filter((item) =>
                       studentHoursView === "review" ? item.status === "submitted" : item.canRevokeReview,
@@ -923,6 +953,8 @@ export default function VolunteerDashboard() {
             )}
             {tab === "hours" && (teacher || admin) && (
               <VolunteerHoursReport
+                key={todoTarget?.request ?? "default"}
+                initialView={todoTarget?.kind === "approval" ? "review" : "overview"}
                 pendingCount={data.enrollments.filter((item) => item.status === "submitted").length}
                 dateFormatter={dateFormatter}
                 review={
@@ -984,7 +1016,7 @@ export default function VolunteerDashboard() {
                     )}
                     {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
                     {data.registrations.map((r) => (
-                      <div className="school-request" key={r.id}>
+                      <div className="school-request mu-focus" id={`school-registration-${r.id}`} tabIndex={-1} key={r.id}>
                         <strong>{r.name}</strong>
                         <p>
                           {r.username}
@@ -1029,7 +1061,7 @@ export default function VolunteerDashboard() {
             {tab === "profile" && (
               <div className="school-grid">
                 {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
-                {student && <StudentVolunteerNumber number={data.volunteerNumber} run={run} />}
+                <StudentVolunteerNumber number={data.volunteerNumber} run={run} />
                 {student && (
                   <form
                     className="school-card school-form"
@@ -1058,6 +1090,7 @@ export default function VolunteerDashboard() {
                   </form>
                 )}
                 <VolunteerPasswordForm />
+                {admin && <VolunteerBackups />}
                 {admin && <VolunteerUpdate />}
                 {admin && identity.data && (
                   <section className="school-card school-form">
@@ -1083,7 +1116,6 @@ export default function VolunteerDashboard() {
                     </label>
                   </section>
                 )}
-                {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
               </div>
             )}
           </fieldset>

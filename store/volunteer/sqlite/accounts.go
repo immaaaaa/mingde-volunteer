@@ -35,6 +35,24 @@ func (s *Store) ManagedAccounts(ctx context.Context, actor school.Actor) ([]scho
 	return accounts, rows.Err()
 }
 
+// ResetPassword replaces another active account's hash while protecting the original administrator.
+func (s *Store) ResetPassword(ctx context.Context, actor school.Actor, id int32, hash string) error {
+	if actor.Role != "admin" || actor.ID == id {
+		return school.ErrForbidden
+	}
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		var allowed bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM user u WHERE u.id=? AND u.row_status='NORMAL' AND NOT EXISTS(SELECT 1 FROM school_owner o WHERE o.user_id=u.id))`, id).Scan(&allowed); err != nil {
+			return err
+		}
+		if !allowed {
+			return school.ErrForbidden
+		}
+		_, err := s.users.UpdateUserTx(ctx, tx, &store.UpdateUser{ID: id, PasswordHash: new(hash), UpdatedTs: new(time.Now().Unix())})
+		return err
+	})
+}
+
 // ManageAccount promotes an account or removes its login identity while retaining business history.
 func (s *Store) ManageAccount(ctx context.Context, actor school.Actor, id int32, promote bool) error {
 	if actor.Role != "admin" || actor.ID == id {

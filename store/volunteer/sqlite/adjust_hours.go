@@ -44,15 +44,18 @@ func (s *Store) changeAward(ctx context.Context, who school.Actor, id, revision,
 		if err != nil {
 			return err
 		}
+		var repeated bool
+		if err := tx.QueryRowContext(ctx, "SELECT repeat_entry FROM school_enrollment WHERE id=?", id).Scan(&repeated); err != nil {
+			return err
+		}
+		if repeated {
+			aligned = true
+		}
 		if oldMinutes == minutes && !aligned {
 			return nil
 		}
 		if aligned && (checkIn != "" || checkOut != "") {
-			var activity string
-			if err := tx.QueryRowContext(ctx, "SELECT t.starts_at FROM school_task t JOIN school_enrollment e ON e.task_id=t.id WHERE e.id=?", id).Scan(&activity); err != nil {
-				return err
-			}
-			in, out, err := attendanceTimes(activity, checkIn, checkOut)
+			in, out, err := enrollmentParticipationTimes(ctx, tx, id, checkIn, checkOut)
 			if err != nil {
 				return err
 			}
@@ -73,7 +76,11 @@ func (s *Store) changeAward(ctx context.Context, who school.Actor, id, revision,
 			if err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", start, stamp.Add(time.Duration(minutes)*time.Minute).Format(time.RFC3339), id); err != nil {
+			end := stamp.Add(time.Duration(minutes) * time.Minute).Format(time.RFC3339)
+			if _, _, err := enrollmentParticipationTimes(ctx, tx, id, start, end); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", start, end, id); err != nil {
 				return err
 			}
 		}

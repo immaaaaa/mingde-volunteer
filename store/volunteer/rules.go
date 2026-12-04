@@ -50,7 +50,7 @@ func NormalizeTask(task *Task, original Task, now time.Time) error {
 		return InvalidInput("请输入有效的活动时间")
 	}
 	task.StartsAt = start.UTC().Format(time.RFC3339)
-	if task.StartsAt != original.StartsAt && !start.After(now) {
+	if !task.AllowRepeat && task.StartsAt != original.StartsAt && !start.After(now) {
 		return InvalidInput("活动时间必须晚于当前时间")
 	}
 	deadline, err := time.Parse(time.RFC3339, task.Deadline)
@@ -61,8 +61,19 @@ func NormalizeTask(task *Task, original Task, now time.Time) error {
 	if task.Deadline != original.Deadline && !deadline.After(now) {
 		return InvalidInput("报名截止时间必须晚于当前时间")
 	}
-	if deadline.After(start) {
+	if !task.AllowRepeat && original.ParticipationEnd == "" && deadline.After(start) {
 		return InvalidInput("报名截止时间不能晚于活动时间")
+	}
+	if task.AllowRepeat {
+		first, firstErr := time.Parse(time.DateOnly, task.ParticipationStart)
+		last, lastErr := time.Parse(time.DateOnly, task.ParticipationEnd)
+		if firstErr != nil || lastErr != nil || last.Before(first) || first.Year() < 1900 || last.Year() >= 9999 {
+			return InvalidInput("请填写有效的可参与起止日期")
+		}
+		zone := time.FixedZone("Asia/Shanghai", 8*60*60)
+		if start.In(zone).Format(time.DateOnly) < task.ParticipationStart || start.In(zone).Format(time.DateOnly) > task.ParticipationEnd || deadline.In(zone).Format(time.DateOnly) > task.ParticipationEnd {
+			return InvalidInput("活动时间与报名截止须在可参与日期范围内结束")
+		}
 	}
 	if !validHourMinutes(task.EstimatedMinutes) {
 		return invalidHours

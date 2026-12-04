@@ -50,12 +50,14 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
     const day = dateKey(activity.startsAt);
     return day.startsWith(period) ? [{ activity, day }] : [];
   });
-  const activityOptions = visibleActivities.map(({ activity }) => activity);
+  const activityOptions = [...new Map(visibleActivities.map(({ activity }) => [activity.id, activity])).values()];
   const activeActivityId = activityOptions.some((activity) => activity.id === Number(activityId)) ? activityId : "";
   const projectIds = new Set(activityOptions.filter(({ id }) => !activeActivityId || id === Number(activeActivityId)).map(({ id }) => id));
   const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const studentFilter = terms.length > 0;
-  const activityRecords = approved.data.records.filter((record) => projectIds.has(record.taskId));
+  const activityRecords = approved.data.records.filter(
+    (record) => projectIds.has(record.taskId) && dateKey(record.startsAt).startsWith(period),
+  );
   const matchingRecords = activityRecords.filter((record) =>
     terms.every((term) =>
       [record.studentName, record.studentUsername, record.taskTitle].some((value) => value.toLowerCase().includes(term)),
@@ -64,7 +66,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   const records = matchingRecords;
   const matchingProjectIds = studentFilter ? new Set(records.map((record) => record.taskId)) : projectIds;
   const days = new Map<string, CalendarDay>();
-  let activityCount = 0;
+  const countedActivities = new Set<number>();
   for (const { activity, day } of visibleActivities) {
     if (!matchingProjectIds.has(activity.id)) continue;
     let bucket = days.get(day);
@@ -73,7 +75,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
       days.set(day, bucket);
     }
     bucket.activities.push(activity);
-    activityCount++;
+    countedActivities.add(activity.id);
   }
   let hours = 0;
   const studentTotals = new Map<number, { record: VolunteerHourRecord; hours: number; tasks: number }>();
@@ -98,7 +100,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
     ? [...days].filter(([date]) => date.startsWith(selectedDate)).flatMap(([, day]) => day.activities)
     : [];
   const summary = [
-    { label: "志愿活动", value: `${activityCount} 项`, icon: CalendarDays },
+    { label: "志愿活动", value: `${countedActivities.size} 项`, icon: CalendarDays },
     { label: "获批学生", value: `${new Set(records.map((record) => record.studentId)).size} 人`, icon: Users },
     { label: "获批工时", value: formatHourTenths(hours), icon: Clock3 },
   ];

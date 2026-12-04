@@ -101,8 +101,12 @@ func TestVolunteerWorkflow(t *testing.T) {
 	signatureImage.Set(5, 5, color.Black)
 	require.NoError(t, png.Encode(&signature, signatureImage))
 	login := func(name string) string {
+		loginPassword := password
+		if name == "student1" || name == "student2" || name == "reviewer1" {
+			loginPassword = name
+		}
 		response := expect(200, "AuthService/SignIn", "", map[string]any{
-			"passwordCredentials": map[string]string{"username": name, "password": password},
+			"passwordCredentials": map[string]string{"username": name, "password": loginPassword},
 		})
 		var result struct{ AccessToken string }
 		require.NoError(t, json.Unmarshal(response, &result))
@@ -161,7 +165,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(403, "VolunteerService/SetStudentPhone", teacher, map[string]string{"phone": "13800138000"})
 	expect(400, "VolunteerService/SetStudentPhone", students[0], map[string]string{"phone": "123"})
 	expect(400, "VolunteerService/SubmitRegistration", "", duplicate)
-	expect(403, "VolunteerService/BindVolunteerNumber", teacher, map[string]string{"volunteerNumber": "009999"})
+	expect(200, "VolunteerService/BindVolunteerNumber", teacher, map[string]string{"volunteerNumber": "009999"})
 	expect(400, "VolunteerService/BindVolunteerNumber", students[1], map[string]string{"volunteerNumber": "000001"})
 	reviewer := login("reviewer1")
 	expect(403, "VolunteerService/ListReviewerCandidates", reviewer, map[string]any{})
@@ -331,9 +335,11 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, signInSheet, `<mergeCell ref="G4:G14"/>`)
 
 	status, _ = call("PUT", "/api/volunteer/images/icon", winner, "image/png", bytes.NewReader(photo.Bytes()))
-	require.Equal(t, 403, status)
+	require.Equal(t, 404, status)
 	status, _ = call("PUT", "/api/volunteer/images/avatar", winner, "image/png", bytes.NewReader(photo.Bytes()))
-	require.Equal(t, 403, status)
+	require.Equal(t, 404, status)
+	status, _ = call("PUT", "/api/volunteer/images/icon", admin, "image/png", bytes.NewReader(photo.Bytes()))
+	require.Equal(t, 404, status)
 	status, _ = call("GET", "/api/volunteer/images/avatar", winner, "", nil)
 	require.Equal(t, 404, status)
 
@@ -632,14 +638,19 @@ func TestVolunteerWorkflow(t *testing.T) {
 	for _, account := range []struct{ name, token string }{
 		{"admin", admin}, {"teacher1", teacher}, {"student1", students[0]},
 	} {
+		currentPassword := password
+		if account.name == "student1" {
+			currentPassword = account.name
+		}
+		accountChange := map[string]string{"currentPassword": currentPassword, "newPassword": newPassword}
 		wrong := expect(400, changePassword, account.token, map[string]string{"currentPassword": "wrong", "newPassword": newPassword})
 		require.Contains(t, string(wrong), "当前密码不正确")
-		expect(400, changePassword, account.token, map[string]string{"currentPassword": password, "newPassword": "short"})
-		expect(400, changePassword, account.token, map[string]string{"currentPassword": password, "newPassword": password})
-		expect(200, changePassword, account.token, change)
+		expect(400, changePassword, account.token, map[string]string{"currentPassword": currentPassword, "newPassword": "short"})
+		expect(400, changePassword, account.token, map[string]string{"currentPassword": currentPassword, "newPassword": currentPassword})
+		expect(200, changePassword, account.token, accountChange)
 		expect(401, "VolunteerService/GetDashboard", account.token, map[string]any{})
 		expect(400, "AuthService/SignIn", "", map[string]any{
-			"passwordCredentials": map[string]string{"username": account.name, "password": password},
+			"passwordCredentials": map[string]string{"username": account.name, "password": currentPassword},
 		})
 		expect(200, "AuthService/SignIn", "", map[string]any{
 			"passwordCredentials": map[string]string{"username": account.name, "password": newPassword},
@@ -675,6 +686,13 @@ func TestVolunteerWorkflow(t *testing.T) {
 		case "admin":
 			code, _ = call("DELETE", accountPath, adminSession.AccessToken, "", nil)
 			require.Equal(t, 403, code)
+		case "student2":
+			code, _ = call("POST", accountPath+"/reset-password", otherTeacher, "", nil)
+			require.Equal(t, 403, code)
+			code, _ = call("POST", accountPath+"/reset-password", adminSession.AccessToken, "", nil)
+			require.Equal(t, 204, code)
+			expect(401, "VolunteerService/GetDashboard", students[1], map[string]any{})
+			login("student2")
 		case "teacher2":
 			code, _ = call("PUT", accountPath+"/administrator", otherTeacher, "", nil)
 			require.Equal(t, 403, code)

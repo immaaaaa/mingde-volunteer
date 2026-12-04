@@ -122,6 +122,9 @@ func newHTTPServer(ctx context.Context, profile *profile.Profile, store *store.S
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create API handler")
 	}
+	if volunteer {
+		s.Secret = apiService.Secret
+	}
 	frontendService := frontend.NewFrontendService(profile, store)
 	if volunteer {
 		mux.Handle("/", frontendService.Handler(apiHandler))
@@ -191,6 +194,8 @@ func (s *Server) Start() error {
 
 	if !s.volunteer {
 		s.startBackgroundJobs()
+	} else {
+		s.apiService.StartVolunteerJobs()
 	}
 	return nil
 }
@@ -219,6 +224,7 @@ func (s *Server) Shutdown(ctx context.Context) {
 	defer cancel()
 
 	slog.Info("server shutting down")
+	s.apiService.StopVolunteerJobs()
 
 	s.closeLongLivedConnections()
 	s.shutdownHTTPServer(ctx)

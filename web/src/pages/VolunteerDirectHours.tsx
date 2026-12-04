@@ -27,7 +27,8 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
   const [conflictsOpen, setConflictsOpen] = useState(false);
   const [error, setError] = useState("");
   const task = dashboard?.tasks.find((entry) => String(entry.id) === taskId);
-  const existing = (id: number) => records?.records.find((record) => record.taskId === Number(taskId) && record.studentId === id);
+  const existing = (id: number) =>
+    !task?.allowRepeat ? records?.records.find((record) => record.taskId === Number(taskId) && record.studentId === id) : undefined;
   const conflicts = rows.filter((row) => existing(row.id));
 
   function update(id: number, changes: Partial<Row>) {
@@ -190,45 +191,47 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
         <>
           <fieldset className="school-form">
             <legend>统一填写已选学生</legend>
-            <label>
-              批准工时（小时）
-              <input
-                type="number"
-                min={1 / 60}
-                max="24"
-                step="any"
-                value={bulkHours}
-                onChange={(event) => {
-                  setBulkHours(event.target.value);
-                  setBulkCheckOut(volunteerCheckout(bulkCheckIn, event.target.value));
-                }}
-              />
-            </label>
-            <label>
-              签到时间
-              <input
-                type="datetime-local"
-                step={volunteerTimeStep(bulkCheckIn)}
-                value={bulkCheckIn}
-                onChange={(event) => {
-                  setBulkCheckIn(event.target.value);
-                  setBulkCheckOut(volunteerCheckout(event.target.value, bulkHours));
-                }}
-              />
-            </label>
-            <label>
-              签退时间
-              <input
-                type="datetime-local"
-                step={volunteerTimeStep(bulkCheckOut)}
-                value={bulkCheckOut}
-                onChange={(event) => {
-                  setBulkCheckOut(event.target.value);
-                  const amount = volunteerDuration(bulkCheckIn, event.target.value);
-                  if (amount) setBulkHours(amount);
-                }}
-              />
-            </label>
+            <div className="school-review-time-grid">
+              <label>
+                批准工时（小时）
+                <input
+                  type="number"
+                  min={1 / 60}
+                  max="24"
+                  step="any"
+                  value={bulkHours}
+                  onChange={(event) => {
+                    setBulkHours(event.target.value);
+                    setBulkCheckOut(volunteerCheckout(bulkCheckIn, event.target.value));
+                  }}
+                />
+              </label>
+              <label>
+                签到时间
+                <input
+                  type="datetime-local"
+                  step={volunteerTimeStep(bulkCheckIn)}
+                  value={bulkCheckIn}
+                  onChange={(event) => {
+                    setBulkCheckIn(event.target.value);
+                    setBulkCheckOut(volunteerCheckout(event.target.value, bulkHours));
+                  }}
+                />
+              </label>
+              <label>
+                签退时间
+                <input
+                  type="datetime-local"
+                  step={volunteerTimeStep(bulkCheckOut)}
+                  value={bulkCheckOut}
+                  onChange={(event) => {
+                    setBulkCheckOut(event.target.value);
+                    const amount = volunteerDuration(bulkCheckIn, event.target.value);
+                    if (amount) setBulkHours(amount);
+                  }}
+                />
+              </label>
+            </div>
             <Button
               type="button"
               variant="neutral"
@@ -250,7 +253,7 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
           <label>
             粘贴学生姓名（每行一个）
             <textarea
-              rows={8}
+              rows={2}
               disabled={!candidates}
               value={names}
               onChange={(event) => {
@@ -312,7 +315,7 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
                       {student.name} · {student.username} {current?.status === "approved" ? "（已有获批记录）" : ""}
                     </label>
                     {row && (
-                      <div className="school-form">
+                      <div className="school-review-time-grid">
                         <label>
                           批准工时
                           <input

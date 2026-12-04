@@ -90,6 +90,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
           <Field.Root name="month">
             <Field.Label>活动月份</Field.Label>
             <Input
+              className="school-export-month"
               type="month"
               required
               value={month}
@@ -160,7 +161,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                     <p className="mu-body text-mu-text-secondary">
                       {batch.state === "archived"
                         ? "此批次的工时已变更，请核对外部系统。下载内容为原始归档文件。"
-                        : "此批次的工时已变更，请按最新工时重新导出。"}
+                        : "此批次的工时或签名已变更，请按最新信息重新导出。"}
                     </p>
                   )}
                   <div className="school-actions">
@@ -205,7 +206,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
             if (!open) setPackageWarning(undefined);
           }}
           title="部分记录尚未补齐"
-          description={`${packageWarning.missing} 条记录缺少签名、签到时间或学生资料，导出后对应内容将留空。批次已保存当前信息；补齐后请取消批次并重新导出。`}
+          description={`${packageWarning.missing} 条记录缺少签名、签到时间或学生资料，导出后对应内容将留空。补齐后请重新导出；若原批次仍待归档，请先取消原批次。`}
           confirmLabel="继续导出"
           cancelLabel="稍后处理"
           onConfirm={async () => {

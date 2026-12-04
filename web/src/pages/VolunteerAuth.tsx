@@ -1,6 +1,6 @@
 import { Button } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -27,19 +27,22 @@ export function AccountFields({ student = false }: { student?: boolean }) {
           <input name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="1[0-9]{10}" required />
         </label>
       )}
-      <label>
-        密码
-        <input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
-      </label>
+      {!student && (
+        <label>
+          密码
+          <input name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" />
+        </label>
+      )}
+      {student && <p className="school-muted">初始密码为学号，登录后可在设置中修改。</p>}
     </>
   );
 }
 
-export function VolunteerNumberField() {
+export function VolunteerNumberField({ defaultValue }: { defaultValue?: string }) {
   return (
     <label>
       义工号
-      <input name="volunteerNumber" required maxLength={40} autoCapitalize="none" spellCheck={false} />
+      <input name="volunteerNumber" defaultValue={defaultValue} required maxLength={40} autoCapitalize="none" spellCheck={false} />
     </label>
   );
 }
@@ -58,7 +61,8 @@ export function accountValues(form: HTMLFormElement) {
 export default function VolunteerAuth({ signup = false }: { signup?: boolean }) {
   const { currentUser } = useAuth();
   const { profile, initialize } = useInstance();
-  const [notice, setNotice] = useState("");
+  const [searchParams] = useSearchParams();
+  const [notice, setNotice] = useState(searchParams.get("restored") === "1" ? "数据已恢复，请使用备份中的账号和密码重新登录。" : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const setup = profile.needsSetup;
@@ -80,7 +84,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
         setNotice("管理员已创建，请登录。");
       } else {
         await volunteerServiceClient.submitRegistration(values);
-        setNotice("申请已提交。管理员批准后，可用学号和密码登录。");
+        setNotice("申请已提交。批准后使用学号登录，初始密码为学号。");
       }
       form.reset();
     } catch (err) {
@@ -116,7 +120,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             </Button>
           </form>
         ) : (
-          <PasswordSignInForm redirectPath="/" />
+          <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />
         )}
         {!setup && (
           <Link className="school-auth-link" to={signup ? "/auth" : "/auth/signup"}>

@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
@@ -18,6 +19,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	coreuser "github.com/usememos/memos/core/user"
+	"github.com/usememos/memos/core/volunteerbackup"
 	pb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/proto/gen/api/apiconnect"
 	"github.com/usememos/memos/server/auth"
@@ -26,6 +28,11 @@ import (
 )
 
 type volunteerService struct {
+	dataMu      sync.RWMutex
+	backupOp    sync.Mutex
+	maintenance atomic.Bool
+	backups     *volunteerbackup.Manager
+	refreshAuth func() error
 	updateMu    sync.Mutex
 	api         *APIService
 	store       school.Repository
@@ -40,6 +47,24 @@ const (
 
 // NewVolunteerHandler exposes school routes and only the upstream calls needed for sign-in and local setup.
 func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Repository) (http.Handler, error) {
+	backups, err := volunteerbackup.Open(s.Store.GetDataDir(), s.Profile.Version, db)
+	if err != nil {
+		return nil, err
+	}
+	recovered, err := backups.Recover(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if recovered {
+		s.Store.InvalidateCaches(ctx)
+		basic, err := s.Store.GetInstanceBasicSetting(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if basic.SecretKey != "" {
+			s.Secret = basic.SecretKey
+		}
+	}
 	files, err := openManagedDirectory(ctx, filepath.Join(s.Store.GetDataDir(), "proofs"), db.HasProof)
 	if err != nil {
 		return nil, err
@@ -48,7 +73,8 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	if err != nil {
 		return nil, err
 	}
-	service := &volunteerService{api: s, store: db, proofDir: files, taskFileDir: taskFiles}
+	service := &volunteerService{api: s, store: db, proofDir: files, taskFileDir: taskFiles, backups: backups}
+	s.volunteer = service
 	upstream, err := s.NewHandler(ctx)
 	if err != nil {
 		return nil, err
@@ -58,7 +84,27 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 		connect.WithInterceptors(NewMetadataInterceptor(), NewRecoveryInterceptor(false), NewAuthInterceptor(authorizer)),
 		connect.WithReadMaxBytes(64<<10))
 	mux := http.NewServeMux()
-	mux.Handle(rpcPath, rpc)
+	service.refreshAuth = func() error {
+		nextUpstream, err := s.NewHandler(ctx)
+		if err != nil {
+			return err
+		}
+		nextAuthorizer := NewAuthorizer(s.Store, s.Secret).WithRateLimiter(s.RateLimiter)
+		_, nextRPC := apiconnect.NewVolunteerServiceHandler(service, connect.WithInterceptors(NewMetadataInterceptor(), NewRecoveryInterceptor(false), NewAuthInterceptor(nextAuthorizer)), connect.WithReadMaxBytes(64<<10))
+		upstream, rpc = nextUpstream, nextRPC
+		return nil
+	}
+	mux.Handle(rpcPath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { rpc.ServeHTTP(w, r) }))
+	mux.HandleFunc("GET /api/volunteer/todos", service.todos)
+	mux.HandleFunc("POST /api/volunteer/todos/read", service.readTodos)
+	mux.HandleFunc("GET /api/volunteer/backups", service.listBackups)
+	mux.HandleFunc("POST /api/volunteer/backups", service.createBackup)
+	mux.HandleFunc("PUT /api/volunteer/backups/settings", service.backupSettings)
+	mux.HandleFunc("POST /api/volunteer/backups/import", service.importBackup)
+	mux.HandleFunc("GET /api/volunteer/backups/{id}/preview", service.previewBackup)
+	mux.HandleFunc("GET /api/volunteer/backups/{id}/download", service.downloadBackup)
+	mux.HandleFunc("DELETE /api/volunteer/backups/{id}", service.deleteBackup)
+	mux.HandleFunc("POST /api/volunteer/backups/restore", service.restoreBackup)
 	mux.HandleFunc("POST /api/volunteer/tasks", service.saveTask)
 	mux.HandleFunc("PUT /api/volunteer/tasks/{id}", service.saveTask)
 	mux.HandleFunc("DELETE /api/volunteer/tasks/{id}", service.deleteTask)
@@ -67,6 +113,8 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("GET /api/volunteer/monthly-attendance", service.monthlyAttendance)
 	mux.HandleFunc("GET /api/volunteer/activity-dates", service.activityDates)
 	mux.HandleFunc("GET /api/volunteer/accounts", service.managedAccounts)
+	mux.HandleFunc("POST /api/volunteer/accounts/{id}/reset-password", service.resetAccountPassword)
+	mux.HandleFunc("POST /api/volunteer/request-hours", service.requestHours)
 	mux.HandleFunc("POST /api/volunteer/update", service.installUpdate)
 	mux.HandleFunc("GET /api/volunteer/identity", service.identity)
 	mux.HandleFunc("PUT /api/volunteer/identity", service.identity)
@@ -85,7 +133,6 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/signature", service.signEnrollment)
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
 	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)
-	mux.HandleFunc("PUT /api/volunteer/images/{kind}", service.putImage)
 	mux.HandleFunc("GET /api/volunteer/hours-exports/{id}", service.downloadHoursExport)
 	mux.HandleFunc("GET /api/volunteer/hours-exports/{id}/package", service.downloadHoursPackage)
 	var bootstrap sync.Mutex
@@ -123,6 +170,20 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		setAPIResponseNoStoreHeaders(w.Header())
+		if service.maintenance.Load() {
+			w.Header().Set("Retry-After", "5")
+			http.Error(w, "系统正在恢复数据，请稍后重新登录。", http.StatusServiceUnavailable)
+			return
+		}
+		control := strings.HasPrefix(r.URL.Path, "/api/volunteer/backups") || (r.URL.Path == "/api/volunteer/update" && r.Method == http.MethodPost)
+		if !control {
+			service.dataMu.RLock()
+			defer service.dataMu.RUnlock()
+			if service.maintenance.Load() {
+				http.Error(w, "系统正在恢复数据，请稍后重新登录。", http.StatusServiceUnavailable)
+				return
+			}
+		}
 		mux.ServeHTTP(w, r)
 	}), nil
 }
@@ -147,16 +208,18 @@ func registrationInput(req *pb.VolunteerRegistrationInput, student bool) (school
 	application := school.Registration{
 		Username: strings.TrimSpace(req.GetUsername()), Name: strings.TrimSpace(req.GetName()), ClassName: strings.TrimSpace(req.GetClassName()),
 	}
+	password := req.GetPassword()
 	if student {
+		password = application.Username
 		application.VolunteerNumber = req.GetVolunteerNumber()
 		application.Phone = req.GetPhone()
 	}
-	if coreuser.ValidateUsername(application.Username) != nil || len(req.GetPassword()) < schoolPasswordMinBytes || len(req.GetPassword()) > schoolPasswordMaxBytes ||
+	if coreuser.ValidateUsername(application.Username) != nil || (!student && len(password) < schoolPasswordMinBytes) || len(password) > schoolPasswordMaxBytes ||
 		application.Name == "" || utf8.RuneCountInString(application.Name) > 40 ||
 		utf8.RuneCountInString(application.ClassName) > 40 {
 		return application, school.ErrInvalid
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	application.Hash = string(hash)
 	return application, err
 }
@@ -267,7 +330,7 @@ func (s *volunteerService) ClaimTask(ctx context.Context, req *connect.Request[p
 	if err := validateSignature(signature); err != nil {
 		return emptyResponse(err)
 	}
-	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId(), signature))
+	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId(), signature, req.Msg.GetCheckIn(), req.Msg.GetCheckOut()))
 }
 
 func validateSignature(signature []byte) error {
@@ -329,11 +392,13 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 		return nil, serviceError(err)
 	}
 	result := &pb.VolunteerDashboard{Name: a.Name, Role: a.Role}
-	if a.Role == "student" {
+	{
 		result.VolunteerNumber, err = s.store.VolunteerNumber(ctx, a)
 		if err != nil {
 			return nil, serviceError(err)
 		}
+	}
+	if a.Role == "student" {
 		result.Phone, err = s.store.StudentPhone(ctx, a)
 		if err != nil {
 			return nil, serviceError(err)
@@ -350,7 +415,7 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 	}
 	for _, t := range tasks {
 		task := &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
-			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim, Hidden: t.Hidden, CanEdit: t.CanEdit}
+			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim, Hidden: t.Hidden, CanEdit: t.CanEdit, AllowRepeat: t.AllowRepeat, ParticipationStart: t.ParticipationStart, ParticipationEnd: t.ParticipationEnd}
 		if a.Role != "student" || t.ReviewerStudentID == a.ID {
 			task.ReviewerName = t.ReviewerName
 			task.ReviewerStudentId = t.ReviewerStudentID
@@ -399,7 +464,7 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 func enrollmentMessage(e school.Enrollment) *pb.VolunteerEnrollment {
 	return &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
 		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs,
-		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview, NeedsSignature: e.NeedsSignature}
+		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview, CheckIn: e.CheckIn, CheckOut: e.CheckOut, NeedsSignature: e.NeedsSignature}
 }
 
 func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {

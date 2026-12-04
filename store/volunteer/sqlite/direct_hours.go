@@ -12,7 +12,7 @@ import (
 
 // EnterHours records a batch atomically, preserving existing proof and signatures.
 func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.DirectHoursBatch) error {
-	return s.recordHoursBatch(ctx, who, &batch)
+	return s.recordHoursBatch(ctx, who, &batch, false)
 }
 
 // ImportHours commits valid students while retaining per-student failure messages.
@@ -25,7 +25,7 @@ func (s *Store) ImportHours(ctx context.Context, who school.Actor, batch school.
 		current := batch
 		current.TaskID = result.TaskID
 		current.Entries = []school.DirectHoursEntry{entry}
-		if err := s.recordHoursBatch(ctx, who, &current); err != nil {
+		if err := s.recordHoursBatch(ctx, who, &current, false); err != nil {
 			if errors.Is(err, school.ErrForbidden) {
 				return result, err
 			}
@@ -41,7 +41,7 @@ func (s *Store) ImportHours(ctx context.Context, who school.Actor, batch school.
 	return result, nil
 }
 
-func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *school.DirectHoursBatch) error {
+func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *school.DirectHoursBatch, personal bool) error {
 	if who.Role != "teacher" && who.Role != "admin" && who.Role != "student" {
 		return school.ErrForbidden
 	}
@@ -50,9 +50,15 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var startsAt string
+		var repeat bool
 		if who.Role == "student" {
 			var allowed bool
-			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_task WHERE id=? AND reviewer_student_id=? AND deleted_at IS NULL)", batch.TaskID, who.ID).Scan(&allowed); err != nil {
+			query := "SELECT EXISTS(SELECT 1 FROM school_task WHERE id=? AND reviewer_student_id=? AND deleted_at IS NULL)"
+			args := []any{batch.TaskID, who.ID}
+			if personal {
+				query = "SELECT EXISTS(SELECT 1 FROM school_task WHERE id=? AND deleted_at IS NULL AND (hidden=0 OR EXISTS(SELECT 1 FROM school_enrollment e WHERE e.task_id=school_task.id AND e.student_id=?)))"
+			}
+			if err := tx.QueryRowContext(ctx, query, args...).Scan(&allowed); err != nil {
 				return err
 			}
 			if !allowed {
@@ -77,7 +83,7 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 				return err
 			}
 		} else {
-			err := tx.QueryRowContext(ctx, "SELECT starts_at FROM school_task WHERE id=? AND deleted_at IS NULL", batch.TaskID).Scan(&startsAt)
+			err := tx.QueryRowContext(ctx, "SELECT starts_at,allow_repeat FROM school_task WHERE id=? AND deleted_at IS NULL", batch.TaskID).Scan(&startsAt, &repeat)
 			if errors.Is(err, sql.ErrNoRows) {
 				return school.InvalidInput("活动不存在或已删除")
 			}
@@ -104,7 +110,7 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 			}
 			var in, out any
 			if item.CheckIn != "" || item.CheckOut != "" {
-				checkIn, checkOut, err := attendanceTimes(startsAt, item.CheckIn, item.CheckOut)
+				checkIn, checkOut, err := participationTimes(ctx, tx, batch.TaskID, item.StudentID, 0, item.CheckIn, item.CheckOut)
 				if err != nil {
 					return err
 				}
@@ -130,13 +136,23 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 					return school.InvalidInput("签到签退时长与录入工时不一致")
 				}
 			}
+			if repeat && (item.CheckIn == "" || item.CheckOut == "") {
+				return school.InvalidInput("长期活动须填写本次参与的签到签退时间")
+			}
 			var id, revision int32
 			var status string
-			err := tx.QueryRowContext(ctx, "SELECT id,status,review_revision FROM school_enrollment WHERE task_id=? AND student_id=?", batch.TaskID, item.StudentID).Scan(&id, &status, &revision)
+			err := tx.QueryRowContext(ctx, "SELECT id,status,review_revision FROM school_enrollment WHERE task_id=? AND student_id=? AND ?=0 ORDER BY id DESC LIMIT 1", batch.TaskID, item.StudentID, repeat).Scan(&id, &status, &revision)
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
 			if err == nil {
+				if who.Role == "student" && personal && (status == "claimed" || status == "returned") {
+					_, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET status='submitted',entered_by=?,requested_minutes=?,check_in=?,check_out=?,signature_required=1,review_reason='',review_revision=review_revision+1 WHERE id=?", who.ID, item.Minutes, in, out, id)
+					if err != nil {
+						return err
+					}
+					continue
+				}
 				if who.Role == "student" {
 					return school.InvalidInput("该学生已有活动记录，请由教师处理")
 				}
@@ -150,13 +166,13 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 					return school.InvalidInput("学生记录已变化，请刷新并重新选择")
 				}
 				_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status='approved',review_reason='',reviewed_by=?,reviewed_at=?,review_revision=review_revision+1,signature_required=1,
-					check_in=?,check_out=? WHERE id=?`, who.ID, now(), in, out, id)
+					check_in=?,check_out=?,entered_by=? WHERE id=?`, who.ID, now(), in, out, who.ID, id)
 			} else {
 				if item.Choice != "" {
 					return school.ErrConflict
 				}
-				err = tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,status,reviewed_by,reviewed_at,check_in,check_out,signature_required)
-					VALUES (?,?,'approved',?,?,?,?,1) RETURNING id`, batch.TaskID, item.StudentID, who.ID, now(), in, out).Scan(&id)
+				err = tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,status,reviewed_by,reviewed_at,check_in,check_out,signature_required,repeat_entry,entered_by)
+					VALUES (?,?,'approved',?,?,?,?,1,?,?) RETURNING id`, batch.TaskID, item.StudentID, who.ID, now(), in, out, repeat, who.ID).Scan(&id)
 			}
 			if err != nil {
 				return err
@@ -180,7 +196,29 @@ func (s *Store) SignEnrollment(ctx context.Context, who school.Actor, id int32, 
 	if who.Role != "student" {
 		return school.ErrForbidden
 	}
-	result, err := s.db.ExecContext(ctx, `UPDATE school_enrollment SET signature=?
+	return s.transact(ctx, func(tx *sql.Tx) error {
+		result, err := tx.ExecContext(ctx, `UPDATE school_enrollment SET signature=?
 		WHERE id=? AND student_id=? AND status='approved' AND signature_required=1 AND signature IS NULL`, signature, id, who.ID)
-	return changed(result, err)
+		if err := changed(result, err); err != nil {
+			return err
+		}
+		var pending bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM school_hours_export_item i JOIN school_hours_export b ON b.id=i.export_id WHERE i.enrollment_id=? AND i.active=1 AND b.state='pending')`, id).Scan(&pending); err != nil {
+			return err
+		}
+		if pending {
+			return revokeExportItem(ctx, tx, id, now())
+		}
+		return nil
+	})
+}
+
+// RequestHours submits the authenticated student's own award for staff approval.
+func (s *Store) RequestHours(ctx context.Context, who school.Actor, batch school.DirectHoursBatch) error {
+	if who.Role != "student" || batch.TaskID < 1 || len(batch.Entries) != 1 {
+		return school.ErrForbidden
+	}
+	batch.Entries[0].StudentID = who.ID
+	batch.Entries[0].Choice = ""
+	return s.recordHoursBatch(ctx, who, &batch, true)
 }

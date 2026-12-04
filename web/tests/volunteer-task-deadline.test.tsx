@@ -12,6 +12,20 @@ vi.mock("@/components/MemoEditor/edit/components/AudioRecorderPanel", () => ({ A
 vi.mock("@/pages/VolunteerTaskMedia", () => ({ TaskFilePreview: () => null, TaskLocationPicker: () => null }));
 
 describe("volunteer task deadline", () => {
+  it("keeps ordinary activities as default and exposes a period for repeat participation", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2028-01-31T16:00:00Z"));
+    render(<VolunteerTaskComposer run={vi.fn()} />);
+    fireEvent.focus(screen.getByPlaceholderText("写下要发布的任务…"));
+    const toggle = screen.getByRole("checkbox", { name: "允许重复参与（长期活动）" }) as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    expect(screen.queryByLabelText("可参与开始日期")).toBeNull();
+    fireEvent.change(screen.getByLabelText("活动时间（北京时间）"), { target: { value: "2099-11-01T09:00" } });
+    fireEvent.click(toggle);
+    expect((screen.getByLabelText("可参与开始日期") as HTMLInputElement).value).toBe("2028-02-01");
+    expect((screen.getByLabelText("可参与结束日期") as HTMLInputElement).value).toBe("2028-02-29");
+    expect((screen.getByLabelText("可参与结束日期") as HTMLInputElement).required).toBe(true);
+    clock.mockRestore();
+  });
   it("follows new activity times until edited and can resume following", () => {
     render(<VolunteerTaskComposer run={vi.fn()} />);
     fireEvent.focus(screen.getByPlaceholderText("写下要发布的任务…"));

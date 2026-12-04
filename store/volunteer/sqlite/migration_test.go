@@ -69,10 +69,10 @@ func TestOpenUpgradesSchoolProfiles(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, missing)
 	require.NoError(t, s.BindVolunteerNumber(ctx, studentActor, " 00001 "))
-	require.ErrorIs(t, s.BindVolunteerNumber(ctx, studentActor, "00002"), school.ErrConflict)
+	require.NoError(t, s.BindVolunteerNumber(ctx, studentActor, "00002"))
 	number, err := s.VolunteerNumber(ctx, studentActor)
 	require.NoError(t, err)
-	require.Equal(t, "00001", number)
+	require.Equal(t, "00002", number)
 }
 
 func TestAdjustedHoursAlignCheckout(t *testing.T) {

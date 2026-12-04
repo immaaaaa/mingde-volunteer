@@ -1,0 +1,108 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, Dialog } from "@usememos/ui";
+import { Bell, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useVolunteerTodos, type VolunteerTodo, type VolunteerTodoEntry, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
+import { getErrorMessage } from "@/lib/error";
+import { showErrorToast } from "@/lib/toast";
+import { schoolFetch } from "@/lib/volunteer-http";
+
+const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Shanghai",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTodo, entry?: VolunteerTodoEntry) => void }) {
+  const { data, error, refetch } = useVolunteerTodos();
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const reading = useRef("");
+  useEffect(() => {
+    if (!open || !data) return;
+    const items = data.items.filter((item) => item.unread).map(({ key, version }) => ({ key, version }));
+    if (!items.length) return;
+    const signature = JSON.stringify(items);
+    if (reading.current === signature) return;
+    reading.current = signature;
+    void schoolFetch("todos/read", { method: "POST", body: JSON.stringify({ items }) })
+      .then(() => client.invalidateQueries({ queryKey: volunteerTodosKey }))
+      .catch((error) => {
+        reading.current = "";
+        showErrorToast(getErrorMessage(error));
+      });
+  }, [open, data, client]);
+  function navigate(item: VolunteerTodo, entry?: VolunteerTodoEntry) {
+    setOpen(false);
+    onOpen(item, entry);
+  }
+  return (
+    <>
+      <Button
+        type="button"
+        variant="neutral"
+        icon={<Bell />}
+        aria-label={data?.unread ? `待办提醒，${data.unread} 项未读` : "待办提醒"}
+        onClick={() => {
+          reading.current = "";
+          setOpen(true);
+        }}
+      >
+        待办
+        {data && data.unread > 0 && <span className="school-pending-badge">{data.unread > 99 ? "99+" : data.unread}</span>}
+      </Button>
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Popup className="school-todo-popup">
+          <Dialog.Title>待办提醒</Dialog.Title>
+          <Dialog.Description>
+            {data ? `待处理 ${data.pending} 条 · 未读 ${data.unread} 项` : "正在读取待办…"}，处理完成后自动消失。
+          </Dialog.Description>
+          <p className="school-muted">打开提醒仅标为已读，不会清除未完成事项。</p>
+          {error && (
+            <div role="alert">
+              <p>{getErrorMessage(error)}</p>
+              <Button variant="neutral" onClick={() => void refetch()}>
+                重新读取
+              </Button>
+            </div>
+          )}
+          {data?.items.length === 0 && <p className="school-empty">暂无待处理事项。</p>}
+          <div className="school-todo-list">
+            {data?.items.map((item) => (
+              <section key={item.key} className="school-todo-item">
+                <div className="school-card-title">
+                  <h3>{item.title}</h3>
+                  <span className="school-tag">{item.count} 条</span>
+                </div>
+                <p className="school-muted">{item.detail}</p>
+                {item.entries && item.entries.length > 1 ? (
+                  <details>
+                    <summary>
+                      查看并处理 <ChevronDown className="mu-icon-sm" aria-hidden="true" />
+                    </summary>
+                    <ul>
+                      {item.entries.map((entry) => (
+                        <li key={`${entry.enrollmentId}-${entry.registrationId}`}>
+                          <Button variant="ghost" onClick={() => navigate(item, entry)}>
+                            {entry.label}
+                            {entry.checkIn && ` · ${dateFormatter.format(new Date(entry.checkIn))}`}
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (
+                  <Button variant="neutral" size="sm" onClick={() => navigate(item, item.entries?.[0])}>
+                    去处理
+                  </Button>
+                )}
+              </section>
+            ))}
+          </div>
+        </Dialog.Popup>
+      </Dialog.Root>
+    </>
+  );
+}

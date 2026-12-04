@@ -36,7 +36,7 @@ function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat
   return (
     <>
       <label className="school-report-filter">
-        搜索记录
+        <span>搜索记录</span>
         <Input
           type="search"
           placeholder="任务、学生、学号、义工号、班级或教师"
@@ -125,14 +125,16 @@ export default function VolunteerHoursReport({
   dateFormatter,
   review,
   pendingCount,
+  initialView = "overview",
   run,
 }: {
   dateFormatter: Intl.DateTimeFormat;
   review: ReactNode;
   pendingCount: number;
+  initialView?: "overview" | "review";
   run: VolunteerAction;
 }) {
-  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "direct">("overview");
+  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "direct">(initialView);
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">

@@ -15,11 +15,21 @@ type Account struct {
 // Repository is the school persistence boundary. Implementations must preserve
 // atomic account approval, enrollment review and export reservation.
 type Repository interface {
+	TodoItems(context.Context, Actor) ([]Todo, error)
+	TodoReadVersions(context.Context, Actor) (map[string]string, error)
+	MarkTodosRead(context.Context, Actor, []TodoReceipt) error
+	BackupDatabase(context.Context, string) error
+	InspectBackupDatabase(context.Context, string) (BackupDatabaseInfo, error)
+	BackupFileReferences(context.Context, string) ([]string, error)
+	PrepareRestoreDatabase(context.Context, string) error
+	RestoreDatabase(context.Context, string) error
 	Identity(context.Context, Actor) (Identity, error)
 	SwitchRole(context.Context, Actor, string) error
 	ChangeRole(context.Context, Actor, int32, string) error
 	ManagedAccounts(context.Context, Actor) ([]ManagedAccount, error)
 	ManageAccount(ctx context.Context, actor Actor, id int32, promote bool) error
+	ResetPassword(context.Context, Actor, int32, string) error
+	RequestHours(context.Context, Actor, DirectHoursBatch) error
 	Actor(context.Context, Account) (Actor, error)
 	Register(context.Context, Registration) error
 	CreateTeacher(context.Context, Actor, Registration) error
@@ -39,7 +49,7 @@ type Repository interface {
 	ActivityDates(context.Context, Actor) ([]ActivityDate, error)
 	TaskAttendance(context.Context, Actor, int32) (ActivityDate, []AttendanceEntry, error)
 	MonthlyAttendance(context.Context, Actor, time.Time, time.Time) ([]MonthlyAttendanceEntry, error)
-	Claim(context.Context, Actor, int32, []byte) error
+	Claim(context.Context, Actor, int32, []byte, ...string) error
 	CancelClaim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
 	Review(context.Context, Actor, int32, bool, int32, string, ...string) error
@@ -50,7 +60,6 @@ type Repository interface {
 	TaskAttachment(context.Context, Actor, string) (TaskAttachment, error)
 	HasTaskAttachment(context.Context, string) (bool, error)
 	Image(context.Context, string, int32) (string, []byte, error)
-	PutImage(context.Context, string, int32, string, []byte) error
 	HoursRecords(context.Context, Actor, bool) ([]HourRecord, error)
 	SetAttendance(context.Context, Actor, int32, string, string) error
 	EnrollmentTimes(context.Context, Actor, int32) (string, string, error)

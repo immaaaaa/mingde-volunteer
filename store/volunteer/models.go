@@ -3,6 +3,42 @@ package volunteer
 
 import "errors"
 
+// Todo is an actionable, permission-scoped view of current school records.
+type Todo struct {
+	Key     string      `json:"key"`
+	Version string      `json:"version"`
+	Kind    string      `json:"kind"`
+	Title   string      `json:"title"`
+	Detail  string      `json:"detail"`
+	Count   int         `json:"count"`
+	Unread  bool        `json:"unread"`
+	Entries []TodoEntry `json:"entries"`
+}
+
+// TodoEntry identifies a single record inside an activity's grouped reminder.
+type TodoEntry struct {
+	EnrollmentID   int32  `json:"enrollmentId"`
+	RegistrationID int32  `json:"registrationId"`
+	Label          string `json:"label"`
+	CheckIn        string `json:"checkIn"`
+}
+
+// TodoReceipt marks the exact displayed revision as read without resolving it.
+type TodoReceipt struct {
+	Key     string `json:"key"`
+	Version string `json:"version"`
+}
+
+// BackupDatabaseInfo describes an inspected school database without private account data.
+type BackupDatabaseInfo struct {
+	SchoolSchema     int    `json:"schoolSchema"`
+	FoundationSchema string `json:"foundationSchema"`
+	Accounts         int    `json:"accounts"`
+	Activities       int    `json:"activities"`
+	ApprovedRecords  int    `json:"approvedRecords"`
+	ApprovedMinutes  int64  `json:"approvedMinutes"`
+}
+
 // ManagedAccount is the school administrator's account directory entry.
 type ManagedAccount struct {
 	Owner     bool   `json:"owner"`
@@ -139,6 +175,8 @@ type Task struct {
 	ID, Capacity, EstimatedMinutes, Claimed                       int32
 	Title, Description, Location, StartsAt, Deadline, TeacherName string
 	CanClaim, Hidden, CanEdit                                     bool
+	AllowRepeat                                                   bool
+	ParticipationStart, ParticipationEnd                          string
 }
 
 // Enrollment is the student's progress and any approved hours.
@@ -149,6 +187,7 @@ type Enrollment struct {
 	ReviewRevision                                  int32
 	CanRevokeReview                                 bool
 	NeedsSignature                                  bool
+	CheckIn, CheckOut                               string
 }
 
 // Proof holds the stable key and metadata of a disk-backed image.

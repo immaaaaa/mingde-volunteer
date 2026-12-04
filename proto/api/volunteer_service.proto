@@ -53,11 +53,16 @@ message VolunteerPublishTaskRequest {
   int32 estimated_minutes = 7;
   int32 reviewer_student_id = 8;
   VolunteerTaskCoordinates coordinates = 9;
+  bool allow_repeat = 10;
+  string participation_start = 11;
+  string participation_end = 12;
 }
 
 message VolunteerClaimTaskRequest {
   int32 task_id = 1;
   bytes signature_png = 2;
+  string check_in = 3;
+  string check_out = 4;
 }
 
 message VolunteerReviewCompletionRequest {
@@ -104,6 +109,9 @@ message VolunteerTask {
   repeated VolunteerTaskAttachment attachments = 15;
   bool hidden = 16;
   bool can_edit = 17;
+  bool allow_repeat = 18;
+  string participation_start = 19;
+  string participation_end = 20;
 }
 
 message VolunteerTaskCoordinates {
@@ -132,6 +140,8 @@ message VolunteerEnrollment {
   int32 review_revision = 11;
   bool can_revoke_review = 12;
   bool needs_signature = 13;
+  string check_in = 14;
+  string check_out = 15;
 }
 
 message VolunteerTeacherProfile {

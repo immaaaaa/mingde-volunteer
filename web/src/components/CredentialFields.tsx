@@ -5,6 +5,7 @@ import { useTranslate } from "@/utils/i18n";
 
 interface Props {
   idPrefix: string;
+  usernameLabel?: string;
   username: string;
   password: string;
   passwordAutoComplete: "current-password" | "new-password";
@@ -18,6 +19,7 @@ interface Props {
 // Username + password field pair shared by the sign-in and sign-up forms.
 const CredentialFields = ({
   idPrefix,
+  usernameLabel,
   username,
   password,
   passwordAutoComplete,
@@ -33,7 +35,7 @@ const CredentialFields = ({
   return (
     <>
       <Field.Root invalid={invalid}>
-        <Field.Label>{t("common.username")}</Field.Label>
+        <Field.Label>{usernameLabel ?? t("common.username")}</Field.Label>
         <Input
           id={`${idPrefix}-username`}
           type="text"
