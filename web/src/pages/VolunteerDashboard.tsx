@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -18,15 +18,19 @@ import {
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
+import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
+import VolunteerDirectHours from "./VolunteerDirectHours";
+import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
+import VolunteerUpdate from "./VolunteerUpdate";
 
 const images = "image/jpeg,image/png";
 const statusLabels: Record<string, string> = {
@@ -46,7 +50,7 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   minute: "2-digit",
 });
 
-type Tab = "tasks" | "records" | "hours" | "accounts" | "profile";
+type Tab = "tasks" | "records" | "hours" | "accounts" | "profile" | "exports" | "direct";
 
 export async function approveVolunteerBatch(entries: { label: string; operation: () => Promise<unknown> }[]) {
   const failures: string[] = [];
@@ -272,8 +276,29 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
 
 function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; student: boolean; run: Action }) {
   const [signing, setSigning] = useState(false);
+  const { data: activityDashboard } = useVolunteerDashboard();
+  const activity = activityDashboard?.tasks.find((task) => task.id === item.taskId);
+  const [reviewHours, setReviewHours] = useState(String(item.estimatedMinutes / 60));
+  const [reviewStart, setReviewStart] = useState(activity ? localVolunteerTime(activity.startsAt) : "");
+  const [reviewEnd, setReviewEnd] = useState(
+    activity ? volunteerCheckout(localVolunteerTime(activity.startsAt), String(item.estimatedMinutes / 60)) : "",
+  );
   const canSubmit = student && (item.status === "claimed" || item.status === "returned");
   const canReview = !student && item.status === "submitted";
+  const reviewTimes = useQuery({
+    queryKey: ["volunteer-review-times", item.id],
+    enabled: canReview,
+    queryFn: async () => (await schoolFetch(`enrollments/${item.id}/attendance`)).json() as Promise<{ checkIn: string; checkOut: string }>,
+  });
+  useEffect(() => {
+    if (!reviewTimes.data) return;
+    const start = localVolunteerTime(reviewTimes.data.checkIn);
+    const end = localVolunteerTime(reviewTimes.data.checkOut);
+    setReviewStart(start);
+    setReviewEnd(end);
+    setReviewHours(volunteerDuration(start, end));
+  }, [reviewTimes.data]);
+
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -286,13 +311,19 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
     const button = (e.nativeEvent as SubmitEvent).submitter;
     const data = new FormData(e.currentTarget);
     const approve = (button as HTMLButtonElement | null)?.value !== "return";
+    if (approve && !volunteerDuration(reviewStart, reviewEnd)) return;
+
     void run(
       () =>
-        api.reviewCompletion({
-          enrollmentId: item.id,
-          approve,
-          minutes: Math.round(Number(data.get("approvedHours")) * 60),
-          reason: String(data.get("reason")),
+        schoolFetch(`enrollments/${item.id}/review`, {
+          method: "POST",
+          body: JSON.stringify({
+            approve,
+            minutes: Math.round(Number(data.get("approvedHours")) * 60),
+            reason: String(data.get("reason")),
+            checkIn: approve ? new Date(`${reviewStart}+08:00`).toISOString() : "",
+            checkOut: approve ? new Date(`${reviewEnd}+08:00`).toISOString() : "",
+          }),
         }),
       approve ? "已批准并计入工时。" : "已退回补交。",
     );
@@ -356,10 +387,39 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             <input
               type="number"
               name="approvedHours"
-              min={0.1}
+              min={1 / 60}
               max={24}
-              step={0.1}
-              defaultValue={(Math.max(1, Math.round(item.estimatedMinutes / 6)) / 10).toFixed(1)}
+              step="any"
+              value={reviewHours}
+              onChange={(event) => {
+                setReviewHours(event.target.value);
+                setReviewEnd(volunteerCheckout(reviewStart, event.target.value));
+              }}
+            />
+          </label>
+          <label>
+            签到时间
+            <input
+              type="datetime-local"
+              step={volunteerTimeStep(reviewStart)}
+              value={reviewStart}
+              onChange={(event) => {
+                setReviewStart(event.target.value);
+                setReviewEnd(volunteerCheckout(event.target.value, reviewHours));
+              }}
+            />
+          </label>
+          <label>
+            签退时间
+            <input
+              type="datetime-local"
+              step={volunteerTimeStep(reviewEnd)}
+              value={reviewEnd}
+              onChange={(event) => {
+                setReviewEnd(event.target.value);
+                const value = volunteerDuration(reviewStart, event.target.value);
+                if (value) setReviewHours(value);
+              }}
             />
           </label>
           <label>
@@ -367,7 +427,13 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             <textarea name="reason" maxLength={600} />
           </label>
           <div className="school-actions">
-            <Button type="submit" name="decision" value="approve" variant="primary">
+            <Button
+              type="submit"
+              name="decision"
+              value="approve"
+              variant="primary"
+              disabled={!reviewTimes.data || !volunteerDuration(reviewStart, reviewEnd)}
+            >
               批准工时
             </Button>
             <Button type="submit" name="decision" value="return" variant="neutral">
@@ -557,6 +623,10 @@ export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
+  const identity = useQuery({
+    queryKey: ["volunteer-identity"],
+    queryFn: async () => (await schoolFetch("identity")).json() as Promise<{ id: number; roles: string[]; owner: boolean }>,
+  });
   const [tab, setTab] = useState<Tab>("tasks");
   const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
@@ -654,6 +724,20 @@ export default function VolunteerDashboard() {
             <Button type="submit" variant="primary" disabled={busy}>
               保存并继续
             </Button>
+            {identity.data?.roles.includes("admin") && (
+              <Button
+                type="button"
+                variant="neutral"
+                onClick={() =>
+                  void run(async () => {
+                    await schoolFetch("identity", { method: "PUT", body: JSON.stringify({ role: "admin" }) });
+                    await queryClient.resetQueries();
+                  }, "已切回管理员身份。")
+                }
+              >
+                切回管理员
+              </Button>
+            )}
             <Button type="button" variant="ghost" onClick={() => void logout()}>
               退出登录
             </Button>
@@ -662,19 +746,53 @@ export default function VolunteerDashboard() {
       </main>
     );
   }
+  const visibleTasks = data.tasks.filter((task) => !student || !task.hidden);
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
-  tabs.push(["profile", "个人资料"]);
-  const tabIcons = { tasks: LayoutGrid, records: Clock3, hours: Clock3, accounts: Users, profile: UserRound };
+  if (admin || teacher) tabs.push(["exports", "数据导出"]);
+  if (student && data.canReviewDelegatedTasks) tabs.push(["direct", "直接录入"]);
+  tabs.push(["profile", "设置"]);
+  const tabIcons = {
+    tasks: LayoutGrid,
+    records: Clock3,
+    hours: Clock3,
+    accounts: Users,
+    profile: UserRound,
+    exports: CalendarDays,
+    direct: Clock3,
+  };
 
   return (
     <div className="school-shell">
       <header className="school-header">
         <VolunteerBrand />
         <div className="school-actions">
-          <span>
-            {data.name} · {roleLabels[data.role]}
-          </span>
+          <details className="school-identity-menu">
+            <summary>
+              {data.name} · {roleLabels[data.role]}
+            </summary>
+            <label>
+              切换身份
+              <select
+                aria-label="切换身份"
+                value={data.role}
+                onChange={(event) => {
+                  const role = event.target.value;
+                  void run(async () => {
+                    await schoolFetch("identity", { method: "PUT", body: JSON.stringify({ role }) });
+                    setTab("tasks");
+                    await queryClient.resetQueries();
+                  }, "身份已切换。");
+                }}
+              >
+                {(identity.data?.roles ?? [data.role]).map((role) => (
+                  <option key={role} value={role}>
+                    {roleLabels[role]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </details>
           <VolunteerThemeSwitch />
           <Button variant="neutral" onClick={() => void logout()}>
             退出
@@ -737,15 +855,15 @@ export default function VolunteerDashboard() {
           <fieldset className="school-content" disabled={busy} aria-busy={busy}>
             {tab === "tasks" && (
               <>
-                {teacher && (
+                {(teacher || admin) && (
                   <>
                     <VolunteerTaskComposer run={run} />
                     <h2 className="school-task-list-title mu-label">我发布的任务</h2>
                   </>
                 )}
-                {data.tasks.length ? (
+                {visibleTasks.length ? (
                   <div className="school-grid">
-                    {data.tasks.map((task) => (
+                    {visibleTasks.map((task) => (
                       <TaskCard
                         key={task.id}
                         task={task}
@@ -819,6 +937,8 @@ export default function VolunteerDashboard() {
                 run={run}
               />
             )}
+            {tab === "exports" && (admin || teacher) && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
+            {tab === "direct" && student && data.canReviewDelegatedTasks && <VolunteerDirectHours run={run} delegated />}
             {tab === "accounts" && (admin || teacher) && (
               <>
                 <div className="school-grid">
@@ -938,7 +1058,31 @@ export default function VolunteerDashboard() {
                   </form>
                 )}
                 <VolunteerPasswordForm />
-                <ImageForm kind="avatar" title="个人头像" run={run} />
+                {admin && <VolunteerUpdate />}
+                {admin && identity.data && (
+                  <section className="school-card school-form">
+                    <h3>调整角色</h3>
+                    <label>
+                      本账号的业务身份
+                      <select
+                        aria-label="本账号业务身份"
+                        defaultValue=""
+                        onChange={(event) => {
+                          const role = event.target.value;
+                          if (role && identity.data)
+                            void run(async () => {
+                              await schoolFetch(`accounts/${identity.data.id}/role`, { method: "PUT", body: JSON.stringify({ role }) });
+                              await identity.refetch();
+                            }, "业务身份已添加，可在顶部姓名菜单切换。");
+                        }}
+                      >
+                        <option value="">请选择</option>
+                        <option value="teacher">教师</option>
+                        <option value="student">学生</option>
+                      </select>
+                    </label>
+                  </section>
+                )}
                 {admin && <ImageForm kind="icon" title="校园图标" run={run} />}
               </div>
             )}

@@ -7,6 +7,8 @@ interface ManagedAccount {
   username: string;
   name: string;
   role: string;
+  owner: boolean;
+  canDemote: boolean;
 }
 
 export const volunteerAccountsKey = ["volunteer-accounts"] as const;
@@ -27,9 +29,10 @@ export const useVolunteerDashboard = () =>
     queryFn: () => volunteerServiceClient.getDashboard({}),
   });
 
-export const useVolunteerHoursRecords = () =>
+export const useVolunteerHoursRecords = (enabled = true) =>
   useQuery({
     queryKey: [...volunteerHoursKey, "all"],
+    enabled,
     queryFn: () => volunteerServiceClient.getHoursRecords({}),
   });
 

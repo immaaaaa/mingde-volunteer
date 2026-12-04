@@ -26,6 +26,7 @@ import (
 )
 
 type volunteerService struct {
+	updateMu    sync.Mutex
 	api         *APIService
 	store       school.Repository
 	proofDir    string
@@ -66,15 +67,21 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("GET /api/volunteer/monthly-attendance", service.monthlyAttendance)
 	mux.HandleFunc("GET /api/volunteer/activity-dates", service.activityDates)
 	mux.HandleFunc("GET /api/volunteer/accounts", service.managedAccounts)
+	mux.HandleFunc("POST /api/volunteer/update", service.installUpdate)
+	mux.HandleFunc("GET /api/volunteer/identity", service.identity)
+	mux.HandleFunc("PUT /api/volunteer/identity", service.identity)
+	mux.HandleFunc("PUT /api/volunteer/accounts/{id}/role", service.changeRole)
 	mux.HandleFunc("DELETE /api/volunteer/accounts/{id}", service.manageAccount)
 	mux.HandleFunc("PUT /api/volunteer/accounts/{id}/administrator", service.manageAccount)
 	mux.HandleFunc("GET /api/volunteer/task-files/{id}", service.readTaskAttachment)
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/submission", service.submit)
 	mux.HandleFunc("DELETE /api/volunteer/enrollments/{id}", service.cancelClaim)
 	mux.HandleFunc("PUT /api/volunteer/enrollments/{id}/attendance", service.setAttendance)
+	mux.HandleFunc("GET /api/volunteer/enrollments/{id}/attendance", service.setAttendance)
 	mux.HandleFunc("PUT /api/volunteer/attendance", service.setAttendanceBatch)
 	mux.HandleFunc("PUT /api/volunteer/enrollments/{id}/hours", service.adjustHours)
 	mux.HandleFunc("POST /api/volunteer/direct-hours", service.enterHours)
+	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/review", service.reviewWithTimes)
 	mux.HandleFunc("POST /api/volunteer/enrollments/{id}/signature", service.signEnrollment)
 	mux.HandleFunc("GET /api/volunteer/proofs/{id}", service.readProof)
 	mux.HandleFunc("GET /api/volunteer/images/{kind}", service.readImage)

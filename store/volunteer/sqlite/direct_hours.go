@@ -12,7 +12,37 @@ import (
 
 // EnterHours records a batch atomically, preserving existing proof and signatures.
 func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.DirectHoursBatch) error {
-	if who.Role != "teacher" && who.Role != "admin" {
+	return s.recordHoursBatch(ctx, who, &batch)
+}
+
+// ImportHours commits valid students while retaining per-student failure messages.
+func (s *Store) ImportHours(ctx context.Context, who school.Actor, batch school.DirectHoursBatch) (school.DirectHoursResult, error) {
+	result := school.DirectHoursResult{TaskID: batch.TaskID, Imported: []int32{}, Failed: map[int32]string{}}
+	if len(batch.Entries) == 0 || len(batch.Entries) > 1000 {
+		return result, school.ErrInvalid
+	}
+	for _, entry := range batch.Entries {
+		current := batch
+		current.TaskID = result.TaskID
+		current.Entries = []school.DirectHoursEntry{entry}
+		if err := s.recordHoursBatch(ctx, who, &current); err != nil {
+			if errors.Is(err, school.ErrForbidden) {
+				return result, err
+			}
+			if !errors.Is(err, school.ErrInvalid) && !errors.Is(err, school.ErrConflict) {
+				return result, err
+			}
+			result.Failed[entry.StudentID] = err.Error()
+		} else {
+			result.TaskID = current.TaskID
+			result.Imported = append(result.Imported, entry.StudentID)
+		}
+	}
+	return result, nil
+}
+
+func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *school.DirectHoursBatch) error {
+	if who.Role != "teacher" && who.Role != "admin" && who.Role != "student" {
 		return school.ErrForbidden
 	}
 	if len(batch.Entries) == 0 || len(batch.Entries) > 1000 {
@@ -20,6 +50,15 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var startsAt string
+		if who.Role == "student" {
+			var allowed bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_task WHERE id=? AND reviewer_student_id=? AND deleted_at IS NULL)", batch.TaskID, who.ID).Scan(&allowed); err != nil {
+				return err
+			}
+			if !allowed {
+				return school.ErrForbidden
+			}
+		}
 		if batch.TaskID == 0 {
 			start, err := time.Parse(time.RFC3339, batch.StartsAt)
 			if err != nil || strings.TrimSpace(batch.Title) == "" || len(batch.Title) > 250 || strings.TrimSpace(batch.Description) == "" || len(batch.Description) > 10000 {
@@ -32,8 +71,8 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 				return err
 			}
 			startsAt = start.UTC().Format(time.RFC3339)
-			err = tx.QueryRowContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes)
-				VALUES (?,?,?,'',?,?,10000,?) RETURNING id`, who.ID, batch.Title, batch.Description, startsAt, startsAt, batch.EstimatedMinutes).Scan(&batch.TaskID)
+			err = tx.QueryRowContext(ctx, `INSERT INTO school_task(teacher_id,title,description,location,starts_at,deadline,capacity,estimated_minutes,publisher_role)
+				VALUES (?,?,?,'',?,?,10000,?,?) RETURNING id`, who.ID, batch.Title, batch.Description, startsAt, startsAt, batch.EstimatedMinutes, who.Role).Scan(&batch.TaskID)
 			if err != nil {
 				return err
 			}
@@ -57,7 +96,7 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 			}
 			var eligible bool
 			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM school_profile p JOIN user u ON u.id=p.user_id
-				WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' AND u.role='USER')`, item.StudentID).Scan(&eligible); err != nil {
+				WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' )`, item.StudentID).Scan(&eligible); err != nil {
 				return err
 			}
 			if !eligible {
@@ -71,6 +110,26 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 				}
 				in, out = checkIn, checkOut
 			}
+			if in == nil {
+				stamp, err := time.Parse(time.RFC3339, startsAt)
+				if err != nil {
+					return err
+				}
+				in = startsAt
+				out = stamp.Add(time.Duration(item.Minutes) * time.Minute).Format(time.RFC3339)
+			} else {
+				start, err := time.Parse(time.RFC3339, in.(string))
+				if err != nil {
+					return err
+				}
+				end, err := time.Parse(time.RFC3339, out.(string))
+				if err != nil {
+					return err
+				}
+				if int32(end.Sub(start)/time.Minute) != item.Minutes {
+					return school.InvalidInput("签到签退时长与录入工时不一致")
+				}
+			}
 			var id, revision int32
 			var status string
 			err := tx.QueryRowContext(ctx, "SELECT id,status,review_revision FROM school_enrollment WHERE task_id=? AND student_id=?", batch.TaskID, item.StudentID).Scan(&id, &status, &revision)
@@ -78,6 +137,9 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 				return err
 			}
 			if err == nil {
+				if who.Role == "student" {
+					return school.InvalidInput("该学生已有活动记录，请由教师处理")
+				}
 				if status == "approved" {
 					return school.InvalidInput("学生已有获批工时，请在原记录中调整")
 				}
@@ -98,6 +160,12 @@ func (s *Store) EnterHours(ctx context.Context, who school.Actor, batch school.D
 			}
 			if err != nil {
 				return err
+			}
+			if who.Role == "student" {
+				if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET status='submitted',entered_by=?,requested_minutes=?,reviewed_by=NULL,reviewed_at=NULL WHERE id=?", who.ID, item.Minutes, id); err != nil {
+					return err
+				}
+				continue
 			}
 			if _, err = tx.ExecContext(ctx, "INSERT INTO school_credit(enrollment_id,minutes) VALUES (?,?)", id, item.Minutes); err != nil {
 				return err

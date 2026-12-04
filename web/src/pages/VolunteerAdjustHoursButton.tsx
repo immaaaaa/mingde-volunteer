@@ -2,13 +2,22 @@ import { Button, Dialog } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
+import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
 
 export default function VolunteerAdjustHoursButton({ record, run }: { record: VolunteerHourRecord; run: VolunteerAction }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [checkIn, setCheckIn] = useState(localVolunteerTime(record.checkIn));
+  const [checkOut, setCheckOut] = useState(localVolunteerTime(record.checkOut));
+  const [hours, setHours] = useState(volunteerDuration(localVolunteerTime(record.checkIn), localVolunteerTime(record.checkOut)));
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!volunteerDuration(checkIn, checkOut)) {
+      setError("签退须晚于签到且时长不超过 24 小时。");
+      return;
+    }
     const values = new FormData(event.currentTarget);
     const minutes = Math.round(Number(values.get("hours")) * 60);
     const reason = String(values.get("reason"));
@@ -17,7 +26,14 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
       try {
         await schoolFetch(`enrollments/${record.enrollmentId}/hours`, {
           method: "PUT",
-          body: JSON.stringify({ minutes, reason, revision: record.reviewRevision, align: values.get("align") === "on" }),
+          body: JSON.stringify({
+            minutes,
+            reason,
+            revision: record.reviewRevision,
+            align: true,
+            checkIn: new Date(`${checkIn}+08:00`).toISOString(),
+            checkOut: new Date(`${checkOut}+08:00`).toISOString(),
+          }),
         });
       } catch (cause) {
         setError(getErrorMessage(cause));
@@ -41,15 +57,50 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
             <form className="school-form" onSubmit={submit}>
               <label>
                 批准工时（小时）
-                <input name="hours" type="number" min="0.1" max="24" step="0.1" defaultValue={record.approvedHourTenths / 10} required />
+                <input
+                  name="hours"
+                  type="number"
+                  min={1 / 60}
+                  max="24"
+                  step="any"
+                  value={hours}
+                  onChange={(event) => {
+                    setHours(event.target.value);
+                    setCheckOut(volunteerCheckout(checkIn, event.target.value));
+                  }}
+                  required
+                />
               </label>
               <label>
                 调整原因（选填）
                 <textarea name="reason" maxLength={2000} />
               </label>
               <label>
-                <input type="checkbox" name="align" defaultChecked />
-                对齐签到时间，按批准工时自动计算并保存签退时间
+                签到时间
+                <input
+                  type="datetime-local"
+                  step={volunteerTimeStep(checkIn)}
+                  required
+                  value={checkIn}
+                  onChange={(event) => {
+                    setCheckIn(event.target.value);
+                    setCheckOut(volunteerCheckout(event.target.value, hours));
+                  }}
+                />
+              </label>
+              <label>
+                签退时间
+                <input
+                  type="datetime-local"
+                  step={volunteerTimeStep(checkOut)}
+                  required
+                  value={checkOut}
+                  onChange={(event) => {
+                    setCheckOut(event.target.value);
+                    const value = volunteerDuration(checkIn, event.target.value);
+                    if (value) setHours(value);
+                  }}
+                />
               </label>
               {record.exportState === "pending" && <p>修改后，待归档批次将作废，需要重新导出。</p>}
               {record.exportState === "archived" && <p>修改后，请核对外部系统中的已归档记录。</p>}

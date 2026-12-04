@@ -15,6 +15,9 @@ type Account struct {
 // Repository is the school persistence boundary. Implementations must preserve
 // atomic account approval, enrollment review and export reservation.
 type Repository interface {
+	Identity(context.Context, Actor) (Identity, error)
+	SwitchRole(context.Context, Actor, string) error
+	ChangeRole(context.Context, Actor, int32, string) error
 	ManagedAccounts(context.Context, Actor) ([]ManagedAccount, error)
 	ManageAccount(ctx context.Context, actor Actor, id int32, promote bool) error
 	Actor(context.Context, Account) (Actor, error)
@@ -39,7 +42,7 @@ type Repository interface {
 	Claim(context.Context, Actor, int32, []byte) error
 	CancelClaim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
-	Review(context.Context, Actor, int32, bool, int32, string) error
+	Review(context.Context, Actor, int32, bool, int32, string, ...string) error
 	RevokeReview(ctx context.Context, actor Actor, enrollmentID, reviewRevision int32) error
 	Enrollments(context.Context, Actor, bool) ([]Enrollment, error)
 	Proof(context.Context, Actor, string) (Proof, error)
@@ -50,9 +53,12 @@ type Repository interface {
 	PutImage(context.Context, string, int32, string, []byte) error
 	HoursRecords(context.Context, Actor, bool) ([]HourRecord, error)
 	SetAttendance(context.Context, Actor, int32, string, string) error
+	EnrollmentTimes(context.Context, Actor, int32) (string, string, error)
 	SetAttendanceBatch(context.Context, Actor, []int32, string, string) error
 	AdjustHours(context.Context, Actor, int32, int32, int32, string, ...bool) error
+	AdjustHoursWithTimes(context.Context, Actor, int32, int32, int32, string, string, string) error
 	EnterHours(context.Context, Actor, DirectHoursBatch) error
+	ImportHours(context.Context, Actor, DirectHoursBatch) (DirectHoursResult, error)
 	SignEnrollment(context.Context, Actor, int32, []byte) error
 	HoursExportRepository
 }
@@ -77,9 +83,9 @@ type HoursExportScope struct {
 
 // ExportCredit is an approved credit available to include in a new batch.
 type ExportCredit struct {
-	EnrollmentID, StudentID, TaskID, Minutes                                         int32
-	Name, Number, Project, Description, Location, Phone, StartsAt, CheckIn, CheckOut string
-	Signature                                                                        []byte
+	EnrollmentID, StudentID, TaskID, Minutes                                                  int32
+	Name, Number, Project, Description, Location, Phone, StartsAt, CheckIn, CheckOut, ProofBy string
+	Signature                                                                                 []byte
 }
 
 // SummarizeCredits converts the selected credits to workbook rows inside the reservation transaction.

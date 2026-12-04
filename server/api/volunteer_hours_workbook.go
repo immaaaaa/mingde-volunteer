@@ -104,7 +104,12 @@ func hoursWorksheet(batch school.HoursExport, records []school.HoursExportRow) s
 		writeHoursCell(&sheet, row, 6, 9, record.CheckOut)
 		fmt.Fprintf(&sheet, `<c r="H%d" s="5"><v>%d.%d</v></c>`, row, record.HourTenths/10, record.HourTenths%10)
 		writeHoursCell(&sheet, row, 8, 5, "")
-		writeHoursCell(&sheet, row, 9, 10, batch.ProofBy)
+		proofBy := record.ProofBy
+		// Older frozen batches store their shared witness on the batch.
+		if proofBy == "" {
+			proofBy = batch.ProofBy
+		}
+		writeHoursCell(&sheet, row, 9, 10, proofBy)
 		sheet.WriteString(`</row>`)
 	}
 	sheet.WriteString(`</sheetData><mergeCells count="1"><mergeCell ref="A1:J1"/></mergeCells></worksheet>`)

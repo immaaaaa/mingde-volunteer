@@ -2,6 +2,7 @@ import { Button, Dialog } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
+import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
 
 function beijingTime(value: string) {
@@ -11,17 +12,25 @@ function beijingTime(value: string) {
 export default function VolunteerAttendanceButton({ record, run }: { record: VolunteerHourRecord; run: VolunteerAction }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const [checkIn, setCheckIn] = useState(beijingTime(record.checkIn));
+  const [checkOut, setCheckOut] = useState(beijingTime(record.checkOut));
+  const [hours, setHours] = useState(volunteerDuration(beijingTime(record.checkIn), beijingTime(record.checkOut)));
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!volunteerDuration(checkIn, checkOut)) {
+      setError("签退须晚于签到且时长不超过 24 小时。");
+      return;
+    }
     const values = new FormData(event.currentTarget);
-    const checkIn = new Date(`${values.get("checkIn")}+08:00`).toISOString();
-    const checkOut = new Date(`${values.get("checkOut")}+08:00`).toISOString();
+    const checkInAt = new Date(`${values.get("checkIn")}+08:00`).toISOString();
+    const checkOutAt = new Date(`${values.get("checkOut")}+08:00`).toISOString();
     setError("");
     void run(async () => {
       try {
         await schoolFetch(`enrollments/${record.enrollmentId}/attendance`, {
           method: "PUT",
-          body: JSON.stringify({ checkIn, checkOut }),
+          body: JSON.stringify({ checkIn: checkInAt, checkOut: checkOutAt }),
         });
       } catch (cause) {
         setError(getErrorMessage(cause));
@@ -45,7 +54,32 @@ export default function VolunteerAttendanceButton({ record, run }: { record: Vol
             <form className="school-form" onSubmit={submit}>
               <label>
                 签到时间（北京时间）
-                <input name="checkIn" type="datetime-local" step={300} defaultValue={beijingTime(record.checkIn)} required />
+                <input
+                  name="checkIn"
+                  type="datetime-local"
+                  step={volunteerTimeStep(checkIn)}
+                  value={checkIn}
+                  onChange={(event) => {
+                    setCheckIn(event.target.value);
+                    setCheckOut(volunteerCheckout(event.target.value, hours));
+                  }}
+                  required
+                />
+              </label>
+              <label>
+                工时（小时）
+                <input
+                  type="number"
+                  min={1 / 60}
+                  max={24}
+                  step="any"
+                  required
+                  value={hours}
+                  onChange={(event) => {
+                    setHours(event.target.value);
+                    setCheckOut(volunteerCheckout(checkIn, event.target.value));
+                  }}
+                />
               </label>
               {error && (
                 <p className="school-field-error" role="alert">
@@ -54,7 +88,18 @@ export default function VolunteerAttendanceButton({ record, run }: { record: Vol
               )}
               <label>
                 签退时间（北京时间）
-                <input name="checkOut" type="datetime-local" step={300} defaultValue={beijingTime(record.checkOut)} required />
+                <input
+                  name="checkOut"
+                  type="datetime-local"
+                  step={volunteerTimeStep(checkOut)}
+                  value={checkOut}
+                  onChange={(event) => {
+                    setCheckOut(event.target.value);
+                    const value = volunteerDuration(checkIn, event.target.value);
+                    if (value) setHours(value);
+                  }}
+                  required
+                />
               </label>
               <Dialog.Footer>
                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>

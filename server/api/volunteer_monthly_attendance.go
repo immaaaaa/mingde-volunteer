@@ -69,12 +69,12 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 	type rowRange struct{ first, last int }
 	var remarks []rowRange
 	zone := time.FixedZone("Asia/Shanghai", 8*60*60)
-	type groupSummary struct{ count, tenths int }
+	type groupSummary struct{ count, minutes int }
 	groups := make(map[int32]groupSummary)
 	for _, entry := range entries {
 		group := groups[entry.TaskID]
 		group.count++
-		group.tenths += int(school.HourTenths(entry.Minutes))
+		group.minutes += int(entry.Minutes)
 		groups[entry.TaskID] = group
 	}
 	for _, entry := range entries {
@@ -92,7 +92,7 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 			fmt.Fprintf(&sheet, `<row r="%d" ht="26" customHeight="1">`, row)
 			group := groups[entry.TaskID]
 			writeHoursCell(&sheet, row, 0, 12, fmt.Sprintf("%s · 活动日期：%s · %d 人次 / %d.%d 小时",
-				entry.Title, activity.In(zone).Format("2006/01/02"), group.count, group.tenths/10, group.tenths%10))
+				entry.Title, activity.In(zone).Format("2006/01/02"), group.count, school.HourTenths(int32(group.minutes))/10, school.HourTenths(int32(group.minutes))%10))
 			sheet.WriteString(`</row>`)
 			lastTask = entry.TaskID
 		}

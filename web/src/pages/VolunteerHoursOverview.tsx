@@ -46,9 +46,6 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   if (!activities.data || !approved.data) return <p role="status">正在读取活动总览…</p>;
 
   const period = scope === "year" ? year : month;
-  const years = [...new Set([today.slice(0, 4), ...activities.data.map((activity) => dateKey(activity.startsAt).slice(0, 4))])]
-    .sort()
-    .reverse();
   const visibleActivities = activities.data.flatMap((activity) => {
     const day = dateKey(activity.startsAt);
     return day.startsWith(period) ? [{ activity, day }] : [];
@@ -83,15 +80,15 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
   for (const record of records) {
     const day = days.get(dateKey(record.startsAt));
     day?.students.add(record.studentId);
-    if (day) day.hours += record.approvedHourTenths;
-    hours += record.approvedHourTenths;
+    if (day) day.hours += record.approvedMinutes / 6;
+    hours += record.approvedMinutes / 6;
     if (!studentFilter) continue;
     const total = studentTotals.get(record.studentId);
     if (total) {
-      total.hours += record.approvedHourTenths;
+      total.hours += record.approvedMinutes / 6;
       total.tasks++;
     } else {
-      studentTotals.set(record.studentId, { record, hours: record.approvedHourTenths, tasks: 1 });
+      studentTotals.set(record.studentId, { record, hours: record.approvedMinutes / 6, tasks: 1 });
     }
   }
   const details = (selectedDate ? records.filter((record) => dateKey(record.startsAt).startsWith(selectedDate)) : [...records]).sort(
@@ -154,20 +151,18 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
         {scope === "year" && (
           <div>
             <label htmlFor="volunteer-overview-year">年份</label>
-            <select
+            <Input
               id="volunteer-overview-year"
+              type="number"
+              min={1}
+              max={9999}
+              step={1}
               value={year}
               onChange={(event) => {
                 setYear(event.target.value);
                 resetSelection();
               }}
-            >
-              {years.map((value) => (
-                <option key={value} value={value}>
-                  {value}年
-                </option>
-              ))}
-            </select>
+            />
           </div>
         )}
         <div>
@@ -267,7 +262,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                     <span className="school-year-month-content">
                       <span>{index + 1}月</span>
                       <span className="mu-caption" title={value}>
-                        {metric === "hours" ? (count / 10).toFixed(1) : value}
+                        {metric === "hours" ? (Math.round(count) / 10).toFixed(1) : value}
                       </span>
                     </span>
                   </Button>

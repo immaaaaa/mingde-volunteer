@@ -160,6 +160,8 @@ func TestHiddenTasksPreserveEnrollmentAndBlockNewClaims(t *testing.T) {
 	_, err = s.db.ExecContext(ctx, "INSERT INTO school_hours_export_item VALUES (1,?,1)", enrollments[0].ID)
 	require.NoError(t, err)
 	require.ErrorIs(t, s.AdjustHours(ctx, studentActor, enrollments[0].ID, records[0].ReviewRevision, 120, ""), school.ErrForbidden)
+	records, err = s.HoursRecords(ctx, teacherActor, true)
+	require.NoError(t, err)
 	require.NoError(t, s.AdjustHours(ctx, teacherActor, enrollments[0].ID, records[0].ReviewRevision, 120, ""))
 	var state, invalidated string
 	require.NoError(t, s.db.QueryRowContext(ctx, "SELECT state,invalidated_at FROM school_hours_export WHERE id=1").Scan(&state, &invalidated))

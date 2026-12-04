@@ -1085,8 +1085,10 @@ type VolunteerHourRecord struct {
 	CanRevokeReview     bool   `protobuf:"varint,19,opt,name=can_revoke_review,json=canRevokeReview,proto3" json:"can_revoke_review,omitempty"`
 	CheckIn             string `protobuf:"bytes,20,opt,name=check_in,json=checkIn,proto3" json:"check_in,omitempty"`
 	CheckOut            string `protobuf:"bytes,21,opt,name=check_out,json=checkOut,proto3" json:"check_out,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// Exact awarded minutes, before display rounding.
+	ApprovedMinutes int32 `protobuf:"varint,22,opt,name=approved_minutes,json=approvedMinutes,proto3" json:"approved_minutes,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *VolunteerHourRecord) Reset() {
@@ -1257,6 +1259,13 @@ func (x *VolunteerHourRecord) GetCheckOut() string {
 		return x.CheckOut
 	}
 	return ""
+}
+
+func (x *VolunteerHourRecord) GetApprovedMinutes() int32 {
+	if x != nil {
+		return x.ApprovedMinutes
+	}
+	return 0
 }
 
 type VolunteerHoursRecords struct {
@@ -2195,7 +2204,7 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\n" +
 	"department\x18\x02 \x01(\tR\n" +
 	"department\x12\x1a\n" +
-	"\bposition\x18\x03 \x01(\tR\bposition\"\xdd\x05\n" +
+	"\bposition\x18\x03 \x01(\tR\bposition\"\x88\x06\n" +
 	"\x13VolunteerHourRecord\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x05R\fenrollmentId\x12\x17\n" +
 	"\atask_id\x18\x02 \x01(\x05R\x06taskId\x12\x1d\n" +
@@ -2222,7 +2231,8 @@ const file_api_volunteer_service_proto_rawDesc = "" +
 	"\x0freview_revision\x18\x12 \x01(\x05R\x0ereviewRevision\x12*\n" +
 	"\x11can_revoke_review\x18\x13 \x01(\bR\x0fcanRevokeReview\x12\x19\n" +
 	"\bcheck_in\x18\x14 \x01(\tR\acheckIn\x12\x1b\n" +
-	"\tcheck_out\x18\x15 \x01(\tR\bcheckOutJ\x04\b\x0e\x10\x0f\"Q\n" +
+	"\tcheck_out\x18\x15 \x01(\tR\bcheckOut\x12)\n" +
+	"\x10approved_minutes\x18\x16 \x01(\x05R\x0fapprovedMinutesJ\x04\b\x0e\x10\x0f\"Q\n" +
 	"\x15VolunteerHoursRecords\x128\n" +
 	"\arecords\x18\x01 \x03(\v2\x1e.memos.api.VolunteerHourRecordR\arecords\"\xd1\x01\n" +
 	"\x15VolunteerStudentHours\x12\x1d\n" +

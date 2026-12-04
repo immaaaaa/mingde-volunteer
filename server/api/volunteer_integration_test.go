@@ -198,8 +198,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	task["deadline"] = now.Add(3 * time.Hour).Format(time.RFC3339)
 	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间不能晚于活动时间")
 	task["deadline"] = now.Add(time.Hour).Format(time.RFC3339)
-	task["estimatedMinutes"] = 61
-	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "0.1")
+	task["estimatedMinutes"] = 0
+	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "1 分钟")
 	task["estimatedMinutes"] = 60
 	expect(200, "VolunteerService/PublishTask", teacher, task)
 	const datesPath = "/api/volunteer/activity-dates"
@@ -310,8 +310,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(403, "VolunteerService/ReviewCompletion", reviewer, review)
 	expect(400, "VolunteerService/ReviewCompletion", teacher, review)
 	review["reason"] = "临时增补整理工作"
-	review["minutes"] = 75
-	require.Contains(t, string(expect(400, "VolunteerService/ReviewCompletion", teacher, review)), "0.1")
+	review["minutes"] = 1441
+	require.Contains(t, string(expect(400, "VolunteerService/ReviewCompletion", teacher, review)), "1 分钟")
 	review["minutes"] = 72
 	expect(200, "VolunteerService/ReviewCompletion", teacher, review)
 	expect(400, "VolunteerService/ReviewCompletion", teacher, review)
@@ -333,10 +333,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 	status, _ = call("PUT", "/api/volunteer/images/icon", winner, "image/png", bytes.NewReader(photo.Bytes()))
 	require.Equal(t, 403, status)
 	status, _ = call("PUT", "/api/volunteer/images/avatar", winner, "image/png", bytes.NewReader(photo.Bytes()))
-	require.Equal(t, 204, status)
-	status, body = call("GET", "/api/volunteer/images/avatar", winner, "", nil)
-	require.Equal(t, 200, status)
-	require.Equal(t, photo.Bytes(), body)
+	require.Equal(t, 403, status)
+	status, _ = call("GET", "/api/volunteer/images/avatar", winner, "", nil)
+	require.Equal(t, 404, status)
 
 	task["title"] = "校园清洁"
 	task["capacity"] = 2
@@ -473,7 +472,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(403, "VolunteerService/ListHoursExports", winner, map[string]any{})
 	expect(400, "VolunteerService/CreateHoursExport", teacher, map[string]string{"startDate": previousDay, "endDate": previousDay})
 	batch := expect(200, "VolunteerService/CreateHoursExport", teacher, month)
-	require.Contains(t, string(batch), `"proofBy":"李伯威"`)
+	require.NotContains(t, string(batch), `"proofBy":"李伯威"`)
 	require.Contains(t, string(batch), `"state":"pending"`)
 	require.Contains(t, string(batch), `"studentCount":1`)
 	require.Contains(t, string(batch), `"recordCount":3`)
@@ -491,7 +490,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 	require.Contains(t, exportSheet, `<v>1.0</v>`)
 	require.Contains(t, exportSheet, `<c r="F3" s="8" t="inlineStr">`)
 	require.Contains(t, exportSheet, `<c r="G3" s="9" t="inlineStr">`)
-	require.Contains(t, exportSheet, `李伯威`)
+	require.Contains(t, exportSheet, `teacher1`)
 	require.NotContains(t, exportSheet, `<f>`)
 	batchID := map[string]int{"exportId": 1}
 	expect(403, "VolunteerService/ArchiveHoursExport", winner, batchID)
@@ -654,6 +653,12 @@ func TestVolunteerWorkflow(t *testing.T) {
 	})
 	var adminSession struct{ AccessToken string }
 	require.NoError(t, json.Unmarshal(freshAdmin, &adminSession))
+	code, _ = call("POST", "/api/volunteer/update", "", "application/octet-stream", nil)
+	require.Equal(t, 401, code)
+	code, _ = call("POST", "/api/volunteer/update", reviewer, "application/octet-stream", nil)
+	require.Equal(t, 403, code)
+	code, _ = call("POST", "/api/volunteer/update", adminSession.AccessToken, "application/octet-stream", nil)
+	require.Equal(t, 400, code)
 	const accountsPath = "/api/volunteer/accounts"
 	code, _ = call("GET", accountsPath, otherTeacher, "", nil)
 	require.Equal(t, 403, code)

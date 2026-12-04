@@ -6,7 +6,6 @@ import { formatHourTenths } from "@/lib/volunteer-hours";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerHourRecordTable, { reportStatuses } from "./VolunteerHourRecordTable";
-import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursOverview from "./VolunteerHoursOverview";
 
 function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
@@ -133,7 +132,7 @@ export default function VolunteerHoursReport({
   pendingCount: number;
   run: VolunteerAction;
 }) {
-  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "exports" | "direct">("overview");
+  const [view, setView] = useState<"overview" | "all" | "approved" | "review" | "direct">("overview");
   return (
     <>
       <nav className="school-nav school-report-nav" aria-label="义工时子栏">
@@ -152,15 +151,11 @@ export default function VolunteerHoursReport({
         <button type="button" aria-current={view === "direct" ? "page" : undefined} onClick={() => setView("direct")}>
           直接录入
         </button>
-        <button type="button" aria-current={view === "exports" ? "page" : undefined} onClick={() => setView("exports")}>
-          导出与归档
-        </button>
       </nav>
       {view === "overview" && <VolunteerHoursOverview dateFormatter={dateFormatter} run={run} />}
       {view === "all" && <AllRecords dateFormatter={dateFormatter} run={run} />}
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} run={run} />}
       {view === "review" && review}
-      {view === "exports" && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
       {view === "direct" && <VolunteerDirectHours run={run} />}
     </>
   );

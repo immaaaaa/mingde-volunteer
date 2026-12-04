@@ -163,6 +163,8 @@ message VolunteerHourRecord {
   bool can_revoke_review = 19;
   string check_in = 20;
   string check_out = 21;
+  // Exact awarded minutes, before display rounding.
+  int32 approved_minutes = 22;
 }
 
 message VolunteerHoursRecords {

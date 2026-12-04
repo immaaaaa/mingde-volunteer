@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/usememos/memos/store"
@@ -16,9 +17,9 @@ func (s *Store) ManagedAccounts(ctx context.Context, actor school.Actor) ([]scho
 		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT u.id,u.username,COALESCE(NULLIF(u.nickname,''),u.username),
-		CASE WHEN u.role='ADMIN' THEN 'admin' ELSE p.role END
+		CASE WHEN u.role='ADMIN' THEN 'admin' ELSE p.role END,EXISTS(SELECT 1 FROM school_owner o WHERE o.user_id=u.id),EXISTS(SELECT 1 FROM school_owner o WHERE o.user_id=? AND u.role='ADMIN' AND o.user_id<>u.id)
 		FROM user u LEFT JOIN school_profile p ON p.user_id=u.id
-		WHERE u.row_status='NORMAL' AND (u.role='ADMIN' OR p.user_id IS NOT NULL) ORDER BY u.username,u.id`)
+		WHERE u.row_status='NORMAL' AND (u.role='ADMIN' OR p.user_id IS NOT NULL) ORDER BY u.username,u.id`, actor.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -26,7 +27,7 @@ func (s *Store) ManagedAccounts(ctx context.Context, actor school.Actor) ([]scho
 	accounts := make([]school.ManagedAccount, 0)
 	for rows.Next() {
 		var account school.ManagedAccount
-		if err := rows.Scan(&account.ID, &account.Username, &account.Name, &account.Role); err != nil {
+		if err := rows.Scan(&account.ID, &account.Username, &account.Name, &account.Role, &account.Owner, &account.CanDemote); err != nil {
 			return nil, err
 		}
 		accounts = append(accounts, account)
@@ -34,7 +35,7 @@ func (s *Store) ManagedAccounts(ctx context.Context, actor school.Actor) ([]scho
 	return accounts, rows.Err()
 }
 
-// ManageAccount promotes an enabled school account or archives it while retaining its history.
+// ManageAccount promotes an account or removes its login identity while retaining business history.
 func (s *Store) ManageAccount(ctx context.Context, actor school.Actor, id int32, promote bool) error {
 	if actor.Role != "admin" || actor.ID == id {
 		return school.ErrForbidden
@@ -43,6 +44,13 @@ func (s *Store) ManageAccount(ctx context.Context, actor school.Actor, id int32,
 		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
+		var root int32
+		if err := tx.QueryRowContext(ctx, "SELECT user_id FROM school_owner WHERE singleton=1").Scan(&root); err != nil {
+			return err
+		}
+		if id == root {
+			return school.ErrForbidden
+		}
 		var role store.Role
 		err := tx.QueryRowContext(ctx, `SELECT target.role FROM user target WHERE target.id=? AND target.row_status='NORMAL'
 			AND (target.role='ADMIN' OR EXISTS (SELECT 1 FROM school_profile WHERE user_id=target.id))
@@ -60,7 +68,21 @@ func (s *Store) ManageAccount(ctx context.Context, actor school.Actor, id int32,
 			}
 			update.Role = new(store.RoleAdmin)
 		} else {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO school_deleted_account(user_id,username,volunteer_number) SELECT u.id,u.username,p.volunteer_number FROM user u LEFT JOIN school_profile p ON p.user_id=u.id WHERE u.id=?`, id); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "DELETE FROM school_historical_student WHERE user_id=?", id); err != nil {
+				return err
+			}
 			update.RowStatus = new(store.Archived)
+			update.Username = new("deleted-" + strconv.Itoa(int(id)) + "-" + strconv.FormatInt(time.Now().UnixNano(), 10))
+			update.PasswordHash = new("")
+			if _, err := tx.ExecContext(ctx, "UPDATE school_profile SET volunteer_number=NULL WHERE user_id=?", id); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "DELETE FROM school_active_role WHERE user_id=?", id); err != nil {
+				return err
+			}
 		}
 		_, err = s.users.UpdateUserTx(ctx, tx, update)
 		if errors.Is(err, store.ErrLastInstanceAdmin) {

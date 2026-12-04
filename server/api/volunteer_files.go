@@ -259,10 +259,8 @@ func (s *volunteerService) readProof(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, id, time.Time{}, file)
 }
 
-func imageOwner(kind string, id int32) (int32, bool) {
+func imageOwner(kind string, _ int32) (int32, bool) {
 	switch kind {
-	case "avatar":
-		return id, true
 	case "icon":
 		return 0, true
 	default:

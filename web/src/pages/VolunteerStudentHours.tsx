@@ -33,8 +33,8 @@ export default function VolunteerStudentHours({
       .filter((record) =>
         new Date(Date.parse(record.startsAt) + 8 * 3600000).toISOString().startsWith(`${year}-${String(index + 1).padStart(2, "0")}`),
       )
-      .reduce((total, record) => total + record.approvedHourTenths / 10, 0),
-  );
+      .reduce((total, record) => total + record.approvedMinutes, 0),
+  ).map((minutes) => Math.round(minutes / 6) / 10);
   const maximum = Math.max(1, ...monthly);
   return (
     <section className="school-report-sections">
@@ -49,7 +49,7 @@ export default function VolunteerStudentHours({
         </p>
         {records && (
           <p className="mu-label">
-            累计获批 {formatHourTenths(approved.reduce((hours, record) => hours + record.approvedHourTenths, 0))} · {approved.length}{" "}
+            累计获批 {formatHourTenths(approved.reduce((hours, record) => hours + record.approvedMinutes / 6, 0))} · {approved.length}{" "}
             项获批活动
           </p>
         )}

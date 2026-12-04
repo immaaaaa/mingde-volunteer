@@ -9,6 +9,30 @@ import (
 	school "github.com/usememos/memos/store/volunteer"
 )
 
+// EnrollmentTimes reads attendance for an authorized owner or reviewer, including retired activities.
+func (s *Store) EnrollmentTimes(ctx context.Context, who school.Actor, id int32) (string, string, error) {
+	var start, in, out string
+	var minutes int32
+	err := s.db.QueryRowContext(ctx, `SELECT t.starts_at,COALESCE(e.check_in,''),COALESCE(e.check_out,''),COALESCE(c.minutes,e.requested_minutes,t.estimated_minutes)
+ FROM school_enrollment e JOIN school_task t ON t.id=e.task_id LEFT JOIN school_credit c ON c.enrollment_id=e.id WHERE e.id=? AND
+ (?='admin' OR (?='teacher' AND t.teacher_id=?) OR (?='student' AND (e.student_id=? OR t.reviewer_student_id=?)))`, id, who.Role, who.Role, who.ID, who.Role, who.ID, who.ID).Scan(&start, &in, &out, &minutes)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", school.ErrForbidden
+	}
+	if err != nil {
+		return "", "", err
+	}
+	if in == "" {
+		in = start
+		stamp, err := time.Parse(time.RFC3339, start)
+		if err != nil {
+			return "", "", err
+		}
+		out = stamp.Add(time.Duration(minutes) * time.Minute).Format(time.RFC3339)
+	}
+	return in, out, nil
+}
+
 // SetAttendance stores the manually confirmed times for an approved record.
 func (s *Store) SetAttendance(ctx context.Context, who school.Actor, id int32, checkIn, checkOut string) error {
 	return s.SetAttendanceBatch(ctx, who, []int32{id}, checkIn, checkOut)
@@ -48,7 +72,28 @@ func (s *Store) SetAttendanceBatch(ctx context.Context, who school.Actor, ids []
 			if err != nil {
 				return err
 			}
-			result, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", in, out, id)
+			inTime, _ := time.Parse(time.RFC3339, in)
+			outTime, _ := time.Parse(time.RFC3339, out)
+			minutes := int32(outTime.Sub(inTime) / time.Minute)
+			if minutes < 1 {
+				return school.ErrInvalid
+			}
+			var old int32
+			if err := tx.QueryRowContext(ctx, "SELECT minutes FROM school_credit WHERE enrollment_id=?", id).Scan(&old); err != nil {
+				return err
+			}
+			if err := revokeExportItem(ctx, tx, id, now()); err != nil {
+				return err
+			}
+			if old != minutes {
+				if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit_adjustment(enrollment_id,old_minutes,new_minutes,reason,changed_by,changed_at) VALUES (?,?,?,'调整签到签退时间',?,?)", id, old, minutes, who.ID, now()); err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, id); err != nil {
+					return err
+				}
+			}
+			result, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=?,review_revision=review_revision+1 WHERE id=?", in, out, id)
 			if err := changed(result, err); err != nil {
 				return err
 			}
@@ -63,7 +108,7 @@ func attendanceTimes(start, checkIn, checkOut string) (string, string, error) {
 		return "", "", school.InvalidInput("请输入有效的签到时间")
 	}
 	out, err := time.Parse(time.RFC3339, checkOut)
-	if err != nil || !out.After(in) {
+	if err != nil || !out.After(in) || out.Sub(in) > 24*time.Hour || out.Sub(in)%time.Minute != 0 {
 		return "", "", school.InvalidInput("签退时间必须晚于签到时间")
 	}
 	activity, err := time.Parse(time.RFC3339, start)
@@ -85,11 +130,12 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,t.title,t.description,t.location,t.starts_at,t.estimated_minutes,
-		COALESCE(p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),COALESCE(p.phone,''),
+		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),COALESCE(p.phone,''),
 		COALESCE(e.check_in,''),COALESCE(e.check_out,''),c.minutes,e.signature
 		FROM school_enrollment e JOIN school_credit c ON c.enrollment_id=e.id
 		JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=u.id
+ LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		WHERE e.status='approved' AND t.starts_at>=? AND t.starts_at<? ORDER BY t.starts_at,t.id,e.id`,
 		start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339))
 	if err != nil {
@@ -110,7 +156,7 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 				return nil, err
 			}
 			entry.CheckIn = activity.Format(time.RFC3339)
-			entry.CheckOut = activity.Add(time.Duration(estimated) * time.Minute).Format(time.RFC3339)
+			entry.CheckOut = activity.Add(time.Duration(entry.Minutes) * time.Minute).Format(time.RFC3339)
 		}
 		entries = append(entries, entry)
 	}
@@ -148,10 +194,11 @@ func (s *Store) TaskAttendance(ctx context.Context, who school.Actor, taskID int
 		return task, nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.starts_at,COALESCE(e.id,0),
-		COALESCE(p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username,''),COALESCE(c.minutes,0)
+		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username,''),COALESCE(c.minutes,0)
 		FROM school_task t LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
+ LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		WHERE t.id=? AND t.deleted_at IS NULL AND (?='admin' OR t.teacher_id=?)
 		ORDER BY e.id`, taskID, who.Role, who.ID)

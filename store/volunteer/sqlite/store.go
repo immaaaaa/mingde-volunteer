@@ -42,6 +42,9 @@ var schemaV8 string
 //go:embed 009.sql
 var schemaV9 string
 
+//go:embed 010.sql
+var schemaV10 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -68,7 +71,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 		if err := tx.QueryRowContext(ctx, "SELECT COALESCE(MAX(version), 0) FROM school_schema").Scan(&version); err != nil {
 			return err
 		}
-		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9}
+		migrations := []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10}
 		if version < 0 || version > len(migrations) {
 			return errors.New("unsupported school schema version")
 		}
@@ -108,6 +111,18 @@ func (s *Store) Actor(ctx context.Context, user school.Account) (school.Actor, e
 		a.Name = user.Username
 	}
 	if user.Admin {
+		if _, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO school_owner SELECT 1,id FROM user WHERE role='ADMIN' ORDER BY id LIMIT 1`); err != nil {
+			return a, err
+		}
+		var selected string
+		err := s.db.QueryRowContext(ctx, `SELECT a.role FROM school_active_role a JOIN school_profile p ON p.user_id=a.user_id WHERE a.user_id=? AND a.role=p.role`, a.ID).Scan(&selected)
+		if err == nil {
+			a.Role = selected
+			return a, nil
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return a, err
+		}
 		a.Role = "admin"
 		return a, nil
 	}

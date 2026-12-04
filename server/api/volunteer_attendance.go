@@ -66,6 +66,16 @@ func (s *volunteerService) setAttendance(w http.ResponseWriter, r *http.Request)
 		httpFailure(w, school.ErrInvalid)
 		return
 	}
+	if r.Method == http.MethodGet {
+		in, out, err := s.store.EnrollmentTimes(r.Context(), actor, int32(id))
+		if err != nil {
+			httpFailure(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"checkIn": in, "checkOut": out})
+		return
+	}
 	var request struct {
 		CheckIn  string `json:"checkIn"`
 		CheckOut string `json:"checkOut"`

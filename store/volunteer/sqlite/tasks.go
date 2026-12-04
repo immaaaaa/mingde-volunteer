@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -85,7 +86,7 @@ func (s *Store) Submit(ctx context.Context, who school.Actor, id int32, descript
 }
 
 // Review returns a submission or credits it exactly once.
-func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve bool, minutes int32, reason string) error {
+func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve bool, minutes int32, reason string, times ...string) error {
 	if who.Role != "teacher" && who.Role != "admin" && who.Role != "student" {
 		return school.ErrForbidden
 	}
@@ -94,10 +95,10 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		var owner, estimate, delegate, student int32
+		var owner, estimate, delegate, student, enteredBy int32
 		var status string
-		err := tx.QueryRowContext(ctx, `SELECT t.teacher_id,t.estimated_minutes,e.status,COALESCE(t.reviewer_student_id,0),e.student_id
-			FROM school_enrollment e JOIN school_task t ON e.task_id=t.id WHERE e.id=?`, id).Scan(&owner, &estimate, &status, &delegate, &student)
+		err := tx.QueryRowContext(ctx, `SELECT t.teacher_id,COALESCE(e.requested_minutes,t.estimated_minutes),e.status,COALESCE(t.reviewer_student_id,0),e.student_id,COALESCE(e.entered_by,0)
+			FROM school_enrollment e JOIN school_task t ON e.task_id=t.id WHERE e.id=?`, id).Scan(&owner, &estimate, &status, &delegate, &student, &enteredBy)
 		if errors.Is(err, sql.ErrNoRows) {
 			return school.ErrForbidden
 		}
@@ -106,6 +107,9 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 		}
 		if who.Role != "admin" && (who.Role != "teacher" || who.ID != owner) &&
 			(who.Role != "student" || who.ID != delegate || who.ID == student) {
+			return school.ErrForbidden
+		}
+		if who.Role == "student" && enteredBy != 0 {
 			return school.ErrForbidden
 		}
 		if status != "submitted" {
@@ -117,8 +121,42 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 			if err != nil {
 				return err
 			}
+			if len(times) > 0 {
+				if len(times) != 2 {
+					return school.ErrInvalid
+				}
+				var activity string
+				if err := tx.QueryRowContext(ctx, "SELECT t.starts_at FROM school_task t JOIN school_enrollment e ON e.task_id=t.id WHERE e.id=?", id).Scan(&activity); err != nil {
+					return err
+				}
+				in, out, err := attendanceTimes(activity, times[0], times[1])
+				if err != nil {
+					return err
+				}
+				begin, _ := time.Parse(time.RFC3339, in)
+				end, _ := time.Parse(time.RFC3339, out)
+				if int32(end.Sub(begin)/time.Minute) != award {
+					return school.InvalidInput("签到签退时长与批准工时不一致")
+				}
+				if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", in, out, id); err != nil {
+					return err
+				}
+			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit VALUES (?,?)", id, award); err != nil {
 				return err
+			}
+			var start sql.NullString
+			if err := tx.QueryRowContext(ctx, "SELECT check_in FROM school_enrollment WHERE id=?", id).Scan(&start); err != nil {
+				return err
+			}
+			if start.Valid {
+				stamp, err := time.Parse(time.RFC3339, start.String)
+				if err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_out=? WHERE id=?", stamp.Add(time.Duration(award)*time.Minute).Format(time.RFC3339), id); err != nil {
+					return err
+				}
 			}
 			state = "approved"
 		} else if reason == "" {
@@ -133,14 +171,14 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 // Tasks returns activities visible to the actor.
 func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.capacity,t.estimated_minutes,
-		COUNT(e.id),u.nickname, ?='student' AND t.deadline>? AND COUNT(e.id)<t.capacity AND
+		COUNT(e.id),u.nickname, ?='student' AND t.hidden=0 AND t.deadline>? AND COUNT(e.id)<t.capacity AND
 		NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?),
 		COALESCE(t.reviewer_student_id,0),COALESCE(NULLIF(reviewer.nickname,''),reviewer.username,''),
-		t.location_lat,t.location_lng,t.hidden, (? IN ('teacher','admin') AND t.teacher_id=?),COALESCE((SELECT json_group_array(json_object('id',a.id,'name',a.name,'mime',a.mime,'size',a.size))
+		t.location_lat,t.location_lng,t.hidden, (?='admin' OR (?='teacher' AND t.teacher_id=?)),COALESCE((SELECT json_group_array(json_object('id',a.id,'name',a.name,'mime',a.mime,'size',a.size))
 			FROM school_task_attachment a WHERE a.task_id=t.id),'[]')
 		FROM school_task t JOIN user u ON u.id=t.teacher_id LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user reviewer ON reviewer.id=t.reviewer_student_id
-		WHERE t.deleted_at IS NULL AND (?<>'student' OR t.hidden=0) GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.Role, who.ID, who.Role)
+		WHERE t.deleted_at IS NULL AND (?<>'student' OR t.hidden=0 OR t.reviewer_student_id=?) GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.Role, who.Role, who.ID, who.Role, who.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +214,7 @@ func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated boo
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,t.id,t.title,u.nickname,
 		CASE WHEN t.deleted_at IS NOT NULL AND (e.status='claimed' OR (?1='student' AND e.status='returned')) THEN 'cancelled' ELSE e.status END,
-		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE e.description END,t.estimated_minutes,
+		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE e.description END,COALESCE(e.requested_minutes,t.estimated_minutes),
 		COALESCE(c.minutes,0),e.review_reason,
 		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE
 			COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'') END,
@@ -185,7 +223,7 @@ func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated boo
 		FROM school_enrollment e JOIN school_task t ON e.task_id=t.id JOIN user u ON e.student_id=u.id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		WHERE (?1='student' AND e.student_id=?2) OR (?1='teacher' AND t.teacher_id=?2) OR ?1='admin'
-			OR (?1='delegate' AND t.reviewer_student_id=?2 AND e.student_id<>?2 AND e.status IN ('submitted','approved','returned'))
+			OR (?1='delegate' AND t.reviewer_student_id=?2 AND e.entered_by IS NULL AND e.student_id<>?2 AND e.status IN ('submitted','approved','returned'))
 		ORDER BY e.id DESC`, scope, who.ID)
 	if err != nil {
 		return nil, err

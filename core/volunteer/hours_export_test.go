@@ -16,7 +16,7 @@ func TestExportMonthScope(t *testing.T) {
 	require.Equal(t, "2024-01-31T16:00:00Z", scope.Start.UTC().Format(time.RFC3339))
 	require.Equal(t, "2024-02-29T16:00:00Z", scope.End.UTC().Format(time.RFC3339))
 	batch, rows, err := summarizeCredits([]school.ExportCredit{
-		{StudentID: 1, Minutes: 60, Number: "001", Project: "活动甲", StartsAt: "2024-01-31T16:00:00Z", CheckIn: "2024-01-31T16:05:00Z", CheckOut: "2024-02-01T16:02:00Z"},
+		{StudentID: 1, Minutes: 60, ProofBy: "教师甲", Number: "001", Project: "活动甲", StartsAt: "2024-01-31T16:00:00Z", CheckIn: "2024-01-31T16:05:00Z", CheckOut: "2024-02-01T16:02:00Z"},
 		{StudentID: 1, Minutes: 72, Number: "001", Project: "活动乙", StartsAt: "2024-02-29T15:59:59Z"},
 	}, scope, beijing)
 	require.NoError(t, err)
@@ -26,6 +26,7 @@ func TestExportMonthScope(t *testing.T) {
 	require.EqualValues(t, 1, batch.StudentCount)
 	require.Len(t, rows, 2)
 	require.Equal(t, "活动甲", rows[0].Project)
+	require.Equal(t, "教师甲", rows[0].ProofBy)
 	require.Equal(t, "2024/02/01", rows[0].ServiceDate)
 	require.Equal(t, "00:05", rows[0].CheckIn)
 	require.Equal(t, "00:02（次日）", rows[0].CheckOut)
@@ -39,4 +40,18 @@ func TestExportScopeValidation(t *testing.T) {
 		_, err := parseScope(input, time.UTC)
 		require.ErrorIs(t, err, school.ErrInvalid)
 	}
+}
+
+func TestExportSumsMinutesBeforeDisplayRounding(t *testing.T) {
+	scope, err := parseScope(ExportRequest{Month: "2026-12"}, time.UTC)
+	require.NoError(t, err)
+	credits := []school.ExportCredit{}
+	for id := int32(1); id <= 3; id++ {
+		credits = append(credits, school.ExportCredit{StudentID: id, Minutes: 1, Number: "001", Project: "活动", StartsAt: "2026-12-04T00:00:00Z"})
+	}
+	batch, rows, err := summarizeCredits(credits, scope, time.UTC)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, batch.HourTenths)
+	require.Len(t, rows, 3)
+	require.EqualValues(t, 1, rows[0].Minutes)
 }

@@ -205,12 +205,14 @@
 .school-page-title h1 {
   margin: 0;
   color: var(--school-blue-text);
-  font-family: "Mingde Title", "KaiTi", serif;
+  font-family: "Mingde Serif Title", "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
+  font-weight: 600;
   letter-spacing: 0.03em;
 }
 
 .school-panel h1 {
-  font-family: "Mingde Title", "KaiTi", serif;
+  font-family: "Mingde Serif Title", "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
+  font-weight: 600;
 }
 
 .school-page-title strong {
@@ -873,4 +875,42 @@
   overflow: visible;
   line-height: 1;
   flex: none;
+}
+
+.school-task-time-grid {
+  align-items: start;
+}
+.school-task-time-grid > label,
+.school-task-time-grid .school-date-field > label {
+  display: grid;
+  grid-template-rows: minmax(2.75rem, auto) auto;
+  align-content: start;
+  gap: 0.5rem;
+}
+.school-task-time-grid input {
+  width: 100%;
+  min-width: 0;
+}
+.school-identity-menu {
+  position: relative;
+}
+.school-identity-menu summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.school-identity-menu label {
+  display: grid;
+  gap: 0.5rem;
+}
+.school-identity-menu[open] label {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  padding: 1rem;
+  min-width: 12rem;
+  background: var(--mu-surface);
+  border: 1px solid var(--mu-border);
+  border-radius: 0.75rem;
 }

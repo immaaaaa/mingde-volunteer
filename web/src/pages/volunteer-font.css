@@ -1,7 +1,7 @@
 @font-face {
-  font-family: "Mingde Title";
-  src: url("/fonts/mingde-serif.woff2") format("woff2");
+  font-family: "Mingde Serif Title";
+  src: url("../assets/fonts/mingde-title-serif.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 600;
   font-display: swap;
 }

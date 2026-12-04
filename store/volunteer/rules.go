@@ -23,14 +23,14 @@ func HourTenths(minutes int32) int32 {
 }
 
 func validHourMinutes(minutes int32) bool {
-	return minutes >= minutesPerTenthHour && minutes <= 1440 && minutes%minutesPerTenthHour == 0
+	return minutes >= 1 && minutes <= 1440
 }
 
-const invalidHours = InvalidInput("请输入 0.1 至 24 小时的工时，以 0.1 小时递增")
+const invalidHours = InvalidInput("请输入 1 分钟至 24 小时的有效工时")
 
 // ApprovedMinutes uses the default award unless the reviewer specifies a valid override with a reason.
 func ApprovedMinutes(estimate, minutes int32, reason string) (int32, error) {
-	defaultMinutes := max(1, HourTenths(estimate)) * minutesPerTenthHour
+	defaultMinutes := estimate
 	if minutes == 0 {
 		minutes = defaultMinutes
 	}

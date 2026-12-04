@@ -85,7 +85,7 @@ func (s *volunteerService) saveTask(w http.ResponseWriter, r *http.Request) {
 		httpFailure(w, err)
 		return
 	}
-	if a.Role != "teacher" && (a.Role != "admin" || r.Method != http.MethodPut) {
+	if a.Role != "teacher" && a.Role != "admin" {
 		httpFailure(w, school.ErrForbidden)
 		return
 	}

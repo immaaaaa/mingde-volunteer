@@ -12,6 +12,15 @@ import (
 
 // AdjustHours changes an approved award and invalidates affected export snapshots.
 func (s *Store) AdjustHours(ctx context.Context, who school.Actor, id, revision, minutes int32, reason string, align ...bool) error {
+	return s.changeAward(ctx, who, id, revision, minutes, reason, len(align) > 0 && align[0], "", "")
+}
+
+// AdjustHoursWithTimes stores one consistent award and attendance change atomically.
+func (s *Store) AdjustHoursWithTimes(ctx context.Context, who school.Actor, id, revision, minutes int32, reason, checkIn, checkOut string) error {
+	return s.changeAward(ctx, who, id, revision, minutes, reason, true, checkIn, checkOut)
+}
+
+func (s *Store) changeAward(ctx context.Context, who school.Actor, id, revision, minutes int32, reason string, aligned bool, checkIn, checkOut string) error {
 	if who.Role != "teacher" && who.Role != "admin" {
 		return school.ErrForbidden
 	}
@@ -35,11 +44,27 @@ func (s *Store) AdjustHours(ctx context.Context, who school.Actor, id, revision,
 		if err != nil {
 			return err
 		}
-		aligned := len(align) > 0 && align[0]
 		if oldMinutes == minutes && !aligned {
 			return nil
 		}
-		if aligned {
+		if aligned && (checkIn != "" || checkOut != "") {
+			var activity string
+			if err := tx.QueryRowContext(ctx, "SELECT t.starts_at FROM school_task t JOIN school_enrollment e ON e.task_id=t.id WHERE e.id=?", id).Scan(&activity); err != nil {
+				return err
+			}
+			in, out, err := attendanceTimes(activity, checkIn, checkOut)
+			if err != nil {
+				return err
+			}
+			begin, _ := time.Parse(time.RFC3339, in)
+			end, _ := time.Parse(time.RFC3339, out)
+			if int32(end.Sub(begin)/time.Minute) != minutes {
+				return school.InvalidInput("签到签退时长与工时不一致")
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", in, out, id); err != nil {
+				return err
+			}
+		} else if aligned {
 			var start string
 			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(e.check_in,t.starts_at) FROM school_enrollment e JOIN school_task t ON t.id=e.task_id WHERE e.id=?`, id).Scan(&start); err != nil {
 				return err

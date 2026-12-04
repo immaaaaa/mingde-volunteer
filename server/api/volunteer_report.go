@@ -31,13 +31,20 @@ func (s *volunteerService) adjustHours(w http.ResponseWriter, r *http.Request) {
 		Revision *int32 `json:"revision"`
 		Reason   string `json:"reason"`
 		Align    bool   `json:"align"`
+		CheckIn  string `json:"checkIn"`
+		CheckOut string `json:"checkOut"`
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Revision == nil {
 		httpFailure(w, school.ErrInvalid)
 		return
 	}
-	if err := s.store.AdjustHours(r.Context(), a, int32(id), *input.Revision, input.Minutes, input.Reason, input.Align); err != nil {
+	if input.CheckIn != "" || input.CheckOut != "" {
+		err = s.store.AdjustHoursWithTimes(r.Context(), a, int32(id), *input.Revision, input.Minutes, input.Reason, input.CheckIn, input.CheckOut)
+	} else {
+		err = s.store.AdjustHours(r.Context(), a, int32(id), *input.Revision, input.Minutes, input.Reason, input.Align)
+	}
+	if err != nil {
 		httpFailure(w, err)
 		return
 	}
@@ -81,10 +88,12 @@ func (s *volunteerService) GetApprovedHours(ctx context.Context, _ *connect.Requ
 	}
 	result := &pb.VolunteerApprovedHours{}
 	students := make(map[int32]*pb.VolunteerStudentHours)
+	studentMinutes := make(map[int32]int32)
+	var totalMinutes int32
 	for _, record := range records {
 		message := hourRecordMessage(record)
 		result.Records = append(result.Records, message)
-		result.TotalApprovedHourTenths += message.ApprovedHourTenths
+		totalMinutes += record.ApprovedMinutes
 		student := students[record.StudentID]
 		if student == nil {
 			student = &pb.VolunteerStudentHours{
@@ -92,10 +101,12 @@ func (s *volunteerService) GetApprovedHours(ctx context.Context, _ *connect.Requ
 			}
 			students[record.StudentID] = student
 		}
-		student.ApprovedHourTenths += message.ApprovedHourTenths
+		studentMinutes[record.StudentID] += record.ApprovedMinutes
 		student.ApprovedCount++
 	}
-	for _, student := range students {
+	result.TotalApprovedHourTenths = school.HourTenths(totalMinutes)
+	for id, student := range students {
+		student.ApprovedHourTenths = school.HourTenths(studentMinutes[id])
 		result.Students = append(result.Students, student)
 	}
 	slices.SortFunc(result.Students, func(a, b *pb.VolunteerStudentHours) int {
@@ -112,7 +123,7 @@ func hourRecordMessage(r school.HourRecord) *pb.VolunteerHourRecord {
 		EnrollmentId: r.EnrollmentID, TaskId: r.TaskID, TaskTitle: r.TaskTitle, StudentId: r.StudentID,
 		StudentName: r.StudentName, ClassName: r.ClassName, TeacherId: r.TeacherID, TeacherName: r.TeacherName,
 		StartsAt: r.StartsAt, Status: r.Status, EstimatedHourTenths: school.HourTenths(r.EstimatedMinutes),
-		ApprovedHourTenths: school.HourTenths(r.ApprovedMinutes), ApprovedAt: r.ApprovedAt, ExportState: r.ExportState,
+		ApprovedMinutes: r.ApprovedMinutes, ApprovedHourTenths: school.HourTenths(r.ApprovedMinutes), ApprovedAt: r.ApprovedAt, ExportState: r.ExportState,
 		StudentUsername: r.StudentUsername, VolunteerNumber: r.VolunteerNumber,
 		ReviewRevision: r.ReviewRevision, CanRevokeReview: r.CanRevokeReview,
 		CheckIn: r.CheckIn, CheckOut: r.CheckOut,

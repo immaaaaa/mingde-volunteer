@@ -29,10 +29,10 @@ func applicationDocument(month time.Time, entries []school.MonthlyAttendanceEntr
 	locations := []string{"明德学生社区"}
 	locationSeen := map[string]bool{"明德学生社区": true}
 	var work []string
-	var tenths int32
+	var totalMinutes int32
 	for _, entry := range entries {
 		students[entry.StudentID] = true
-		tenths += school.HourTenths(entry.Minutes)
+		totalMinutes += entry.Minutes
 		if !tasks[entry.TaskID] {
 			tasks[entry.TaskID] = true
 			location := strings.TrimSpace(entry.Location)
@@ -45,6 +45,7 @@ func applicationDocument(month time.Time, entries []school.MonthlyAttendanceEntr
 			}
 		}
 	}
+	tenths := school.HourTenths(totalMinutes)
 	end := month.AddDate(0, 1, -1)
 	values := docx.PlaceholderMap{
 		"month":     strconv.Itoa(int(month.Month())),
@@ -52,7 +53,7 @@ func applicationDocument(month time.Time, entries []school.MonthlyAttendanceEntr
 		"locations": strings.Join(locations, "、"),
 		"people":    strconv.Itoa(len(students)),
 		"hours":     strconv.FormatFloat(float64(tenths)/10, 'f', -1, 64),
-		"average":   strconv.FormatFloat(float64(tenths)/10/float64(len(students)), 'f', 2, 64),
+		"average":   strconv.FormatFloat(float64(totalMinutes)/60/float64(len(students)), 'f', 2, 64),
 		"work":      strings.Join(work, "；"),
 	}
 	applicationDocumentMu.Lock()

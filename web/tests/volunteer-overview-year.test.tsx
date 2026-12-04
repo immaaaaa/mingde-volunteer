@@ -19,6 +19,7 @@ vi.mock("@/hooks/useVolunteerDashboard", () => ({
         studentName: "学生",
         studentUsername: "001",
         approvedHourTenths: 10,
+        approvedMinutes: 60,
       })),
     },
   }),
@@ -48,5 +49,7 @@ describe("全年月度热力格", () => {
     expect(screen.getByTestId("records-count").textContent).toBe("2");
     fireEvent.change(screen.getByLabelText("年份"), { target: { value: String(new Date().getFullYear()) } });
     expect(screen.getByTestId("records-count").textContent).toBe("0");
+    fireEvent.change(screen.getByLabelText("年份"), { target: { value: "2031" } });
+    expect(within(screen.getByRole("group", { name: "2031年月度活动分布" })).getAllByRole("button")).toHaveLength(12);
   });
 });

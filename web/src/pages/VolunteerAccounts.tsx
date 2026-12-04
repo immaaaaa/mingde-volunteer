@@ -1,4 +1,4 @@
-import { Button, Input } from "@usememos/ui";
+import { Button, Dialog, Input } from "@usememos/ui";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,6 +13,8 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
   const { data, error } = useVolunteerAccounts();
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ id: number; name: string; promote: boolean }>();
+  const [roleAccount, setRoleAccount] = useState<{ id: number; name: string }>();
+  const [selectedRole, setSelectedRole] = useState("teacher");
   const term = search.trim().toLowerCase();
   const accounts = data?.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(term)));
   return (
@@ -44,7 +46,7 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                 <tr key={account.id}>
                   <th scope="row">{account.name}</th>
                   <td>{account.username}</td>
-                  <td>{roles[account.role] ?? account.role}</td>
+                  <td>{account.owner ? "主管理员" : (roles[account.role] ?? account.role)}</td>
                   <td>
                     {currentUser?.username === account.username ? (
                       "当前账号"
@@ -55,9 +57,39 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                             设为管理员
                           </Button>
                         )}
-                        <Button variant="danger" onClick={() => setAction({ ...account, promote: false })}>
-                          删除账号
-                        </Button>
+                        {!account.owner && (
+                          <Button
+                            variant="neutral"
+                            onClick={() => {
+                              setRoleAccount(account);
+                              setSelectedRole("teacher");
+                            }}
+                          >
+                            调整角色
+                          </Button>
+                        )}
+                        {account.canDemote && (
+                          <Button
+                            variant="neutral"
+                            onClick={() =>
+                              void run(
+                                () =>
+                                  schoolFetch(`accounts/${account.id}/role`, {
+                                    method: "PUT",
+                                    body: JSON.stringify({ role: "revoke-admin" }),
+                                  }),
+                                "管理员权限已撤销。",
+                              )
+                            }
+                          >
+                            撤销管理员权限
+                          </Button>
+                        )}
+                        {!account.owner && (
+                          <Button variant="danger" onClick={() => setAction({ ...account, promote: false })}>
+                            删除账号
+                          </Button>
+                        )}
                       </div>
                     )}
                   </td>
@@ -67,6 +99,41 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
           </table>
         </div>
       )}
+      <Dialog.Root
+        open={Boolean(roleAccount)}
+        onOpenChange={(open) => {
+          if (!open) setRoleAccount(undefined);
+        }}
+      >
+        <Dialog.Popup>
+          <Dialog.Title>调整 {roleAccount?.name} 的角色</Dialog.Title>
+          <Dialog.Description>管理员权限单独保留；同时具有其他身份时可在顶部姓名菜单切换。</Dialog.Description>
+          <label>
+            业务角色
+            <select value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}>
+              <option value="teacher">教师</option>
+              <option value="student">学生</option>
+            </select>
+          </label>
+          <Dialog.Footer>
+            <Button variant="ghost" onClick={() => setRoleAccount(undefined)}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (roleAccount)
+                  void run(async () => {
+                    await schoolFetch(`accounts/${roleAccount.id}/role`, { method: "PUT", body: JSON.stringify({ role: selectedRole }) });
+                    setRoleAccount(undefined);
+                  }, "角色已调整。");
+              }}
+            >
+              保存角色
+            </Button>
+          </Dialog.Footer>
+        </Dialog.Popup>
+      </Dialog.Root>
       {action && (
         <ConfirmDialog
           open
@@ -74,7 +141,9 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
             if (!open) setAction(undefined);
           }}
           title={action.promote ? `将 ${action.name} 设为管理员？` : `删除 ${action.name} 的账号？`}
-          description={action.promote ? "该账号将获得全校数据和账号管理权限。" : "账号将无法登录，历史任务、工时和导出记录会保留。"}
+          description={
+            action.promote ? "该账号将获得全校数据和账号管理权限。" : "登录凭据将清除，学号和义工号释放；历史任务、工时和导出记录保留。"
+          }
           confirmLabel={action.promote ? "确认设为管理员" : "确认删除账号"}
           confirmVariant={action.promote ? "primary" : "danger"}
           cancelLabel="取消"

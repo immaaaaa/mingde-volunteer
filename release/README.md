@@ -42,3 +42,24 @@ curl --fail http://127.0.0.1:8081/healthz
 ## 更新与回退
 
 更新前停止服务并备份整个 `/var/lib/volunteer`，保留上一个版本目录。校验并安装新版本后切换 `current` 链接，再启动服务。检查 `/healthz`、登录和工时页面。若新版本已执行数据库迁移，回退时需在停机状态下恢复升级前的数据备份，再切回旧版。
+
+## 设置页自动更新
+
+自动更新适用于 Linux systemd 部署；Windows 和容器继续使用原部署方式更新。管理员在“设置 → 导入更新包”上传本系统对应架构的 tar.gz，服务验证归档路径、程序格式和架构以及版本检查后替换可执行文件，优雅退出，由 systemd 自动重启。安装包中的脚本不会执行。旧程序保存在原程序旁的 `.previous` 文件；数据目录不被更新包覆盖。升级前仍应备份完整数据目录。
+
+已有 VPS 需要一次性启用程序目录的写权限并更新 systemd 配置（目录按实际部署位置调整）：
+
+```sh
+sudo chown -R volunteer:volunteer /opt/volunteer/releases
+sudo systemctl edit volunteer
+```
+
+在覆盖配置中写入：
+
+```ini
+[Service]
+Restart=always
+ReadWritePaths=/opt/volunteer/releases
+```
+
+然后执行 `sudo systemctl daemon-reload && sudo systemctl restart volunteer`。只授予应用自己的版本目录写权限。更新失败时页面显示错误，原程序继续运行；替换完成但新版本启动失败时，管理员应停止服务，将 `.previous` 恢复为原文件名后启动，并按需要恢复升级前数据库备份。

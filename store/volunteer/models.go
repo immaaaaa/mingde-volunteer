@@ -5,10 +5,19 @@ import "errors"
 
 // ManagedAccount is the school administrator's account directory entry.
 type ManagedAccount struct {
-	ID       int32  `json:"id"`
-	Username string `json:"username"`
-	Name     string `json:"name"`
-	Role     string `json:"role"`
+	Owner     bool   `json:"owner"`
+	CanDemote bool   `json:"canDemote"`
+	ID        int32  `json:"id"`
+	Username  string `json:"username"`
+	Name      string `json:"name"`
+	Role      string `json:"role"`
+}
+
+// Identity lists the roles granted to the authenticated account.
+type Identity struct {
+	ID    int32    `json:"id"`
+	Roles []string `json:"roles"`
+	Owner bool     `json:"owner"`
 }
 
 var (
@@ -36,11 +45,12 @@ type HoursExport struct {
 
 // HoursExportRow is one frozen approved activity record.
 type HoursExportRow struct {
-	Number, Name, Project, ServiceDate, CheckIn, CheckOut         string
-	TaskID, StudentID                                             int32
-	Description, Location, Phone, StartsAt, CheckInAt, CheckOutAt string
-	HourTenths                                                    int32
-	Signature                                                     []byte
+	Minutes                                                        int32
+	Number, Name, Project, ServiceDate, CheckIn, CheckOut, ProofBy string
+	TaskID, StudentID                                              int32
+	Description, Location, Phone, StartsAt, CheckInAt, CheckOutAt  string
+	HourTenths                                                     int32
+	Signature                                                      []byte
 }
 
 // ActivityDate is the published activity shown on the school calendar.
@@ -72,10 +82,18 @@ type DirectHoursEntry struct {
 
 // DirectHoursBatch groups staff-entered awards by activity.
 type DirectHoursBatch struct {
+	Partial                      bool
 	TaskID                       int32
 	Title, Description, StartsAt string
 	EstimatedMinutes             int32
 	Entries                      []DirectHoursEntry
+}
+
+// DirectHoursResult reports independently committed student entries.
+type DirectHoursResult struct {
+	TaskID   int32            `json:"taskId"`
+	Imported []int32          `json:"imported"`
+	Failed   map[int32]string `json:"failed"`
 }
 
 // TeacherProfile holds the teacher's optional personal details.

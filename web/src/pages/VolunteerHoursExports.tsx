@@ -57,11 +57,10 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
   }
   function exportMaterial(form: HTMLFormElement, kind: string) {
     if (!form.reportValidity()) return;
-    const proofBy = String(new FormData(form).get("proofBy") ?? "");
     void run(async () => {
       const reusable =
         selectedBatch && batches.find((item) => item.id === selectedBatch.id && item.state === "pending" && !item.invalidatedAt);
-      const batch = reusable || (await api.createHoursExport({ month, proofBy }));
+      const batch = reusable || (await api.createHoursExport({ month }));
       setSelectedBatch(batch);
       await preparePackage(batch, kind);
     }, "材料已准备，请在导入外部系统后确认归档。");
@@ -99,10 +98,6 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                 setSelectedBatch(undefined);
               }}
             />
-          </Field.Root>
-          <Field.Root name="proofBy">
-            <Field.Label>证明人</Field.Label>
-            <Input defaultValue="李伯威" maxLength={80} disabled={Boolean(selectedBatch)} />
           </Field.Root>
           <div className="school-actions">
             {[

@@ -3,9 +3,7 @@ package volunteer
 
 import (
 	"context"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -26,13 +24,7 @@ func CreateHoursExport(ctx context.Context, repository school.HoursExportReposit
 	if err != nil {
 		return school.HoursExport{}, err
 	}
-	proofBy := strings.TrimSpace(request.ProofBy)
-	if proofBy == "" {
-		proofBy = "李伯威"
-	}
-	if utf8.RuneCountInString(proofBy) > 80 {
-		return school.HoursExport{}, school.InvalidInput("证明人最多填写 80 个字符")
-	}
+	proofBy := ""
 	return repository.CreateHoursExport(ctx, who, scope, proofBy, func(credits []school.ExportCredit) (school.HoursExport, []school.HoursExportRow, error) {
 		return summarizeCredits(credits, scope, beijing)
 	})
@@ -75,6 +67,7 @@ func summarizeCredits(credits []school.ExportCredit, scope school.HoursExportSco
 		batch.EndDate = scope.End.AddDate(0, 0, -1).Format(time.DateOnly)
 	}
 	var rows []school.HoursExportRow
+	var totalMinutes int32
 	students := make(map[int32]bool)
 	for _, credit := range credits {
 		if credit.Number == "" {
@@ -114,14 +107,15 @@ func summarizeCredits(credits []school.ExportCredit, scope school.HoursExportSco
 		}
 		hours := school.HourTenths(credit.Minutes)
 		rows = append(rows, school.HoursExportRow{
-			Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: date.Format("2006/01/02"),
+			Minutes: credit.Minutes, ProofBy: credit.ProofBy, Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: date.Format("2006/01/02"),
 			CheckIn: checkIn, CheckOut: checkOut, TaskID: credit.TaskID, StudentID: credit.StudentID,
 			Description: credit.Description, Location: credit.Location, Phone: credit.Phone, StartsAt: credit.StartsAt,
 			CheckInAt: credit.CheckIn, CheckOutAt: credit.CheckOut, HourTenths: hours, Signature: credit.Signature,
 		})
 		students[credit.StudentID] = true
-		batch.HourTenths += hours
+		totalMinutes += credit.Minutes
 	}
+	batch.HourTenths = school.HourTenths(totalMinutes)
 	batch.StudentCount = int32(len(students))
 	return batch, rows, nil
 }

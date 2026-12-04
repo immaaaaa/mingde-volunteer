@@ -11,7 +11,7 @@ import (
 
 // SaveTask writes task details and attachment metadata in one transaction.
 func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task, keep []string, added []school.TaskAttachment) ([]string, error) {
-	if who.Role != "teacher" && (who.Role != "admin" || task.ID == 0) {
+	if who.Role != "teacher" && who.Role != "admin" {
 		return nil, school.ErrForbidden
 	}
 	if len(keep)+len(added) > 5 {
@@ -24,7 +24,7 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 			var claimed int32
 			err := tx.QueryRowContext(ctx, `SELECT t.starts_at,t.deadline,
 				(SELECT COUNT(*) FROM school_enrollment e WHERE e.task_id=t.id)
-				FROM school_task t WHERE t.id=? AND t.teacher_id=? AND t.deleted_at IS NULL`, task.ID, who.ID).
+				FROM school_task t WHERE t.id=? AND (t.teacher_id=? OR ?='admin') AND t.deleted_at IS NULL`, task.ID, who.ID, who.Role).
 				Scan(&original.StartsAt, &original.Deadline, &claimed)
 			if errors.Is(err, sql.ErrNoRows) {
 				return school.ErrForbidden
@@ -44,7 +44,7 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 		if task.ReviewerStudentID != 0 {
 			var eligible bool
 			err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM school_profile p JOIN user u ON u.id=p.user_id
-				WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' AND u.role='USER')`, task.ReviewerStudentID).Scan(&eligible)
+				WHERE p.user_id=? AND p.role='student' AND u.row_status='NORMAL' )`, task.ReviewerStudentID).Scan(&eligible)
 			if err != nil {
 				return err
 			}
@@ -60,8 +60,8 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 			task.ReviewerStudentID, latitude, longitude}
 		if task.ID == 0 {
 			err := tx.QueryRowContext(ctx, `INSERT INTO school_task(title,description,location,starts_at,deadline,capacity,estimated_minutes,
-				reviewer_student_id,location_lat,location_lng,teacher_id) VALUES (?,?,?,?,?,?,?,NULLIF(?,0),?,?,?) RETURNING id`,
-				append(details, who.ID)...).Scan(&task.ID)
+				reviewer_student_id,location_lat,location_lng,teacher_id,publisher_role) VALUES (?,?,?,?,?,?,?,NULLIF(?,0),?,?,?,?) RETURNING id`,
+				append(details, who.ID, who.Role)...).Scan(&task.ID)
 			if err != nil {
 				return err
 			}
@@ -137,7 +137,7 @@ func (s *Store) DeleteTask(ctx context.Context, who school.Actor, id int32) erro
 	if who.Role != "teacher" && who.Role != "admin" {
 		return school.ErrForbidden
 	}
-	row, err := s.db.ExecContext(ctx, "UPDATE school_task SET deleted_at=? WHERE id=? AND teacher_id=? AND deleted_at IS NULL", now(), id, who.ID)
+	row, err := s.db.ExecContext(ctx, "UPDATE school_task SET deleted_at=? WHERE id=? AND (teacher_id=? OR ?='admin') AND deleted_at IS NULL", now(), id, who.ID, who.Role)
 	err = changed(row, err)
 	if errors.Is(err, school.ErrConflict) {
 		return school.ErrForbidden
