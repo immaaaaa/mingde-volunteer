@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { volunteerCheckout, volunteerDuration } from "@/lib/volunteer-time";
 import VolunteerDirectHours from "@/pages/VolunteerDirectHours";
 
-const request = vi.hoisted(() => vi.fn());
+const { request, records } = vi.hoisted(() => ({
+  request: vi.fn(),
+  records: [] as { taskId: number; studentId: number; studentName: string; status: string; reviewRevision: number }[],
+}));
 vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: request }));
 vi.mock("@/hooks/useVolunteerDashboard", () => ({
   useVolunteerDashboard: () => ({
@@ -18,10 +21,53 @@ vi.mock("@/hooks/useVolunteerDashboard", () => ({
       ],
     },
   }),
-  useVolunteerHoursRecords: () => ({ data: { records: [] } }),
+  useVolunteerHoursRecords: () => ({ data: { records } }),
 }));
 
+beforeEach(() => {
+  request.mockClear();
+  records.length = 0;
+});
+
 describe("工时时间联动", () => {
+  it("允许确认调整已有获批记录并带上原版本号", async () => {
+    records.push({ taskId: 1, studentId: 1, studentName: "张三", status: "approved", reviewRevision: 7 });
+    request.mockResolvedValue({ json: async () => ({ taskId: 1, imported: [1], failed: {} }) });
+    render(
+      <VolunteerDirectHours
+        fixedTaskId={1}
+        run={async (operation) => {
+          await operation();
+        }}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("粘贴学生姓名（每行一个）"), { target: { value: "张三" } });
+    fireEvent.click(screen.getByRole("button", { name: "录入工时" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "按本次填写调整原记录" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认录入" }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(request.mock.calls[0][1].body).entries[0]).toMatchObject({
+      studentId: 1,
+      revision: 7,
+      expectedStatus: "approved",
+      choice: "replace",
+    });
+  });
+  it("在活动详情中固定当前活动并初始化时间", async () => {
+    render(
+      <VolunteerDirectHours
+        fixedTaskId={1}
+        run={async (operation) => {
+          await operation();
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("选择活动")).toBeDisabled();
+    expect(screen.getByLabelText("选择活动")).toHaveValue("1");
+    await waitFor(() => expect(screen.getByLabelText("批准工时（小时）")).toHaveValue(1));
+    expect(screen.getByLabelText("签到时间")).toHaveValue("2099-01-02T08:00");
+    expect(screen.getByLabelText("签退时间")).toHaveValue("2099-01-02T09:00");
+  });
   it("支持次日签退并按实际分钟反算", () => {
     expect(volunteerCheckout("2026-12-04T23:00", "2")).toBe("2026-12-05T01:00");
     expect(volunteerCheckout("2026-12-04T23:00", "invalid")).toBe("");

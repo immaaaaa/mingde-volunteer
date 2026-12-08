@@ -112,6 +112,20 @@ func TestVolunteerBackupRestoreAndAuthentication(t *testing.T) {
 	require.NotContains(t, string(todoPayload), "signature:")
 	status, _ = call("GET", "/api/volunteer/backups", "", nil)
 	require.Equal(t, 401, status)
+	status, _ = call("GET", "/api/volunteer/update", "", nil)
+	require.Equal(t, 401, status)
+	status, _ = call("GET", "/api/volunteer/update", studentToken, nil)
+	require.Equal(t, 403, status)
+	status, availability := call("GET", "/api/volunteer/update", adminToken, nil)
+	require.Equal(t, 200, status)
+	supported, reason := volunteerUpdateSupport()
+	var updateEnvironment struct {
+		Supported bool   `json:"supported"`
+		Reason    string `json:"reason"`
+	}
+	require.NoError(t, json.Unmarshal(availability, &updateEnvironment))
+	require.Equal(t, supported, updateEnvironment.Supported)
+	require.Equal(t, reason, updateEnvironment.Reason)
 	status, _ = call("GET", "/api/volunteer/backups", teacherToken, nil)
 	require.Equal(t, 403, status)
 	status, _ = call("POST", "/api/volunteer/backups", studentToken, nil)

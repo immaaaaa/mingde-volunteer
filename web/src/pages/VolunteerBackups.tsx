@@ -143,24 +143,24 @@ export default function VolunteerBackups() {
           </label>
         </div>
         <p className="school-muted">手动备份、更新前和恢复前的安全备份不自动删除。</p>
-        <Button type="submit" variant="neutral" disabled={busy || !data}>
-          保存备份设置
-        </Button>
+        <div className="school-actions">
+          <Button type="submit" variant="neutral" disabled={busy || !data}>
+            保存备份设置
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={busy}
+            onClick={() =>
+              void execute(async () => {
+                await schoolFetch("backups", { method: "POST" });
+              }, "完整备份已生成，可在下方下载。")
+            }
+          >
+            立即备份
+          </Button>
+        </div>
       </form>
-      <div className="school-actions">
-        <Button
-          type="button"
-          variant="primary"
-          disabled={busy}
-          onClick={() =>
-            void execute(async () => {
-              await schoolFetch("backups", { method: "POST" });
-            }, "完整备份已生成，可在下方下载。")
-          }
-        >
-          立即备份
-        </Button>
-      </div>
       <p className="school-muted">仅支持此处生成的数据备份 ZIP，源码压缩包和更新包不能用于恢复。</p>
       <div>
         <p>上传备份包并校验</p>

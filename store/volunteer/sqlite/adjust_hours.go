@@ -35,67 +35,72 @@ func (s *Store) changeAward(ctx context.Context, who school.Actor, id, revision,
 		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
-		var oldMinutes int32
-		err := tx.QueryRowContext(ctx, `SELECT c.minutes FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
+		return changeAwardTx(ctx, tx, who, id, revision, minutes, reason, aligned, checkIn, checkOut)
+	})
+}
+
+// changeAwardTx preserves the enrollment and invalidates exports within the caller's transaction.
+func changeAwardTx(ctx context.Context, tx *sql.Tx, who school.Actor, id, revision, minutes int32, reason string, aligned bool, checkIn, checkOut string) error {
+	var oldMinutes int32
+	err := tx.QueryRowContext(ctx, `SELECT c.minutes FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
 			WHERE e.id=? AND e.status='approved' AND e.review_revision=?`, id, revision).Scan(&oldMinutes)
-		if errors.Is(err, sql.ErrNoRows) {
-			return school.ErrConflict
-		}
+	if errors.Is(err, sql.ErrNoRows) {
+		return school.ErrConflict
+	}
+	if err != nil {
+		return err
+	}
+	var repeated bool
+	if err := tx.QueryRowContext(ctx, "SELECT repeat_entry FROM school_enrollment WHERE id=?", id).Scan(&repeated); err != nil {
+		return err
+	}
+	if repeated {
+		aligned = true
+	}
+	if oldMinutes == minutes && !aligned {
+		return nil
+	}
+	if aligned && (checkIn != "" || checkOut != "") {
+		in, out, err := enrollmentParticipationTimes(ctx, tx, id, checkIn, checkOut)
 		if err != nil {
 			return err
 		}
-		var repeated bool
-		if err := tx.QueryRowContext(ctx, "SELECT repeat_entry FROM school_enrollment WHERE id=?", id).Scan(&repeated); err != nil {
+		begin, _ := time.Parse(time.RFC3339, in)
+		end, _ := time.Parse(time.RFC3339, out)
+		if int32(end.Sub(begin)/time.Minute) != minutes {
+			return school.InvalidInput("签到签退时长与工时不一致")
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", in, out, id); err != nil {
 			return err
 		}
-		if repeated {
-			aligned = true
-		}
-		if oldMinutes == minutes && !aligned {
-			return nil
-		}
-		if aligned && (checkIn != "" || checkOut != "") {
-			in, out, err := enrollmentParticipationTimes(ctx, tx, id, checkIn, checkOut)
-			if err != nil {
-				return err
-			}
-			begin, _ := time.Parse(time.RFC3339, in)
-			end, _ := time.Parse(time.RFC3339, out)
-			if int32(end.Sub(begin)/time.Minute) != minutes {
-				return school.InvalidInput("签到签退时长与工时不一致")
-			}
-			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", in, out, id); err != nil {
-				return err
-			}
-		} else if aligned {
-			var start string
-			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(e.check_in,t.starts_at) FROM school_enrollment e JOIN school_task t ON t.id=e.task_id WHERE e.id=?`, id).Scan(&start); err != nil {
-				return err
-			}
-			stamp, err := time.Parse(time.RFC3339, start)
-			if err != nil {
-				return err
-			}
-			end := stamp.Add(time.Duration(minutes) * time.Minute).Format(time.RFC3339)
-			if _, _, err := enrollmentParticipationTimes(ctx, tx, id, start, end); err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", start, end, id); err != nil {
-				return err
-			}
-		}
-		at := now()
-		if err := revokeExportItem(ctx, tx, id, at); err != nil {
+	} else if aligned {
+		var start string
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(e.check_in,t.starts_at) FROM school_enrollment e JOIN school_task t ON t.id=e.task_id WHERE e.id=?`, id).Scan(&start); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO school_credit_adjustment(enrollment_id,old_minutes,new_minutes,reason,changed_by,changed_at)
-			VALUES (?,?,?,?,?,?)`, id, oldMinutes, minutes, reason, who.ID, at); err != nil {
+		stamp, err := time.Parse(time.RFC3339, start)
+		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, id); err != nil {
+		end := stamp.Add(time.Duration(minutes) * time.Minute).Format(time.RFC3339)
+		if _, _, err := enrollmentParticipationTimes(ctx, tx, id, start, end); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "UPDATE school_enrollment SET review_revision=review_revision+1 WHERE id=?", id)
+		if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=? WHERE id=?", start, end, id); err != nil {
+			return err
+		}
+	}
+	at := now()
+	if err := revokeExportItem(ctx, tx, id, at); err != nil {
 		return err
-	})
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO school_credit_adjustment(enrollment_id,old_minutes,new_minutes,reason,changed_by,changed_at)
+			VALUES (?,?,?,?,?,?)`, id, oldMinutes, minutes, reason, who.ID, at); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, id); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE school_enrollment SET review_revision=review_revision+1 WHERE id=?", id)
+	return err
 }

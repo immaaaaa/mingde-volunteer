@@ -107,7 +107,8 @@ func summarizeCredits(credits []school.ExportCredit, scope school.HoursExportSco
 		}
 		hours := school.HourTenths(credit.Minutes)
 		rows = append(rows, school.HoursExportRow{
-			Minutes: credit.Minutes, ProofBy: credit.ProofBy, Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: date.Format("2006/01/02"),
+			StudentNumber: credit.StudentNumber,
+			Minutes:       credit.Minutes, ProofBy: credit.ProofBy, Number: credit.Number, Name: credit.Name, Project: credit.Project, ServiceDate: date.Format("2006/01/02"),
 			CheckIn: checkIn, CheckOut: checkOut, TaskID: credit.TaskID, StudentID: credit.StudentID,
 			Description: credit.Description, Location: credit.Location, Phone: credit.Phone, StartsAt: credit.StartsAt,
 			CheckInAt: credit.CheckIn, CheckOutAt: credit.CheckOut, HourTenths: hours, Signature: credit.Signature,

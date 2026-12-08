@@ -1,5 +1,12 @@
 package api
 
+// These school HTTP endpoints use an expiring invitation capability instead of a login.
+// The handler must validate the capability before reading or accepting any information.
+var publicVolunteerInvitationRoutes = []string{
+	"GET /api/volunteer/invitations/{token}",
+	"POST /api/volunteer/invitations/{token}",
+}
+
 // PublicMethods defines API endpoints that don't require authentication.
 // All other endpoints require a valid session or access token.
 //

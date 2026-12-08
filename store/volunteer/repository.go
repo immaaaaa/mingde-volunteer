@@ -15,6 +15,15 @@ type Account struct {
 // Repository is the school persistence boundary. Implementations must preserve
 // atomic account approval, enrollment review and export reservation.
 type Repository interface {
+	ActivityDetail(context.Context, Actor, int32) (ActivityDetail, error)
+	EditParticipantTimes(context.Context, Actor, int32, string, int32, ParticipantTimeEdit) error
+	PendingActivityInvitations(context.Context, Actor) ([]ActivityDetail, error)
+	CreateActivityInvitation(context.Context, Actor, int32, string, time.Time) (ActivityInvitation, error)
+	CloseActivityInvitation(context.Context, Actor, int32) error
+	InvitationForm(context.Context, string) (InvitationForm, error)
+	SubmitInvitation(context.Context, string, InvitationSubmission) (int32, error)
+	ReviewInvitation(context.Context, Actor, int32, int32, InvitationReview) error
+	ParticipantSignature(context.Context, Actor, int32, string, int32) ([]byte, error)
 	TodoItems(context.Context, Actor) ([]Todo, error)
 	TodoReadVersions(context.Context, Actor) (map[string]string, error)
 	MarkTodosRead(context.Context, Actor, []TodoReceipt) error
@@ -32,6 +41,9 @@ type Repository interface {
 	RequestHours(context.Context, Actor, DirectHoursBatch) error
 	Actor(context.Context, Account) (Actor, error)
 	Register(context.Context, Registration) error
+	RegisterStudent(context.Context, Registration) (bool, error)
+	RegistrationWindow(context.Context, Actor) (RegistrationWindow, error)
+	SetRegistrationWindow(context.Context, Actor, time.Duration) error
 	CreateTeacher(context.Context, Actor, Registration) error
 	ReviewRegistration(context.Context, Actor, int32, bool, string) error
 	Registrations(context.Context, Actor) ([]Registration, error)
@@ -92,6 +104,7 @@ type HoursExportScope struct {
 
 // ExportCredit is an approved credit available to include in a new batch.
 type ExportCredit struct {
+	StudentNumber                                                                             string
 	EnrollmentID, StudentID, TaskID, Minutes                                                  int32
 	Name, Number, Project, Description, Location, Phone, StartsAt, CheckIn, CheckOut, ProofBy string
 	Signature                                                                                 []byte

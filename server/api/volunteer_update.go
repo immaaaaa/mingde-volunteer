@@ -96,6 +96,33 @@ func extractVolunteerUpdate(reader io.Reader, destination, arch string) error {
 	return nil
 }
 
+func volunteerUpdateSupport() (bool, string) {
+	if runtime.GOOS != "linux" {
+		return false, "当前服务运行于 " + runtime.GOOS + "，不支持网页自动更新。请下载对应系统的安装包，停止程序后手动替换。"
+	}
+	if os.Getenv("INVOCATION_ID") == "" {
+		return false, "当前服务未由 systemd 管理，不支持网页自动重启，请按部署说明手动更新。"
+	}
+	if runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
+		return false, "当前服务器架构不支持网页自动更新。"
+	}
+	return true, ""
+}
+
+func (s *volunteerService) updateAvailability(w http.ResponseWriter, r *http.Request) {
+	actor, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	if actor.Role != "admin" {
+		httpFailure(w, school.ErrForbidden)
+		return
+	}
+	supported, reason := volunteerUpdateSupport()
+	writeVolunteerJSON(w, map[string]any{"supported": supported, "reason": reason, "platform": runtime.GOOS, "architecture": runtime.GOARCH})
+}
+
 func (s *volunteerService) installUpdate(w http.ResponseWriter, r *http.Request) {
 	if !s.takeBackupOperation(w) {
 		return
@@ -112,8 +139,8 @@ func (s *volunteerService) installUpdate(w http.ResponseWriter, r *http.Request)
 		httpFailure(w, school.ErrForbidden)
 		return
 	}
-	if runtime.GOOS != "linux" || os.Getenv("INVOCATION_ID") == "" {
-		httpFailure(w, school.InvalidInput("自动更新需要 Linux systemd 部署"))
+	if supported, reason := volunteerUpdateSupport(); !supported {
+		httpFailure(w, school.InvalidInput(reason))
 		return
 	}
 	if !s.updateMu.TryLock() {

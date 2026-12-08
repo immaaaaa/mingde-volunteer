@@ -8,6 +8,7 @@ import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
+import { useVolunteerActivityReviews, volunteerActivityReviewsKey } from "@/hooks/useVolunteerActivityReviews";
 import {
   useVolunteerDashboard,
   volunteerAccountsKey,
@@ -20,15 +21,16 @@ import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
-import type { VolunteerEnrollment, VolunteerTask, VolunteerTeacherProfile } from "@/types/proto/api/volunteer_service_pb";
+import type { VolunteerEnrollment, VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerBackups from "./VolunteerBackups";
-import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursReport from "./VolunteerHoursReport";
+import VolunteerInvitationReviews from "./VolunteerInvitationReviews";
 import VolunteerParticipationDialog from "./VolunteerParticipationDialog";
 import VolunteerPasswordForm from "./VolunteerPasswordForm";
+import VolunteerRegistrationWindow from "./VolunteerRegistrationWindow";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 import VolunteerStudentRequest from "./VolunteerStudentRequest";
@@ -55,7 +57,7 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   minute: "2-digit",
 });
 
-type Tab = "tasks" | "records" | "hours" | "accounts" | "profile" | "exports" | "direct";
+type Tab = "tasks" | "records" | "hours" | "accounts" | "profile" | "exports";
 
 export async function approveVolunteerBatch(entries: { label: string; operation: () => Promise<unknown> }[]) {
   const failures: string[] = [];
@@ -92,16 +94,20 @@ function TaskCard({
   return (
     <article className="school-card">
       <div className="school-card-title">
-        <h3>{task.title}</h3>
-        <span className="school-tag">
-          {task.claimed} / {task.capacity} 人
-        </span>
-        {task.allowRepeat && (
-          <span className="school-tag">
-            长期活动 · {task.participationStart} 至 {task.participationEnd}
-          </span>
-        )}
+        <h3>
+          <a href={`/activities/${task.id}`}>{task.title}</a>
+        </h3>
         {task.hidden && <span className="school-tag">已隐藏</span>}
+        <div className="school-task-badges">
+          {task.allowRepeat && (
+            <span className="school-tag">
+              长期活动 · {task.participationStart} 至 {task.participationEnd}
+            </span>
+          )}
+          <a className="school-tag school-participant-link" href={`/activities/${task.id}`} aria-label={`查看${task.title}参与人员`}>
+            {task.claimed} / {task.capacity} 人
+          </a>
+        </div>
       </div>
       <p className="school-description">{task.description}</p>
       <dl className="school-meta">
@@ -529,42 +535,6 @@ function EnrollmentList({
   );
 }
 
-function TeacherProfileForm({ profile, run }: { profile: VolunteerTeacherProfile; run: Action }) {
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    void run(
-      () =>
-        api.updateTeacherProfile({
-          faculty: String(data.get("faculty")),
-          department: String(data.get("department")),
-          position: String(data.get("position")),
-        }),
-      "教师资料已保存。",
-    );
-  }
-  return (
-    <form className="school-card school-form" onSubmit={submit}>
-      <h3>教师资料</h3>
-      <label>
-        学院（选填）
-        <input name="faculty" maxLength={80} defaultValue={profile.faculty} />
-      </label>
-      <label>
-        部门（选填）
-        <input name="department" maxLength={80} defaultValue={profile.department} />
-      </label>
-      <label>
-        职位（选填）
-        <input name="position" maxLength={80} defaultValue={profile.position} />
-      </label>
-      <Button type="submit" variant="primary">
-        保存资料
-      </Button>
-    </form>
-  );
-}
-
 function StudentVolunteerNumber({ number, run }: { number: string; run: Action }) {
   return (
     <form
@@ -577,7 +547,7 @@ function StudentVolunteerNumber({ number, run }: { number: string; run: Action }
     >
       <h3>义工号</h3>
       <VolunteerNumberField defaultValue={number} />
-      <Button type="submit" variant="primary">
+      <Button className="school-settings-save" type="submit" variant="primary">
         保存义工号
       </Button>
     </form>
@@ -588,6 +558,7 @@ export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
+  const activityReviews = useVolunteerActivityReviews(dashboard.data?.role === "admin" || dashboard.data?.role === "teacher");
   const identity = useQuery({
     queryKey: ["volunteer-identity"],
     queryFn: async () => (await schoolFetch("identity")).json() as Promise<{ id: number; roles: string[]; owner: boolean }>,
@@ -635,6 +606,7 @@ export default function VolunteerDashboard() {
         queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerActivityReviewsKey }),
       ]);
       setNotice({
         message: `已批准 ${result.approved} 条${result.failures.length ? `；${result.failures.length} 条未批准：${result.failures.join("；")}` : "。"}`,
@@ -669,6 +641,7 @@ export default function VolunteerDashboard() {
         queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
+        queryClient.invalidateQueries({ queryKey: volunteerActivityReviewsKey }),
       ]);
       setNotice({ message, error: false });
     } catch (error) {
@@ -739,6 +712,11 @@ export default function VolunteerDashboard() {
     );
   }
   function openTodo(item: VolunteerTodo, entry?: VolunteerTodoEntry) {
+    if (item.kind === "activity") {
+      const taskId = entry?.taskId ?? item.entries?.[0]?.taskId;
+      if (taskId !== undefined) window.location.assign(`/activities/${taskId}`);
+      return;
+    }
     void queryClient
       .invalidateQueries({ queryKey: volunteerDashboardKey })
       .then(() => {
@@ -765,7 +743,6 @@ export default function VolunteerDashboard() {
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
-  if (student && data.canReviewDelegatedTasks) tabs.push(["direct", "直接录入"]);
   tabs.push(["profile", "设置"]);
   const tabIcons = {
     tasks: LayoutGrid,
@@ -774,7 +751,6 @@ export default function VolunteerDashboard() {
     accounts: Users,
     profile: UserRound,
     exports: CalendarDays,
-    direct: Clock3,
   };
 
   return (
@@ -784,7 +760,9 @@ export default function VolunteerDashboard() {
         <div className="school-actions">
           <details className="school-identity-menu">
             <summary>
-              {data.name} · {roleLabels[data.role]}
+              <span className="school-identity-label">
+                {data.name} · {roleLabels[data.role]}
+              </span>
             </summary>
             <label>
               切换身份
@@ -810,7 +788,7 @@ export default function VolunteerDashboard() {
           </details>
           <VolunteerTodos onOpen={openTodo} />
           <VolunteerThemeSwitch />
-          <Button variant="neutral" onClick={() => void logout()}>
+          <Button className="school-header-logout" variant="neutral" onClick={() => void logout()}>
             退出
           </Button>
         </div>
@@ -955,22 +933,29 @@ export default function VolunteerDashboard() {
               <VolunteerHoursReport
                 key={todoTarget?.request ?? "default"}
                 initialView={todoTarget?.kind === "approval" ? "review" : "overview"}
-                pendingCount={data.enrollments.filter((item) => item.status === "submitted").length}
+                pendingCount={
+                  data.enrollments.filter((item) => item.status === "submitted").length +
+                  (activityReviews.data?.reduce((total, activity) => total + activity.records.length, 0) ?? 0)
+                }
                 dateFormatter={dateFormatter}
                 review={
-                  <EnrollmentList
-                    items={data.enrollments.filter((item) => item.status === "submitted")}
-                    student={false}
-                    run={run}
-                    approveBatch={approveEnrollments}
-                    busy={busy}
-                  />
+                  <>
+                    <VolunteerInvitationReviews activities={activityReviews.data ?? []} error={activityReviews.error} run={run} />
+                    {(data.enrollments.some((item) => item.status === "submitted") || !activityReviews.data?.length) && (
+                      <EnrollmentList
+                        items={data.enrollments.filter((item) => item.status === "submitted")}
+                        student={false}
+                        run={run}
+                        approveBatch={approveEnrollments}
+                        busy={busy}
+                      />
+                    )}
+                  </>
                 }
                 run={run}
               />
             )}
             {tab === "exports" && (admin || teacher) && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
-            {tab === "direct" && student && data.canReviewDelegatedTasks && <VolunteerDirectHours run={run} delegated />}
             {tab === "accounts" && (admin || teacher) && (
               <>
                 <div className="school-grid">
@@ -994,7 +979,10 @@ export default function VolunteerDashboard() {
                     </form>
                   )}
                   <section className="school-card">
-                    <h3>待审核的学生注册</h3>
+                    <div className="school-registration-heading">
+                      <h3>待审核的学生注册</h3>
+                      {admin && <VolunteerRegistrationWindow />}
+                    </div>
                     {data.registrations.length > 0 && (
                       <div className="school-actions">
                         <Button
@@ -1060,7 +1048,6 @@ export default function VolunteerDashboard() {
             )}
             {tab === "profile" && (
               <div className="school-grid">
-                {teacher && data.teacherProfile && <TeacherProfileForm profile={data.teacherProfile} run={run} />}
                 <StudentVolunteerNumber number={data.volunteerNumber} run={run} />
                 {student && (
                   <form
@@ -1084,7 +1071,7 @@ export default function VolunteerDashboard() {
                         required
                       />
                     </label>
-                    <Button type="submit" variant="primary">
+                    <Button className="school-settings-save" type="submit" variant="primary">
                       保存手机号
                     </Button>
                   </form>

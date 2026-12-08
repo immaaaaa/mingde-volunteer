@@ -41,6 +41,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
   return (
     <>
       <Button
+        className="school-todo-trigger"
         type="button"
         variant="neutral"
         icon={<Bell />}

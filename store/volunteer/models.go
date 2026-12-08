@@ -3,6 +3,12 @@ package volunteer
 
 import "errors"
 
+// RegistrationWindow describes the remaining time for automatic student approval.
+type RegistrationWindow struct {
+	ExpiresAt        string `json:"expiresAt"`
+	RemainingSeconds int64  `json:"remainingSeconds"`
+}
+
 // Todo is an actionable, permission-scoped view of current school records.
 type Todo struct {
 	Key     string      `json:"key"`
@@ -17,6 +23,7 @@ type Todo struct {
 
 // TodoEntry identifies a single record inside an activity's grouped reminder.
 type TodoEntry struct {
+	TaskID         int32  `json:"taskId,omitempty"`
 	EnrollmentID   int32  `json:"enrollmentId"`
 	RegistrationID int32  `json:"registrationId"`
 	Label          string `json:"label"`
@@ -81,6 +88,7 @@ type HoursExport struct {
 
 // HoursExportRow is one frozen approved activity record.
 type HoursExportRow struct {
+	StudentNumber                                                  string
 	Minutes                                                        int32
 	Number, Name, Project, ServiceDate, CheckIn, CheckOut, ProofBy string
 	TaskID, StudentID                                              int32
@@ -98,12 +106,14 @@ type ActivityDate struct {
 
 // AttendanceEntry is an enrollment on the task's downloadable roster.
 type AttendanceEntry struct {
+	StudentNumber   string
 	Number, Name    string
 	ApprovedMinutes int32
 }
 
 // MonthlyAttendanceEntry is an approved record for a monthly sign-in sheet.
 type MonthlyAttendanceEntry struct {
+	StudentNumber                                                                  string
 	TaskID, StudentID                                                              int32
 	Title, Description, Location, StartsAt, Number, Name, Phone, CheckIn, CheckOut string
 	Minutes                                                                        int32

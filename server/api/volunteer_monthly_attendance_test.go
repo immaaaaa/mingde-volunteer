@@ -24,7 +24,7 @@ func TestMonthlyAttendanceWorkbook(t *testing.T) {
 	month := time.Date(2026, 10, 1, 0, 0, 0, 0, time.FixedZone("CST", 8*3600))
 	data, err := monthlyAttendanceWorkbook(month, []school.MonthlyAttendanceEntry{{
 		TaskID: 1, Title: "测试活动", Description: "活动说明", StartsAt: "2026-10-31T15:00:00Z",
-		Number: "00001", Name: "学生", Phone: "13800138000", CheckIn: "2026-10-31T15:00:00Z",
+		Number: "00001", Name: "学生", StudentNumber: "0012345678", Phone: "13800138000", CheckIn: "2026-10-31T15:00:00Z",
 		CheckOut: "2026-10-31T17:00:00Z", Minutes: 120, Signature: signature.Bytes(),
 	}, {
 		TaskID: 1, Title: "测试活动", Description: "活动说明", StartsAt: "2026-10-31T15:00:00Z",
@@ -51,8 +51,10 @@ func TestMonthlyAttendanceWorkbook(t *testing.T) {
 	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), "01:00（次日）")
 	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), "活动说明")
 	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), "2 人次 / 3.0 小时")
-	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), `<mergeCell ref="I4:I5"/>`)
-	require.NotContains(t, string(parts["xl/worksheets/sheet1.xml"]), `<mergeCell ref="I7:I7"/>`)
+	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), `<mergeCell ref="J4:J5"/>`)
+	require.NotContains(t, string(parts["xl/worksheets/sheet1.xml"]), `<mergeCell ref="J7:J7"/>`)
+	require.Contains(t, string(parts["xl/worksheets/sheet1.xml"]), `<c r="C4" s="2" t="inlineStr"><is><t xml:space="preserve">0012345678</t>`)
+	require.Contains(t, string(parts["xl/drawings/drawing1.xml"]), `<xdr:col>8</xdr:col>`)
 	require.Equal(t, signature.Bytes(), parts["xl/media/signature1.png"])
 	require.Contains(t, string(parts["xl/drawings/drawing1.xml"]), `r:embed="rId1"`)
 }

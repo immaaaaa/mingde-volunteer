@@ -1,0 +1,66 @@
+import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
+
+export interface ParticipationTimes {
+  checkIn: string;
+  checkOut: string;
+  hours: string;
+}
+
+export function participationDefaults(startsAt: string, minutes: number): ParticipationTimes {
+  const checkIn = localVolunteerTime(startsAt);
+  const hours = String(minutes / 60);
+  return { checkIn, hours, checkOut: volunteerCheckout(checkIn, hours) };
+}
+
+export default function VolunteerParticipationTimes({
+  value,
+  onChange,
+  hoursLabel = "申请时长（小时）",
+}: {
+  value: ParticipationTimes;
+  onChange: (value: ParticipationTimes) => void;
+  hoursLabel?: string;
+}) {
+  return (
+    <div className="school-review-time-grid">
+      <label>
+        签到时间（北京时间）
+        <input
+          type="datetime-local"
+          required
+          step={volunteerTimeStep(value.checkIn)}
+          value={value.checkIn}
+          onChange={(event) =>
+            onChange({ ...value, checkIn: event.target.value, checkOut: volunteerCheckout(event.target.value, value.hours) })
+          }
+        />
+      </label>
+      <label>
+        {hoursLabel}
+        <input
+          type="number"
+          min={1 / 60}
+          max={24}
+          step="any"
+          required
+          value={value.hours}
+          onChange={(event) =>
+            onChange({ ...value, hours: event.target.value, checkOut: volunteerCheckout(value.checkIn, event.target.value) })
+          }
+        />
+      </label>
+      <label>
+        签退时间（北京时间）
+        <input
+          type="datetime-local"
+          required
+          step={volunteerTimeStep(value.checkOut)}
+          value={value.checkOut}
+          onChange={(event) =>
+            onChange({ ...value, checkOut: event.target.value, hours: volunteerDuration(value.checkIn, event.target.value) })
+          }
+        />
+      </label>
+    </div>
+  );
+}

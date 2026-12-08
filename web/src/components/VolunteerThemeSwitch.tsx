@@ -17,10 +17,11 @@ export default function VolunteerThemeSwitch() {
   }, [preference]);
 
   return (
-    <label className="mu-label inline-flex shrink-0 cursor-pointer items-center gap-2 text-mu-text-secondary">
+    <label className="school-theme-switch mu-label inline-flex shrink-0 cursor-pointer items-center gap-2 text-mu-text-secondary">
       <Moon className="mu-icon" aria-hidden="true" />
-      深色模式
+      <span className="school-theme-label">深色模式</span>
       <Switch
+        aria-label="深色模式"
         checked={dark}
         onCheckedChange={(checked) => {
           const next = checked ? "default-dark" : "default";

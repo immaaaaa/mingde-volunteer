@@ -1,18 +1,33 @@
 import { Button, Dialog } from "@usememos/ui";
 import copy from "copy-to-clipboard";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 
 type Row = { id: number; hours: string; checkIn: string; checkOut: string; choice: "" | "skip" | "replace" };
+const conflictStatuses: Record<string, string> = {
+  approved: "已批准",
+  submitted: "待审批",
+  returned: "已退回",
+  claimed: "已领取",
+  upcoming: "已领取",
+};
 
-export default function VolunteerDirectHours({ run, delegated = false }: { run: VolunteerAction; delegated?: boolean }) {
+export default function VolunteerDirectHours({
+  run,
+  delegated = false,
+  fixedTaskId,
+}: {
+  run: VolunteerAction;
+  delegated?: boolean;
+  fixedTaskId?: number;
+}) {
   const { data: dashboard } = useVolunteerDashboard();
   const { data: candidates } = useVolunteerReviewerCandidates(true);
   const { data: records } = useVolunteerHoursRecords(!delegated);
-  const [taskId, setTaskId] = useState("");
+  const [taskId, setTaskId] = useState(fixedTaskId === undefined ? "" : String(fixedTaskId));
   const [rows, setRows] = useState<Row[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -27,6 +42,14 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
   const [conflictsOpen, setConflictsOpen] = useState(false);
   const [error, setError] = useState("");
   const task = dashboard?.tasks.find((entry) => String(entry.id) === taskId);
+  useEffect(() => {
+    if (fixedTaskId === undefined || !task) return;
+    const start = localVolunteerTime(task.startsAt);
+    const hours = String(task.estimatedMinutes / 60);
+    setBulkCheckIn(start);
+    setBulkHours(hours);
+    setBulkCheckOut(volunteerCheckout(start, hours));
+  }, [fixedTaskId, task]);
   const existing = (id: number) =>
     !task?.allowRepeat ? records?.records.find((record) => record.taskId === Number(taskId) && record.studentId === id) : undefined;
   const conflicts = rows.filter((row) => existing(row.id));
@@ -86,12 +109,12 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
         }
         setRows([]);
         setConflictsOpen(false);
-        setTaskId("");
+        setTaskId(fixedTaskId === undefined ? "" : String(fixedTaskId));
         setTitle("");
         setDescription("");
         setStartsAt("");
       },
-      delegated ? "提交已处理，成功记录由教师或管理员审核后生效。" : "导入已处理，请核对失败名单，并提醒成功录入的学生补签。",
+      delegated ? "提交已处理，成功记录由教师或管理员审核后生效。" : "录入已处理，请核对结果；未签名的记录需提醒学生补签。",
     );
   }
 
@@ -117,6 +140,7 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
         选择活动
         <select
           required
+          disabled={fixedTaskId !== undefined}
           value={taskId}
           onChange={(event) => {
             setTaskId(event.target.value);
@@ -144,6 +168,11 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
             ))}
         </select>
       </label>
+      {!delegated && fixedTaskId === undefined && task && (
+        <a className="school-text-link" href={`/activities/${task.id}?add=invite`}>
+          其他人员 · 邀请填写
+        </a>
+      )}
       {taskId === "new" && (
         <>
           <label>
@@ -387,14 +416,17 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
         <Dialog.Root open onOpenChange={setConflictsOpen}>
           <Dialog.Popup className="school-location-dialog">
             <Dialog.Title>处理已有记录</Dialog.Title>
-            <Dialog.Description>请为每名已有待处理记录的学生选择处理方式。</Dialog.Description>
+            <Dialog.Description>
+              请选择保留原记录，或使用本次填写更新。已批准记录会调整原工时，保留签名与历史，不重复新增。
+            </Dialog.Description>
             {conflicts.map((row) => {
               const record = existing(row.id);
               return (
                 <fieldset key={row.id}>
                   <legend>
-                    {record?.studentName} · 当前状态：{record?.status}
+                    {record?.studentName} · 当前状态：{record && (conflictStatuses[record.status] ?? record.status)}
                   </legend>
+                  {record?.exportState === "archived" && <p className="school-muted">该记录已归档，调整后请核对原归档材料。</p>}
                   <label className="school-choice">
                     <input
                       type="radio"
@@ -411,7 +443,7 @@ export default function VolunteerDirectHours({ run, delegated = false }: { run: 
                       checked={row.choice === "replace"}
                       onChange={() => update(row.id, { choice: "replace" })}
                     />
-                    使用本次录入并批准
+                    {record?.status === "approved" ? "按本次填写调整原记录" : "使用本次录入并批准"}
                   </label>
                 </fieldset>
               );

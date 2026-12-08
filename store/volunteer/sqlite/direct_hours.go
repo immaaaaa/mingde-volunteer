@@ -156,14 +156,17 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 				if who.Role == "student" {
 					return school.InvalidInput("该学生已有活动记录，请由教师处理")
 				}
-				if status == "approved" {
-					return school.InvalidInput("学生已有获批工时，请在原记录中调整")
-				}
 				if item.Choice == "skip" {
 					continue
 				}
 				if item.Choice != "replace" || revision != item.Revision || status != item.ExpectedStatus {
 					return school.InvalidInput("学生记录已变化，请刷新并重新选择")
+				}
+				if status == "approved" {
+					if err := changeAwardTx(ctx, tx, who, id, revision, item.Minutes, "直接录入调整", true, in.(string), out.(string)); err != nil {
+						return err
+					}
+					continue
 				}
 				_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status='approved',review_reason='',reviewed_by=?,reviewed_at=?,review_revision=review_revision+1,signature_required=1,
 					check_in=?,check_out=?,entered_by=? WHERE id=?`, who.ID, now(), in, out, who.ID, id)

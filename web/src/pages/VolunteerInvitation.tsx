@@ -1,0 +1,192 @@
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@usememos/ui";
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import VolunteerBrand from "@/components/VolunteerBrand";
+import { getErrorMessage } from "@/lib/error";
+import { volunteerDuration } from "@/lib/volunteer-time";
+import type { ActivityInfo } from "./VolunteerActivityTypes";
+import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
+import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
+
+interface InvitationForm {
+  activity: ActivityInfo;
+  expiresAt: string;
+}
+
+async function invitationRequest(token: string, init?: RequestInit) {
+  const response = await fetch(`/api/volunteer/invitations/${encodeURIComponent(token)}`, { ...init, credentials: "omit" });
+  if (!response.ok) throw new Error((await response.text()).trim());
+  return response;
+}
+
+function InvitationFields({ token, form }: { token: string; form: InvitationForm }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [studentNumber, setStudentNumber] = useState("");
+  const [volunteerNumber, setVolunteerNumber] = useState("");
+  const [times, setTimes] = useState(() => participationDefaults(form.activity.startsAt, form.activity.estimatedMinutes));
+  const [signing, setSigning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState<number>();
+
+  async function submit(signature: Uint8Array) {
+    setSigning(false);
+    setBusy(true);
+    setError("");
+    try {
+      const response = await invitationRequest(token, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone,
+          studentNumber,
+          volunteerNumber,
+          checkIn: new Date(`${times.checkIn}+08:00`).toISOString(),
+          checkOut: new Date(`${times.checkOut}+08:00`).toISOString(),
+          minutes: Math.round(Number(times.hours) * 60),
+          signature: btoa(Array.from(signature, (byte) => String.fromCharCode(byte)).join("")),
+        }),
+      });
+      const result: { id: number } = await response.json();
+      setReceipt(result.id);
+    } catch (cause) {
+      setError(getErrorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (receipt !== undefined) {
+    return (
+      <section className="school-card" role="status">
+        <h2>已提交，等待教师确认</h2>
+        <p>提交编号：{receipt}。批准后才会计入正式工时，请勿重复填写。</p>
+      </section>
+    );
+  }
+  return (
+    <form
+      className="school-card school-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError("");
+        if (!volunteerDuration(times.checkIn, times.checkOut)) {
+          setError("请填写正确的签到、签退时间，时长须在 1 分钟至 24 小时之间。");
+          return;
+        }
+        if (!busy) setSigning(true);
+      }}
+    >
+      <h2>填写参与信息</h2>
+      <p className="school-muted">无需注册账号。资料和签名仅用于本次活动的审核、工时记录与签到表。</p>
+      <fieldset className="school-form school-activity-fields" disabled={busy}>
+        <label>
+          姓名
+          <input required value={name} maxLength={40} autoComplete="name" onChange={(event) => setName(event.target.value)} />
+        </label>
+        <label>
+          手机号
+          <input
+            required
+            type="tel"
+            inputMode="numeric"
+            pattern="1[0-9]{10}"
+            value={phone}
+            autoComplete="tel"
+            onChange={(event) => setPhone(event.target.value)}
+          />
+        </label>
+        <label>
+          学号
+          <input
+            required
+            value={studentNumber}
+            maxLength={40}
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(event) => setStudentNumber(event.target.value)}
+          />
+        </label>
+        <label>
+          义工号
+          <input
+            required
+            value={volunteerNumber}
+            maxLength={40}
+            autoCapitalize="none"
+            spellCheck={false}
+            onChange={(event) => setVolunteerNumber(event.target.value)}
+          />
+        </label>
+      </fieldset>
+      <fieldset className="school-form" disabled={busy}>
+        <VolunteerParticipationTimes value={times} onChange={setTimes} />
+      </fieldset>
+      {form.activity.allowRepeat && (
+        <p className="school-muted">
+          可参与日期：{form.activity.participationStart} 至 {form.activity.participationEnd}。每次参与分别填写，时间不能重叠。
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="school-error">
+          {error}
+        </p>
+      )}
+      <Button type="submit" variant="primary" disabled={busy}>
+        {busy ? "正在提交…" : "签名并提交"}
+      </Button>
+      {signing && (
+        <VolunteerSignatureDialog
+          title="确认本次活动签名"
+          confirmLabel="确认签名并提交"
+          onClose={() => setSigning(false)}
+          onConfirm={(signature) => void submit(signature)}
+        />
+      )}
+    </form>
+  );
+}
+
+export default function VolunteerInvitation() {
+  const { token } = useParams<{ token: string }>();
+  const { data, error } = useQuery({
+    queryKey: ["volunteer-invitation", token],
+    queryFn: async (): Promise<InvitationForm> => {
+      if (!token) throw new Error("填写链接无效，请联系活动老师。");
+      return (await invitationRequest(token)).json();
+    },
+    retry: false,
+    staleTime: 0,
+  });
+  return (
+    <main className="school-shell school-activity-page">
+      <meta name="referrer" content="no-referrer" />
+      <div className="school-activity-top">
+        <VolunteerBrand />
+      </div>
+      {error && (
+        <p className="school-card school-error" role="alert">
+          {getErrorMessage(error)}
+        </p>
+      )}
+      {!data && !error && <p role="status">正在读取活动信息…</p>}
+      {data && token && (
+        <>
+          <section className="school-card school-activity-summary">
+            <p className="school-muted">活动参与信息收集</p>
+            <h1>{data.activity.title}</h1>
+            <p className="school-description">{data.activity.description}</p>
+            <p>活动地点：{data.activity.location}</p>
+            <p className="school-muted">
+              链接截止：{new Date(data.expiresAt).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" })}（北京时间）
+            </p>
+          </section>
+          <InvitationFields key={token} token={token} form={data} />
+        </>
+      )}
+    </main>
+  );
+}

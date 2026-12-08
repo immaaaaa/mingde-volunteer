@@ -76,6 +76,34 @@ func (s *Store) TodoItems(ctx context.Context, who school.Actor) ([]school.Todo,
 		items = append(items, item)
 	}
 	if who.Role == "admin" || who.Role == "teacher" {
+		requests, err := s.db.QueryContext(ctx, `SELECT x.id,t.id,t.title,x.name,x.check_in FROM school_invitation_submission x
+			JOIN school_task t ON t.id=x.task_id WHERE x.state='pending' AND (?='admin' OR t.teacher_id=?) ORDER BY t.id,x.id`, who.Role, who.ID)
+		if err != nil {
+			return nil, err
+		}
+		defer requests.Close()
+		var current *school.Todo
+		for requests.Next() {
+			var id, taskID int32
+			var title, name, checkIn string
+			if err := requests.Scan(&id, &taskID, &title, &name, &checkIn); err != nil {
+				return nil, err
+			}
+			key := "invitation:" + strconv.Itoa(int(taskID))
+			if current == nil || current.Key != key {
+				items = append(items, school.Todo{Key: key, Kind: "activity", Title: title, Detail: "邀请填写的参与记录待确认"})
+				current = &items[len(items)-1]
+			}
+			current.Count++
+			current.Version += strconv.Itoa(int(id)) + ";"
+			current.Entries = append(current.Entries, school.TodoEntry{TaskID: taskID, Label: name, CheckIn: checkIn})
+		}
+		if err := requests.Err(); err != nil {
+			return nil, err
+		}
+		if err := requests.Close(); err != nil {
+			return nil, err
+		}
 		registrations, err := s.Registrations(ctx, who)
 		if err != nil {
 			return nil, err

@@ -83,8 +83,13 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
         await initialize();
         setNotice("管理员已创建，请登录。");
       } else {
-        await volunteerServiceClient.submitRegistration(values);
-        setNotice("申请已提交。批准后使用学号登录，初始密码为学号。");
+        let approved = false;
+        await volunteerServiceClient.submitRegistration(values, {
+          onHeader: (headers) => {
+            approved = headers.get("X-Volunteer-Registration-Approved") === "true";
+          },
+        });
+        setNotice(approved ? "注册成功，可直接使用学号登录，初始密码为学号。" : "申请已提交。批准后使用学号登录，初始密码为学号。");
       }
       form.reset();
     } catch (err) {

@@ -33,7 +33,7 @@ func (s *volunteerService) monthlyAttendance(w http.ResponseWriter, r *http.Requ
 	if r.URL.Query().Get("preview") == "1" {
 		missing := 0
 		for _, entry := range entries {
-			if len(entry.Signature) == 0 || entry.CheckIn == "" || entry.CheckOut == "" || entry.Phone == "" || entry.Number == "" {
+			if len(entry.Signature) == 0 || entry.CheckIn == "" || entry.CheckOut == "" || entry.Phone == "" || entry.Number == "" || entry.StudentNumber == "" {
 				missing++
 			}
 		}
@@ -53,13 +53,13 @@ func (s *volunteerService) monthlyAttendance(w http.ResponseWriter, r *http.Requ
 func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendanceEntry) ([]byte, error) {
 	var sheet, anchors strings.Builder
 	fmt.Fprintf(&sheet, `<worksheet xmlns="%s" xmlns:r="%s"><sheetFormatPr defaultRowHeight="20"/><cols>`, workbookSheetNS, workbookDocumentNS)
-	for i, width := range []int{16, 12, 14, 14, 18, 14, 17, 20, 45} {
+	for i, width := range []int{16, 12, 18, 14, 14, 18, 14, 17, 20, 45} {
 		fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)
 	}
 	sheet.WriteString(`</cols><sheetData><row r="1" ht="38" customHeight="1">`)
 	writeHoursCell(&sheet, 1, 0, 10, fmt.Sprintf("明德书院义工服务签到表（%d年%d月）", month.Year(), month.Month()))
 	sheet.WriteString(`</row><row r="2" ht="32" customHeight="1">`)
-	for column, label := range []string{"义工号", "姓名", "日期", "签到时间", "签退时间", "时长（小时）", "手机号", "签名", "备注"} {
+	for column, label := range []string{"义工号", "姓名", "学号", "日期", "签到时间", "签退时间", "时长（小时）", "手机号", "签名", "备注"} {
 		writeHoursCell(&sheet, 2, column, 1, label)
 	}
 	sheet.WriteString(`</row>`)
@@ -100,7 +100,8 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 		fmt.Fprintf(&sheet, `<row r="%d" ht="42" customHeight="1">`, row)
 		writeHoursCell(&sheet, row, 0, 2, entry.Number)
 		writeHoursCell(&sheet, row, 1, 2, entry.Name)
-		writeHoursCell(&sheet, row, 2, 2, activity.In(zone).Format("2006/01/02"))
+		writeHoursCell(&sheet, row, 2, 2, entry.StudentNumber)
+		writeHoursCell(&sheet, row, 3, 2, activity.In(zone).Format("2006/01/02"))
 		for col, value := range []string{entry.CheckIn, entry.CheckOut} {
 			formatted := ""
 			if value != "" {
@@ -113,20 +114,20 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 					formatted += "（次日）"
 				}
 			}
-			writeHoursCell(&sheet, row, col+3, 2, formatted)
+			writeHoursCell(&sheet, row, col+4, 2, formatted)
 		}
 		hours := school.HourTenths(entry.Minutes)
-		fmt.Fprintf(&sheet, `<c r="F%d" s="5"><v>%d.%d</v></c>`, row, hours/10, hours%10)
-		writeHoursCell(&sheet, row, 6, 2, entry.Phone)
+		fmt.Fprintf(&sheet, `<c r="G%d" s="5"><v>%d.%d</v></c>`, row, hours/10, hours%10)
+		writeHoursCell(&sheet, row, 7, 2, entry.Phone)
 		if row == remarks[len(remarks)-1].first {
-			writeHoursCell(&sheet, row, 8, 2, entry.Description)
+			writeHoursCell(&sheet, row, 9, 2, entry.Description)
 		} else {
-			writeHoursCell(&sheet, row, 8, 2, "")
+			writeHoursCell(&sheet, row, 9, 2, "")
 		}
 		sheet.WriteString(`</row>`)
 		if len(entry.Signature) > 0 {
 			images = append(images, entry.Signature)
-			fmt.Fprintf(&anchors, `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>7</xdr:col><xdr:colOff>30000</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>20000</xdr:rowOff></xdr:from><xdr:to><xdr:col>8</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="%d" name="Signature %d"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId%d"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`, row-1, row, len(images), len(images), len(images))
+			fmt.Fprintf(&anchors, `<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>8</xdr:col><xdr:colOff>30000</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>20000</xdr:rowOff></xdr:from><xdr:to><xdr:col>9</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>%d</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="%d" name="Signature %d"/><xdr:cNvPicPr/></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId%d"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>`, row-1, row, len(images), len(images), len(images))
 		}
 	}
 	if len(remarks) > 0 {
@@ -138,13 +139,13 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 			mergedRemarks++
 		}
 	}
-	fmt.Fprintf(&sheet, `</sheetData><mergeCells count="%d"><mergeCell ref="A1:I1"/>`, 1+len(groupRows)+mergedRemarks)
+	fmt.Fprintf(&sheet, `</sheetData><mergeCells count="%d"><mergeCell ref="A1:J1"/>`, 1+len(groupRows)+mergedRemarks)
 	for _, groupRow := range groupRows {
-		fmt.Fprintf(&sheet, `<mergeCell ref="A%d:I%d"/>`, groupRow, groupRow)
+		fmt.Fprintf(&sheet, `<mergeCell ref="A%d:J%d"/>`, groupRow, groupRow)
 	}
 	for _, group := range remarks {
 		if group.last > group.first {
-			fmt.Fprintf(&sheet, `<mergeCell ref="I%d:I%d"/>`, group.first, group.last)
+			fmt.Fprintf(&sheet, `<mergeCell ref="J%d:J%d"/>`, group.first, group.last)
 		}
 	}
 	sheet.WriteString(`</mergeCells>`)

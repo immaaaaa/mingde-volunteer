@@ -6,10 +6,14 @@ export default function VolunteerSignatureDialog({
   onClose,
   onConfirm,
   supplemental = false,
+  title,
+  confirmLabel,
 }: {
   onClose: () => void;
   onConfirm: (signature: Uint8Array) => void;
   supplemental?: boolean;
+  title?: string;
+  confirmLabel?: string;
 }) {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const padRef = useRef<SignaturePad | null>(null);
@@ -52,7 +56,7 @@ export default function VolunteerSignatureDialog({
       }}
     >
       <Dialog.Popup className="school-location-dialog">
-        <Dialog.Title>{supplemental ? "为工时记录补签" : "签名领取任务"}</Dialog.Title>
+        <Dialog.Title>{title ?? (supplemental ? "为工时记录补签" : "签名领取任务")}</Dialog.Title>
         <Dialog.Description>请在下方手写签名，签名将用于该活动的签到表。</Dialog.Description>
         <canvas ref={setCanvas} className="school-signature" aria-label="手写签名区域" />
         {error && (
@@ -75,7 +79,7 @@ export default function VolunteerSignatureDialog({
             取消
           </Button>
           <Button type="button" variant="primary" onClick={confirm}>
-            {supplemental ? "确认签名" : "确认领取"}
+            {confirmLabel ?? (supplemental ? "确认签名" : "确认领取")}
           </Button>
         </Dialog.Footer>
       </Dialog.Popup>

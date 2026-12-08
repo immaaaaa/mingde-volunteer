@@ -42,13 +42,13 @@ func (s *volunteerService) downloadHoursPackage(w http.ResponseWriter, r *http.R
 			return
 		}
 		entry := school.MonthlyAttendanceEntry{TaskID: row.TaskID, StudentID: row.StudentID, Title: row.Project, Description: row.Description,
-			Location: row.Location, StartsAt: row.StartsAt, Number: row.Number, Name: row.Name, Phone: row.Phone,
+			Location: row.Location, StartsAt: row.StartsAt, Number: row.Number, Name: row.Name, Phone: row.Phone, StudentNumber: row.StudentNumber,
 			CheckIn: row.CheckInAt, CheckOut: row.CheckOutAt, Minutes: row.Minutes, Signature: row.Signature}
 		// Frozen batches from before minute precision stored only tenths.
 		if entry.Minutes == 0 {
 			entry.Minutes = row.HourTenths * 6
 		}
-		if len(entry.Signature) == 0 || entry.CheckIn == "" || entry.CheckOut == "" || entry.Phone == "" || entry.Number == "" {
+		if len(entry.Signature) == 0 || entry.CheckIn == "" || entry.CheckOut == "" || entry.Phone == "" || entry.Number == "" || entry.StudentNumber == "" {
 			missing++
 		}
 		entries = append(entries, entry)

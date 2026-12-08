@@ -130,12 +130,14 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 		return nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,t.title,t.description,t.location,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,t.estimated_minutes,
-		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),COALESCE(p.phone,''),
+		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),
+		CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,COALESCE(p.phone,''),
 		COALESCE(e.check_in,''),COALESCE(e.check_out,''),c.minutes,e.signature
 		FROM school_enrollment e JOIN school_credit c ON c.enrollment_id=e.id
 		JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=u.id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
+		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
 		WHERE e.status='approved' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>=? AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END<? ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,e.id`,
 		start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339))
 	if err != nil {
@@ -147,7 +149,7 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 		var entry school.MonthlyAttendanceEntry
 		var estimated int32
 		if err := rows.Scan(&entry.TaskID, &entry.StudentID, &entry.Title, &entry.Description, &entry.Location, &entry.StartsAt, &estimated,
-			&entry.Number, &entry.Name, &entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Signature); err != nil {
+			&entry.Number, &entry.Name, &entry.StudentNumber, &entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Signature); err != nil {
 			return nil, err
 		}
 		if entry.CheckIn == "" {
@@ -195,11 +197,13 @@ func (s *Store) TaskAttendance(ctx context.Context, who school.Actor, taskID int
 		return task, nil, school.ErrForbidden
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.starts_at,COALESCE(e.id,0),
-		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username,''),COALESCE(c.minutes,0)
+		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username,''),
+		CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE COALESCE(u.username,'') END,COALESCE(c.minutes,0)
 		FROM school_task t LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
+		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		WHERE t.id=? AND t.deleted_at IS NULL AND (?='admin' OR t.teacher_id=?)
 		ORDER BY e.id`, taskID, who.Role, who.ID)
@@ -211,7 +215,7 @@ func (s *Store) TaskAttendance(ctx context.Context, who school.Actor, taskID int
 	for rows.Next() {
 		var enrollmentID int32
 		var entry school.AttendanceEntry
-		if err := rows.Scan(&task.ID, &task.Title, &task.StartsAt, &enrollmentID, &entry.Number, &entry.Name, &entry.ApprovedMinutes); err != nil {
+		if err := rows.Scan(&task.ID, &task.Title, &task.StartsAt, &enrollmentID, &entry.Number, &entry.Name, &entry.StudentNumber, &entry.ApprovedMinutes); err != nil {
 			return task, nil, err
 		}
 		if enrollmentID != 0 {

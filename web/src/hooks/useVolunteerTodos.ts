@@ -5,6 +5,7 @@ export const volunteerTodosKey = ["volunteer-todos"] as const;
 export const volunteerBackupsKey = ["volunteer-backups"] as const;
 
 export interface VolunteerTodoEntry {
+  taskId?: number;
   enrollmentId: number;
   registrationId: number;
   label: string;
@@ -14,7 +15,7 @@ export interface VolunteerTodoEntry {
 export interface VolunteerTodo {
   key: string;
   version: string;
-  kind: "approval" | "signature" | "returned" | "registrations" | "profile" | "backup";
+  kind: "approval" | "signature" | "returned" | "registrations" | "profile" | "backup" | "activity";
   title: string;
   detail: string;
   count: number;

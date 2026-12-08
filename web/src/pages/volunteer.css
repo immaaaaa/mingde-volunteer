@@ -1,5 +1,150 @@
 @import "./volunteer-font.css";
 
+.school-activity-page {
+  width: min(100%, 1240px);
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 32px);
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.school-activity-top,
+.school-activity-heading,
+.school-inline-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.school-activity-info-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.school-activity-management {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.school-inline-actions {
+  justify-content: flex-start;
+}
+.school-activity-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.school-activity-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.school-activity-page fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.school-activity-summary > * + * {
+  margin-block-start: 12px;
+}
+.school-activity-dialog form {
+  margin-block-start: 16px;
+}
+.school-activity-add {
+  display: grid;
+  gap: 16px;
+  padding-block: 16px;
+  border-block: 1px solid var(--mu-line);
+}
+.school-participant-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.school-participant-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.school-participant-table th,
+.school-participant-table td {
+  padding: 12px 10px;
+  text-align: start;
+  border-block-end: 1px solid var(--mu-line);
+}
+.school-participant-table th {
+  color: var(--mu-text-secondary);
+}
+.school-participant-table .school-inline-actions {
+  flex-wrap: nowrap;
+}
+.school-participant-table tbody tr {
+  animation: school-card-enter 180ms ease-out;
+}
+.school-participant-number {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--mu-text-secondary);
+}
+.school-participant-link {
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+.school-participant-link:active {
+  transform: scale(0.97);
+}
+.school-participant-status {
+  color: var(--school-blue-text);
+}
+.school-activity-dialog {
+  width: min(860px, calc(100vw - 32px));
+}
+.school-signature-preview {
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  background: white;
+}
+.school-text-link {
+  color: var(--school-blue-text);
+}
+@keyframes school-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 640px) {
+  .school-activity-page input,
+  .school-activity-page select {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .school-activity-page button,
+  .school-activity-page a {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-participant-table tbody tr {
+    animation: none;
+  }
+  .school-participant-link {
+    transition: none;
+  }
+}
+
 .school-shell,
 .school-auth {
   min-height: 100svh;
@@ -69,6 +214,71 @@
   padding: 0.85rem max(1rem, calc((100vw - 83rem) / 2));
   border-bottom: 1px solid var(--mu-line);
   background: var(--mu-surface);
+}
+
+@media (max-width: 600px) {
+  .school-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.25rem 0.5rem;
+  }
+  .school-header > .school-actions {
+    display: contents;
+  }
+  .school-header > .school-brand {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+  .school-header .school-brand img {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .school-header .school-brand > div {
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .school-header .school-brand strong,
+  .school-header .school-brand span {
+    white-space: nowrap;
+  }
+  .school-header .school-todo-trigger {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+  .school-header .school-theme-switch {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 44px;
+    gap: 0.35rem;
+  }
+  .school-header .school-theme-label {
+    display: none;
+  }
+  .school-header .school-identity-menu {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    min-width: 0;
+    max-width: 100%;
+    justify-self: end;
+  }
+  .school-header .school-identity-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .school-header .school-header-logout {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    min-height: 44px;
+  }
+  .school-shell .school-settings-save {
+    min-height: 44px;
+  }
 }
 
 .school-brand,
@@ -300,6 +510,24 @@
   align-items: flex-start;
   gap: 0.7rem;
 }
+.school-task-badges {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.school-task-badges .school-participant-link {
+  flex-shrink: 0;
+}
+.school-task-badges > span {
+  white-space: normal;
+}
+.school-card-title > h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .school-tag {
   white-space: nowrap;
   border: 1px solid var(--mu-edge);
@@ -347,6 +575,9 @@
 .school-form button {
   justify-self: start;
 }
+.school-shell .school-settings-save {
+  justify-self: end;
+}
 
 .school-form input:not([role="combobox"]):not([type="checkbox"]):not([type="radio"]),
 .school-form textarea,
@@ -365,6 +596,48 @@
   border: 0;
   border-radius: 0;
   background: transparent;
+}
+
+.school-registration-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.school-registration-window-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.school-registration-window-amount {
+  width: 5rem;
+}
+.school-registration-window select {
+  min-height: 36px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  color: var(--mu-text);
+  background: var(--mu-surface);
+}
+.school-registration-window-active {
+  color: var(--school-blue-text);
+}
+.school-registration-window-note {
+  margin-top: 0.4rem;
+}
+@media (max-width: 640px) {
+  .school-registration-window-amount,
+  .school-registration-window button {
+    min-height: 44px;
+  }
+  .school-registration-window select {
+    min-height: 44px;
+    font-size: 16px;
+  }
 }
 
 .school-form input[type="checkbox"],

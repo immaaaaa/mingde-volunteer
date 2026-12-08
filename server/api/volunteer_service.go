@@ -96,6 +96,19 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	}
 	mux.Handle(rpcPath, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { rpc.ServeHTTP(w, r) }))
 	mux.HandleFunc("GET /api/volunteer/todos", service.todos)
+	mux.HandleFunc("GET /api/volunteer/activities/{id}", service.activityDetail)
+	mux.HandleFunc("PUT /api/volunteer/activities/{id}/participants/{kind}/{participant}/times", service.editParticipantTimes)
+	mux.HandleFunc("GET /api/volunteer/activities/pending-invitations", service.pendingActivityInvitations)
+	mux.HandleFunc("POST /api/volunteer/activities/{id}/invitation", service.createActivityInvitation)
+	mux.HandleFunc("DELETE /api/volunteer/activities/{id}/invitation", service.closeActivityInvitation)
+	mux.HandleFunc("POST /api/volunteer/activities/{id}/submissions/{submission}/review", service.reviewInvitation)
+	mux.HandleFunc("GET /api/volunteer/activities/{id}/signatures/{kind}/{participant}", service.participantSignature)
+	for _, route := range publicVolunteerInvitationRoutes {
+		mux.HandleFunc(route, service.publicInvitation)
+	}
+	mux.HandleFunc("GET /api/volunteer/registration-window", service.registrationWindow)
+	mux.HandleFunc("PUT /api/volunteer/registration-window", service.setRegistrationWindow)
+	mux.HandleFunc("DELETE /api/volunteer/registration-window", service.cancelRegistrationWindow)
 	mux.HandleFunc("POST /api/volunteer/todos/read", service.readTodos)
 	mux.HandleFunc("GET /api/volunteer/backups", service.listBackups)
 	mux.HandleFunc("POST /api/volunteer/backups", service.createBackup)
@@ -115,6 +128,7 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("GET /api/volunteer/accounts", service.managedAccounts)
 	mux.HandleFunc("POST /api/volunteer/accounts/{id}/reset-password", service.resetAccountPassword)
 	mux.HandleFunc("POST /api/volunteer/request-hours", service.requestHours)
+	mux.HandleFunc("GET /api/volunteer/update", service.updateAvailability)
 	mux.HandleFunc("POST /api/volunteer/update", service.installUpdate)
 	mux.HandleFunc("GET /api/volunteer/identity", service.identity)
 	mux.HandleFunc("PUT /api/volunteer/identity", service.identity)
@@ -252,7 +266,15 @@ func (s *volunteerService) SubmitRegistration(ctx context.Context, req *connect.
 	if err != nil {
 		return emptyResponse(err)
 	}
-	return emptyResponse(s.store.Register(ctx, r))
+	automatic, err := s.store.RegisterStudent(ctx, r)
+	response, err := emptyResponse(err)
+	if err != nil {
+		return nil, err
+	}
+	if automatic {
+		response.Header().Set("X-Volunteer-Registration-Approved", "true")
+	}
+	return response, nil
 }
 
 func (s *volunteerService) CreateTeacher(ctx context.Context, req *connect.Request[pb.VolunteerRegistrationInput]) (*connect.Response[emptypb.Empty], error) {

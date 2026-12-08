@@ -51,6 +51,12 @@ var schemaV11 string
 //go:embed 012.sql
 var schemaV12 string
 
+//go:embed 013.sql
+var schemaV13 string
+
+//go:embed 014.sql
+var schemaV14 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -118,7 +124,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 }
 
 func schoolMigrations() []string {
-	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12}
+	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12, schemaV13, schemaV14}
 }
 
 func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {
@@ -166,25 +172,65 @@ func (s *Store) Actor(ctx context.Context, user school.Account) (school.Actor, e
 	return a, err
 }
 
-// Register stores a pending application without creating a sign-in account.
+// Register submits a student registration under the current approval policy.
 func (s *Store) Register(ctx context.Context, r school.Registration) error {
+	_, err := s.RegisterStudent(ctx, r)
+	return err
+}
+
+// RegisterStudent atomically submits a registration and applies the active approval window.
+func (s *Store) RegisterStudent(ctx context.Context, r school.Registration) (bool, error) {
 	number, err := school.NormalizeVolunteerNumber(r.VolunteerNumber)
 	if err != nil {
-		return err
+		return false, err
 	}
 	phone, err := school.NormalizePhone(r.Phone)
 	if err != nil {
-		return err
+		return false, err
 	}
-	return s.transact(ctx, func(tx *sql.Tx) error {
+	r.VolunteerNumber, r.Phone = number, phone
+	automatic := false
+	err = s.transact(ctx, func(tx *sql.Tx) error {
 		if err := registrationNumberAvailable(ctx, tx, r.Username, number, 0); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number,phone)
 			SELECT ?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM user WHERE username=? COLLATE NOCASE)`,
 			r.Username, r.Name, r.ClassName, r.Hash, number, phone, r.Username)
-		return changed(result, err)
+		if err := changed(result, err); err != nil {
+			return err
+		}
+		id, err := result.LastInsertId()
+		if err != nil {
+			return err
+		}
+		var expires string
+		var enabledBy sql.NullInt64
+		err = tx.QueryRowContext(ctx, "SELECT expires_at,enabled_by FROM school_registration_window WHERE id=1").Scan(&expires, &enabledBy)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		deadline, err := time.Parse(time.RFC3339Nano, expires)
+		if err != nil {
+			return err
+		}
+		if !time.Now().Before(deadline) {
+			return nil
+		}
+		if err := s.approveStudent(ctx, tx, r); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, "UPDATE school_registration SET state='approved',password_hash=NULL,reviewed_by=?,reviewed_at=? WHERE id=?", enabledBy, now(), id)
+		automatic = err == nil
+		return err
 	})
+	if err != nil {
+		return false, err
+	}
+	return automatic, nil
 }
 
 // CreateTeacher creates the user and its school profile atomically.

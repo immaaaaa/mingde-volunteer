@@ -79,7 +79,13 @@ export default function VolunteerPasswordForm() {
           {fieldErrors.errors[name] && <Field.Error match>{fieldErrors.errors[name]}</Field.Error>}
         </Field.Root>
       ))}
-      <Button className="justify-self-start" type="submit" variant="primary" loading={pending} loadingLabel="正在修改密码">
+      <Button
+        className="school-settings-save justify-self-start"
+        type="submit"
+        variant="primary"
+        loading={pending}
+        loadingLabel="正在修改密码"
+      >
         保存新密码
       </Button>
     </form>

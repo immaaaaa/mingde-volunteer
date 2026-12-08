@@ -1,9 +1,15 @@
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch } from "@/lib/volunteer-http";
 
 export default function VolunteerUpdate() {
+  const { data: availability, error: availabilityError } = useQuery({
+    queryKey: ["volunteer", "update-availability"],
+    queryFn: async (): Promise<{ supported: boolean; reason: string; platform: string; architecture: string }> =>
+      (await schoolFetch("update")).json(),
+  });
   const [file, setFile] = useState<File>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -13,7 +19,7 @@ export default function VolunteerUpdate() {
       className="school-card school-form"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!file || busy) return;
+        if (!file || busy || !availability?.supported) return;
         setBusy(true);
         setFailed(false);
         setMessage("正在校验并安装更新包…");
@@ -34,18 +40,36 @@ export default function VolunteerUpdate() {
           })
           .catch((cause) => {
             setFailed(true);
-            setMessage(getErrorMessage(cause));
+            setMessage(
+              cause instanceof TypeError && cause.message === "Failed to fetch"
+                ? "无法连接更新接口，当前更新结果未确认。请检查服务状态后再操作。"
+                : getErrorMessage(cause),
+            );
           })
           .finally(() => setBusy(false));
       }}
     >
       <h3>导入更新包</h3>
       <p>上传本系统对应服务器架构的 tar.gz 安装包，校验通过后自动安装重启。适用于已启用自动更新权限的 Linux systemd 部署。</p>
+      {!availability && !availabilityError && <p role="status">正在检查服务器更新环境…</p>}
+      {availabilityError && <p role="alert">更新环境检查失败：{getErrorMessage(availabilityError)}</p>}
+      {availability && !availability.supported && <p role="status">{availability.reason}</p>}
+      {availability?.supported && (
+        <p className="school-muted">
+          当前服务器：{availability.platform} / {availability.architecture}，请选择对应架构的更新包。
+        </p>
+      )}
       <label>
         更新包
-        <input required type="file" accept=".tar.gz" disabled={busy} onChange={(event) => setFile(event.target.files?.[0])} />
+        <input
+          required
+          type="file"
+          accept=".tar.gz"
+          disabled={busy || !availability?.supported}
+          onChange={(event) => setFile(event.target.files?.[0])}
+        />
       </label>
-      <Button type="submit" variant="primary" disabled={busy || !file}>
+      <Button type="submit" variant="primary" disabled={busy || !file || !availability?.supported}>
         {busy ? "正在更新" : "导入并自动更新"}
       </Button>
       {message && <p role={failed ? "alert" : "status"}>{message}</p>}
