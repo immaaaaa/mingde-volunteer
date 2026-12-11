@@ -546,7 +546,7 @@
 }
 @media (min-width: 850px) {
   .school-workspace {
-    grid-template-columns: 12.5rem minmax(0, 1fr);
+    grid-template-columns: 15rem minmax(0, 1fr);
     gap: 2.5rem;
     padding-block-start: 2rem;
   }
