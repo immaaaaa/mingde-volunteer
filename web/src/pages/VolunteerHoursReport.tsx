@@ -1,4 +1,5 @@
 import { Input } from "@usememos/ui";
+import { Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
@@ -40,6 +41,7 @@ function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat
         <span>搜索记录</span>
         <Input
           type="search"
+          prefix={<Search className="mu-icon" aria-hidden="true" />}
           placeholder="任务、学生、学号、义工号、班级或教师"
           value={search}
           onChange={(e) => setSearch(e.target.value)}

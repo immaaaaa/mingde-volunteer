@@ -1,4 +1,5 @@
 import { Button, Dialog, Input } from "@usememos/ui";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerSelect from "@/components/VolunteerSelect";
@@ -23,6 +24,7 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
       <h2 className="mu-label">已启用账号</h2>
       <Input
         type="search"
+        prefix={<Search className="mu-icon" aria-hidden="true" />}
         aria-label="搜索账号"
         placeholder="按姓名或账号搜索"
         value={search}

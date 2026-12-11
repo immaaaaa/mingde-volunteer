@@ -1,10 +1,11 @@
 import { Button, Input } from "@usememos/ui";
-import { CalendarDays, Clock3, Users } from "lucide-react";
+import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import VolunteerSelect from "@/components/VolunteerSelect";
+import VolunteerYearPicker from "@/components/VolunteerYearPicker";
 import { useVolunteerActivityDates, useVolunteerApprovedHours, type VolunteerActivityDate } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -155,15 +156,11 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
         {scope === "year" && (
           <div>
             <label htmlFor="volunteer-overview-year">年份</label>
-            <Input
+            <VolunteerYearPicker
               id="volunteer-overview-year"
-              type="number"
-              min={1}
-              max={9999}
-              step={1}
               value={year}
-              onChange={(event) => {
-                setYear(event.target.value);
+              onValueChange={(value) => {
+                setYear(value);
                 resetSelection();
               }}
             />
@@ -194,6 +191,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
           <Input
             id="volunteer-overview-search"
             type="search"
+            prefix={<Search className="mu-icon" aria-hidden="true" />}
             placeholder="输入学号、姓名或活动名称"
             value={search}
             onChange={(event) => {

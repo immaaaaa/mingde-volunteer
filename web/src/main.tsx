@@ -10,6 +10,7 @@ import "./pages/volunteer.css";
 import "./pages/volunteer-motion.css";
 import "./pages/volunteer-controls.css";
 import "./pages/volunteer-buttons.css";
+import "./pages/volunteer-search.css";
 import { Toast, Tooltip } from "@usememos/ui";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { refreshAccessToken } from "@/connect";
