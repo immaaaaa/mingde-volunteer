@@ -341,6 +341,14 @@
   background-color: var(--mu-key-hover);
 }
 
+:root:has(.school-shell, .school-auth) .mu-button[aria-pressed="true"]:not([data-disabled]) {
+  --mu-control-focus: var(--mu-focus);
+  color: var(--mu-on-primary);
+  background-color: var(--school-navigation-selected);
+  border-color: var(--school-navigation-selected);
+  font-weight: 600;
+}
+
 .school-panel {
   width: min(100%, 29rem);
   padding: clamp(1.5rem, 4vw, 3rem);
