@@ -136,8 +136,9 @@
 }
 
 .school-report-nav button[aria-current="page"] {
-  color: var(--school-accent-text);
-  background: var(--school-accent-soft);
+  color: var(--mu-on-primary);
+  background: var(--mu-primary);
+  border-color: var(--mu-primary);
 }
 
 .school-card-title h3 a {
