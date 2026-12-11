@@ -50,6 +50,9 @@ func (s *Store) DeleteParticipant(ctx context.Context, who school.Actor, taskID 
 		if err != nil {
 			return err
 		}
+		if err := revokeExportItem(ctx, tx, id, now()); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM school_invitation_submission WHERE enrollment_id=?", id); err != nil {
 			return err
 		}

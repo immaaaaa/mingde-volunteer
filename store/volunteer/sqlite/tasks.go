@@ -70,9 +70,9 @@ func (s *Store) ClaimPosition(ctx context.Context, who school.Actor, taskID, pos
 		var minutes, capacity, claimed int32
 		var eligible, repeat bool
 		err := tx.QueryRowContext(ctx, `SELECT p.name,p.starts_at,p.ends_at,p.minutes,p.capacity,t.allow_repeat,
-			t.hidden=0 AND t.deleted_at IS NULL AND t.deadline>? AND t.positions_enabled AND p.deleted_at IS NULL AND p.ends_at>? AND
-			(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id)<p.capacity,
-			(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id)
+			t.hidden=0 AND t.deleted_at IS NULL AND t.deadline>? AND t.positions_enabled AND p.deleted_at IS NULL AND p.ends_at>?,
+			(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id) +
+			(SELECT COUNT(*) FROM school_invitation_submission i WHERE i.position_id=p.id AND i.state='pending')
 			FROM school_task_position p JOIN school_task t ON t.id=p.task_id WHERE p.id=? AND p.task_id=? AND p.deleted_at IS NULL`,
 			now(), now(), positionID, taskID).Scan(&name, &startsAt, &endsAt, &minutes, &capacity, &repeat, &eligible, &claimed)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -310,10 +310,11 @@ type positionQuerier interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
 }
 
-// loadTaskPositions returns an activity's active slots with enrollment counts and the viewer's claim state.
+// loadTaskPositions returns active slots with enrollment and invitation reservations and the viewer's claim state.
 func loadTaskPositions(ctx context.Context, db positionQuerier, taskID, studentID int32) ([]school.TaskPosition, error) {
 	rows, err := db.QueryContext(ctx, `SELECT p.id,p.name,p.starts_at,p.ends_at,p.minutes,p.capacity,
-		(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id),
+		(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id) +
+		(SELECT COUNT(*) FROM school_invitation_submission i WHERE i.position_id=p.id AND i.state='pending'),
 		EXISTS(SELECT 1 FROM school_enrollment e WHERE e.position_id=p.id AND e.student_id=?)
 		FROM school_task_position p WHERE p.task_id=? AND p.deleted_at IS NULL ORDER BY p.sort_order,p.id`, studentID, taskID)
 	if err != nil {

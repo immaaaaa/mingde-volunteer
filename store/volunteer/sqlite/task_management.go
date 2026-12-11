@@ -109,7 +109,7 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 				return school.InvalidInput("已有学生按岗位报名，不能关闭岗位分配")
 			}
 		}
-		if err := syncTaskPositions(ctx, tx, task.ID, &task); err != nil {
+		if err := syncTaskPositions(ctx, tx, who, task.ID, &task); err != nil {
 			return err
 		}
 		for _, file := range added {
@@ -160,7 +160,7 @@ func replaceTaskAttachments(ctx context.Context, tx *sql.Tx, taskID int32, keep 
 }
 
 // syncTaskPositions reconciles position slots with the saved activity.
-func syncTaskPositions(ctx context.Context, tx *sql.Tx, taskID int32, task *school.Task) error {
+func syncTaskPositions(ctx context.Context, tx *sql.Tx, who school.Actor, taskID int32, task *school.Task) error {
 	type stored struct {
 		startsAt, endsAt               string
 		minutes, capacity, claimed, id int32
@@ -205,7 +205,7 @@ func syncTaskPositions(ctx context.Context, tx *sql.Tx, taskID int32, task *scho
 			return err
 		}
 		if item.startsAt != position.StartsAt || item.endsAt != position.EndsAt || item.minutes != position.Minutes {
-			if err := syncPositionEnrollmentTimes(ctx, tx, taskID, position.ID, position.StartsAt, position.EndsAt, position.Minutes, task.AllowRepeat); err != nil {
+			if err := syncPositionEnrollmentTimes(ctx, tx, who, taskID, position.ID, position.StartsAt, position.EndsAt, position.Minutes, task.AllowRepeat); err != nil {
 				return err
 			}
 		}
@@ -220,17 +220,20 @@ func syncTaskPositions(ctx context.Context, tx *sql.Tx, taskID int32, task *scho
 }
 
 // syncPositionEnrollmentTimes keeps every enrollment and approved credit aligned with its slot.
-func syncPositionEnrollmentTimes(ctx context.Context, tx *sql.Tx, taskID, positionID int32, startsAt, endsAt string, minutes int32, repeat bool) error {
-	rows, err := tx.QueryContext(ctx, "SELECT id,student_id FROM school_enrollment WHERE position_id=? ORDER BY id", positionID)
+func syncPositionEnrollmentTimes(ctx context.Context, tx *sql.Tx, who school.Actor, taskID, positionID int32, startsAt, endsAt string, minutes int32, repeat bool) error {
+	rows, err := tx.QueryContext(ctx, "SELECT id,student_id,status,review_revision FROM school_enrollment WHERE position_id=? ORDER BY id", positionID)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
-	type participant struct{ id, studentID int32 }
+	type participant struct {
+		id, studentID, revision int32
+		status                  string
+	}
 	var participants []participant
 	for rows.Next() {
 		var item participant
-		if err := rows.Scan(&item.id, &item.studentID); err != nil {
+		if err := rows.Scan(&item.id, &item.studentID, &item.status, &item.revision); err != nil {
 			return err
 		}
 		participants = append(participants, item)
@@ -247,10 +250,12 @@ func syncPositionEnrollmentTimes(ctx context.Context, tx *sql.Tx, taskID, positi
 			}
 			in, out = begin, end
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=?,requested_minutes=? WHERE id=?", in, out, minutes, item.id); err != nil {
-			return err
+		if item.status == "approved" {
+			if err := changeAwardTx(ctx, tx, who, item.id, item.revision, minutes, "岗位时间调整", true, in, out); err != nil {
+				return err
+			}
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, item.id); err != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=?,requested_minutes=? WHERE id=?", in, out, minutes, item.id); err != nil {
 			return err
 		}
 	}
