@@ -71,6 +71,7 @@ export default function VolunteerSelect({ children, value, defaultValue, onValue
       >
         {/* The glass layer must be the host's first child. */}
         <GlassPopupAnchor popup={popup} />
+        <span className="school-glass-sheen" data-glass-skip="" aria-hidden="true" />
         <BaseSelect.Value className="mu-select-value" />
         <BaseSelect.Icon className="mu-select-icon">
           <ChevronDownIcon aria-hidden="true" />
