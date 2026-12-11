@@ -4,6 +4,7 @@ import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRoun
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
@@ -860,6 +861,7 @@ export default function VolunteerDashboard() {
 
   return (
     <div className="school-shell">
+      <VolunteerBackground />
       <header className="school-header">
         <VolunteerBrand />
         <div className="school-actions">

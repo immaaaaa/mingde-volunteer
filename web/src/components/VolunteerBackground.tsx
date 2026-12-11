@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
-import DotField from "@/components/volunteer-effects/DotField";
+import Antigravity from "@/components/volunteer-effects/Antigravity";
 
-export default function VolunteerAuthBackground() {
+/**
+ * The school-wide page background. React Bits' Antigravity preset supplied for the
+ * login page, mounted once per page behind the content: it follows the live theme
+ * and reduced-motion setting and never sits inside the pointer hit area.
+ */
+export default function VolunteerBackground() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -19,25 +24,27 @@ export default function VolunteerAuthBackground() {
   }, []);
 
   return (
-    <div className="school-auth-dotfield" aria-hidden="true">
-      <DotField
-        key={reduced ? "still" : "motion"}
-        gradientFrom="#5227FF"
-        gradientTo="#06b6d4"
-        dotRadius={1.4}
-        dotSpacing={23}
-        cursorRadius={320}
-        bulgeStrength={0.15}
-        glowRadius={290}
-        pattern="scatter"
-        gradientAngle={198}
-        glowIntensity={0.3}
-        baseOpacity={0.3}
-        waveAmplitude={reduced ? 0 : 7.5}
-        speed={reduced ? 0 : 1.5}
+    <div className="school-particle-field" aria-hidden="true">
+      <Antigravity
+        colors={["#1d50a2", "#263243"]}
+        count={2400}
+        magnetRadius={6}
+        ringRadius={14.5}
+        particleSize={0.65}
+        autoAnimate={!reduced}
+        colorMode="radial"
+        colorSpeed={0.17}
+        fieldStrength={4}
+        waveAmplitude={2.4}
+        waveSpeed={0.15}
+        rotationSpeed={reduced ? 0 : 0.6}
+        pulseSpeed={1.3}
+        depthFactor={0.15}
+        ambient={0.31}
+        lerpSpeed={0.02}
         interactive={!reduced}
-        holdToZoom={false}
-        intro={false}
+        clickBurst={!reduced}
+        intro={!reduced}
         lightMode={!dark}
         maxDevicePixelRatio={1}
       />

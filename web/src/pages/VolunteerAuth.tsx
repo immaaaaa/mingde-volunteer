@@ -3,7 +3,7 @@ import { ArrowUpRight, CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
-import VolunteerAuthBackground from "@/components/VolunteerAuthBackground";
+import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import SplitText from "@/components/volunteer-effects/SplitText";
@@ -103,14 +103,17 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
   }
 
   return (
-    <main className="school-auth">
-      {!signup && !setup && <VolunteerAuthBackground />}
-      <aside className="school-auth-story" aria-label="志愿服务">
-        <p className="school-eyebrow mu-label">明德书院 · 志愿服务</p>
-        <h2>
+    <main className="school-auth" translate="no">
+      <VolunteerBackground />
+      <aside className="school-auth-story" aria-label="Volunteer service">
+        <p className="school-eyebrow mu-label">
+          <span>明德书院 · 志愿服务</span>
+          <span className="school-eyebrow-en">Mingde College · Volunteer Service</span>
+        </p>
+        <h2 className="school-auth-headline">
           <SplitText
             tag="span"
-            text="让每一份热心"
+            text="Every hour of care"
             effect="rise"
             splitType="chars"
             staggerFrom="start"
@@ -124,7 +127,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <br />
           <SplitText
             tag="span"
-            text="都有迹可循"
+            text="leaves a trace."
             effect="rise"
             splitType="chars"
             staggerFrom="start"
@@ -136,6 +139,8 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             mask={false}
           />
         </h2>
+        <p className="school-auth-headline-cn">让每一份热心，都有迹可循。</p>
+        <p className="school-auth-intro-en mu-body">One sign-up, one record, one more hour given to something that matters.</p>
         <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
         <ol className="school-service-journey">
           <li>
@@ -144,6 +149,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             </span>
             <div>
               <strong>发现活动</strong>
+              <em className="school-journey-en">Discover</em>
               <p>找到适合自己的服务机会</p>
             </div>
             <ArrowUpRight className="mu-icon" aria-hidden="true" />
@@ -154,6 +160,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             </span>
             <div>
               <strong>参与服务</strong>
+              <em className="school-journey-en">Serve</em>
               <p>完成活动，留下参与记录</p>
             </div>
           </li>
@@ -163,11 +170,15 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             </span>
             <div>
               <strong>积累时光</strong>
+              <em className="school-journey-en">Keep the hours</em>
               <p>查看审核后的义工时</p>
             </div>
           </li>
         </ol>
-        <p className="school-auth-footnote mu-caption">每一次参与，都是书院共同的成长。</p>
+        <p className="school-auth-footnote mu-caption">
+          每一次参与，都是书院共同的成长。
+          <span className="school-auth-footnote-en">Every hour you give becomes part of the college's story.</span>
+        </p>
       </aside>
       <section className="school-panel">
         <div className="school-panel-heading">
@@ -175,6 +186,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <VolunteerThemeSwitch />
         </div>
         <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
+        <p className="school-panel-eyebrow">{setup ? "Set up the first admin" : signup ? "Create your student account" : "Sign in"}</p>
         <p className="school-muted school-auth-description mu-body">
           {setup
             ? "创建首个管理员账号，开始管理书院服务。"

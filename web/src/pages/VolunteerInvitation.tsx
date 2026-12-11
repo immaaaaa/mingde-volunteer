@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
@@ -231,6 +232,7 @@ export default function VolunteerInvitation() {
   });
   return (
     <main className="school-shell school-activity-page">
+      <VolunteerBackground />
       <meta name="referrer" content="no-referrer" />
       <div className="school-activity-top">
         <VolunteerBrand />

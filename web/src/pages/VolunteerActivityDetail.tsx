@@ -5,6 +5,7 @@ import { CalendarDays, Clock3, MapPin, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
@@ -350,6 +351,7 @@ export default function VolunteerActivityDetail() {
   const participants = new Set(records.map((row) => (row.studentId ? `student:${row.studentId}` : `external:${row.studentNumber}`))).size;
   return (
     <main className="school-shell school-activity-page">
+      <VolunteerBackground />
       <header className="school-activity-top">
         <VolunteerBrand />
         <a className="school-text-link" href="/">

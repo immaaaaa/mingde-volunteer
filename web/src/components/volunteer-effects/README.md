@@ -1,13 +1,17 @@
 # School visual effects
 
-`DotField.tsx` and `DotField.css` come from React Bits (David Haz), using the
-TypeScript variant of the component and preset supplied for the login page:
-https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Backgrounds/DotField
+`Antigravity.tsx` and `Antigravity.css` come from React Bits (David Haz), using the
+TypeScript variant of the component and the preset supplied for the school pages:
+https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Backgrounds/Antigravity
 See `ReactBits-LICENSE.md` for MIT + Commons Clause terms. They are used as part of this school application.
 
-`../VolunteerAuthBackground.tsx` mounts only on login, caps pixel ratio, follows theme and
-reduced motion, and leaves the background outside the pointer hit area. The renderer pauses when hidden and
-releases its observers, listeners and GPU resources on unmount.
+`../VolunteerBackground.tsx` is the single page backdrop: every school page (login,
+task square, activity detail, invitation) mounts it once behind the content. It keeps
+the supplied preset (`colors`, `count`, `ringRadius`, `ambient`, `lerpSpeed`, …), caps
+the pixel ratio, follows the live theme and reduced-motion setting (motion, rotation,
+pointer interaction and the click burst switch off, the field stays static), and leaves
+the field outside the pointer hit area through `.school-particle-field`. The renderer
+pauses when hidden and releases its observers, listeners and GPU resources on unmount.
 
 `GlideSelect.css` and `../VolunteerSelect.tsx` adapt React Bits' Glide Select corner
 popup and translated highlight pill to the existing `@usememos/ui` Select:

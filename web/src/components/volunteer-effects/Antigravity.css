@@ -1,0 +1,36 @@
+.antigravity {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.antigravity__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.school-particle-field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.school-particle-field .antigravity__canvas {
+  pointer-events: auto;
+}
+
+[data-theme="light"] .school-particle-field {
+  opacity: 0.45;
+}
+
+.school-auth:has(.school-particle-field),
+.school-shell:has(.school-particle-field) {
+  position: relative;
+  isolation: isolate;
+}
