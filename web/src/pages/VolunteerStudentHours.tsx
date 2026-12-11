@@ -74,11 +74,11 @@ export default function VolunteerStudentHours({
             <polyline
               points={monthly.map((hours, index) => `${45 + index * 57},${185 - (hours / maximum) * 145}`).join(" ")}
               fill="none"
-              stroke="#2563eb"
+              stroke="currentColor"
             />
             {monthly.map((hours, index) => (
               <g key={index + 1}>
-                <circle cx={45 + index * 57} cy={185 - (hours / maximum) * 145} r="4" fill="#2563eb">
+                <circle cx={45 + index * 57} cy={185 - (hours / maximum) * 145} r="4" fill="currentColor">
                   <title>
                     {index + 1}月 {hours.toFixed(1)} 小时
                   </title>

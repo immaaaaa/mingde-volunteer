@@ -1,7 +1,7 @@
 /* School surfaces share one motion vocabulary. Only transform and opacity animate. */
 .school-eyebrow {
   margin: 0 0 0.65rem;
-  color: var(--school-blue-text);
+  color: var(--school-accent-text);
   letter-spacing: 0.08em;
 }
 
@@ -60,7 +60,7 @@
   height: 44px;
   border: 1px solid var(--mu-line);
   border-radius: 14px;
-  color: var(--school-blue-text);
+  color: var(--school-accent-text);
   background: var(--mu-surface);
   z-index: 1;
 }
@@ -85,7 +85,7 @@
 
 .school-service-journey li > svg {
   margin-inline-start: auto;
-  color: var(--school-blue-text);
+  color: var(--school-accent-text);
 }
 
 .school-auth .school-panel {
@@ -136,8 +136,8 @@
 }
 
 .school-report-nav button[aria-current="page"] {
-  color: var(--school-blue-text);
-  background: var(--school-blue-soft);
+  color: var(--school-accent-text);
+  background: var(--school-accent-soft);
 }
 
 .school-card-title h3 a {
@@ -145,7 +145,7 @@
 }
 
 .school-card-title h3 a:hover {
-  color: var(--school-blue-text);
+  color: var(--school-accent-text);
 }
 
 .school-card .school-meta dt {
@@ -160,8 +160,8 @@
 .school-shell .school-tag {
   border-color: transparent;
   border-radius: 0.55rem;
-  background: var(--school-blue-soft);
-  color: var(--school-blue-text);
+  background: var(--school-accent-soft);
+  color: var(--school-accent-text);
 }
 
 .school-shell .school-report-table,
@@ -171,7 +171,7 @@
 
 .school-report-table tbody tr:hover,
 .school-participant-table tbody tr:hover {
-  background: var(--school-blue-soft);
+  background: var(--school-accent-soft);
 }
 
 .school-shell .school-empty {
@@ -184,13 +184,13 @@
 
 .school-shell :is(input, textarea, select):not(.mu-input):not(.mu-input-field):focus-visible,
 .school-auth :is(input, textarea, select):not(.mu-input):not(.mu-input-field):focus-visible {
-  outline: 2px solid var(--school-blue);
+  outline: 2px solid var(--school-accent);
   outline-offset: 3px;
 }
 
 .school-shell :is(.school-text-link, .school-card-title a):focus-visible,
 .school-auth .school-auth-link:focus-visible {
-  outline: 2px solid var(--school-blue);
+  outline: 2px solid var(--school-accent);
   outline-offset: 4px;
   border-radius: 4px;
 }
@@ -241,7 +241,7 @@
     flex-shrink: 0;
   }
   .school-nav.school-primary-nav button[aria-current="page"] {
-    background: var(--school-blue-soft);
+    background: var(--school-accent-soft);
     box-shadow: none;
   }
   .school-nav .school-pending-badge {
