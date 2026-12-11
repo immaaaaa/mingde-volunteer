@@ -1135,6 +1135,80 @@
   padding-block-start: 0.35rem;
   border-block-start: 1px solid var(--mu-line);
 }
+
+:root:has(.school-shell) .school-month-calendar > header {
+  min-height: 44px;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+:root:has(.school-shell) .school-month-calendar > [role="group"] > div {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+:root:has(.school-shell) .school-shell .school-month-calendar button:not(.mu-button) {
+  min-width: 0;
+  min-height: 28px;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+:root:has(.school-shell) .school-month-calendar button:not(.mu-button) > span {
+  flex-shrink: 0;
+  width: 24px;
+  min-width: 24px;
+  max-width: none;
+  height: 24px;
+  font-size: 14px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+:root:has(.school-shell) .school-shell .school-year-heatmap .school-year-month {
+  min-width: 0;
+  min-height: 56px;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 8px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+:root:has(.school-shell) .school-shell :is(.school-month-calendar button:not(.mu-button), .school-year-month)::before,
+:root:has(.school-shell) .school-shell :is(.school-month-calendar button:not(.mu-button), .school-year-month)::after {
+  content: none;
+}
+
+@media (max-width: 849px), (pointer: coarse) {
+  .school-month-calendar {
+    max-width: none;
+  }
+
+  .school-month-calendar > [role="group"] {
+    overflow-x: auto;
+  }
+
+  :root:has(.school-shell) .school-month-calendar > [role="group"] > div {
+    min-width: 308px;
+    gap: 2px 0;
+  }
+
+  :root:has(.school-shell) .school-shell .school-month-calendar button:not(.mu-button) {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+}
 .school-heatmap-legend {
   flex-wrap: wrap;
   gap: 0.35rem 0.65rem;
