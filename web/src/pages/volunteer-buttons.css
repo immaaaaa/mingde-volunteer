@@ -7,7 +7,7 @@
 
   :is(.school-shell, .school-auth, .mu-dialog-popup, .mu-menu-popup, .mu-select-popup, .mu-popover-popup, .mu-drawer-popup, .mu-toast) {
     :is(
-        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link, .school-identity-option),
         summary,
         .school-auth-link,
         .school-text-link,
@@ -24,7 +24,7 @@
         opacity 160ms ease;
     }
 
-    :is(button[aria-current="page"], button[aria-pressed="true"]) {
+    :is(button[aria-current="page"], button[aria-pressed="true"]):not(.school-identity-option) {
       background-color: var(--school-navigation-selected);
       color: var(--mu-on-primary);
     }
@@ -41,7 +41,7 @@
     }
 
     :is(
-        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link, .school-identity-option),
         summary,
         .school-auth-link,
         .school-text-link,
@@ -59,7 +59,7 @@
     }
 
     :is(
-        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link, .school-identity-option),
         .school-auth-link,
         .school-text-link,
         .school-participant-link
