@@ -57,16 +57,13 @@ func (s *Store) DeleteParticipant(ctx context.Context, who school.Actor, taskID 
 		if err != nil {
 			return err
 		}
+		defer rows.Close()
 		for rows.Next() {
 			var proof string
 			if err := rows.Scan(&proof); err != nil {
-				rows.Close()
 				return err
 			}
 			proofs = append(proofs, proof)
-		}
-		if err := rows.Close(); err != nil {
-			return err
 		}
 		if err := rows.Err(); err != nil {
 			return err

@@ -225,18 +225,15 @@ func syncPositionEnrollmentTimes(ctx context.Context, tx *sql.Tx, taskID, positi
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 	type participant struct{ id, studentID int32 }
 	var participants []participant
 	for rows.Next() {
 		var item participant
 		if err := rows.Scan(&item.id, &item.studentID); err != nil {
-			rows.Close()
 			return err
 		}
 		participants = append(participants, item)
-	}
-	if err := rows.Close(); err != nil {
-		return err
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -273,6 +270,7 @@ func deletePosition(ctx context.Context, tx *sql.Tx, id int32) error {
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 	type record struct {
 		id     int32
 		status string
@@ -281,13 +279,9 @@ func deletePosition(ctx context.Context, tx *sql.Tx, id int32) error {
 	for rows.Next() {
 		var item record
 		if err := rows.Scan(&item.id, &item.status); err != nil {
-			rows.Close()
 			return err
 		}
 		records = append(records, item)
-	}
-	if err := rows.Close(); err != nil {
-		return err
 	}
 	if err := rows.Err(); err != nil {
 		return err
