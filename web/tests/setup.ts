@@ -101,3 +101,26 @@ if (typeof globalThis.ResizeObserver === "undefined") {
   }
   globalThis.ResizeObserver = NoopResizeObserver as unknown as typeof ResizeObserver;
 }
+
+// jsdom has no matchMedia, and GSAP's ScrollTrigger reads it while registering.
+if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
+  const parse = (query: string) => /min-width:\s*(\d+)px/.exec(query);
+  const matches = (query: string) => {
+    const min = parse(query);
+    if (min) return window.innerWidth >= Number(min[1]);
+    return false;
+  };
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: (query: string) => ({
+      matches: matches(query),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}

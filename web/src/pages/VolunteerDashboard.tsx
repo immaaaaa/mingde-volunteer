@@ -956,17 +956,17 @@ export default function VolunteerDashboard() {
                 <SplitText
                   // Re-splitting on the label keeps the entrance tied to the page the reader just opened.
                   text={pageTitle}
-                  className="school-page-title-text"
+                  tag="span"
                   effect="rise"
                   splitType="chars"
-                  delay={45}
-                  duration={0.9}
                   staggerFrom="start"
                   trigger="view"
                   hoverEffect="lift"
-                  mask
-                  threshold={0}
-                  rootMargin="0px"
+                  delay={180}
+                  duration={1.25}
+                  loopDelay={1.5}
+                  loop={false}
+                  mask={false}
                 />
               </h1>
               <p className="school-page-description mu-body">{pageDescriptions[tab]}</p>

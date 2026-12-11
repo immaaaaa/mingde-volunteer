@@ -108,7 +108,33 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
       <aside className="school-auth-story" aria-label="志愿服务">
         <p className="school-eyebrow mu-label">明德书院 · 志愿服务</p>
         <h2>
-          <SplitText text={"让每一份热心\n都有迹可循"} delay={50} duration={1.25} threshold={0.1} rootMargin="-100px" />
+          <SplitText
+            tag="span"
+            text="让每一份热心"
+            effect="rise"
+            splitType="chars"
+            staggerFrom="start"
+            trigger="view"
+            hoverEffect="lift"
+            delay={180}
+            duration={1.25}
+            loop={false}
+            mask={false}
+          />
+          <br />
+          <SplitText
+            tag="span"
+            text="都有迹可循"
+            effect="rise"
+            splitType="chars"
+            staggerFrom="start"
+            trigger="view"
+            hoverEffect="lift"
+            delay={180}
+            duration={1.25}
+            loop={false}
+            mask={false}
+          />
         </h2>
         <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
         <ol className="school-service-journey">

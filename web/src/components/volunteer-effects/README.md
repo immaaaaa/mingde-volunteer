@@ -28,24 +28,26 @@ eight-droplet press vocabulary to standalone controls using pseudo-elements. It
 does not wrap or resize the controls, change their handlers, or allocate additional
 WebGL contexts. Existing navigation groups retain the full GooeyNav renderer.
 
-`SplitText.tsx` adapts React Bits' SplitText props to the Web Animations API:
+`SplitText.tsx` is React Bits' SplitText verbatim, on GSAP with ScrollTrigger,
+the SplitText plugin and `@gsap/react` (`gsap.registerPlugin(ScrollTrigger,
+GSAPSplitText, useGSAP)`), reached through the local module so no Club build is
+needed:
 https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/TextAnimations/SplitText
-The same `ReactBits-LICENSE.md` applies.
+The same `ReactBits-LICENSE.md` applies. Only the prop object gained a TypeScript
+interface; the timeline, spring and split logic are unchanged.
 
-It supports the React Bits surface this app uses — `effect` (`rise`, `fade`, `blur`,
-`scale`), `splitType` (`chars`, `words`, `lines`), `staggerFrom` (`start`, `center`,
-`end`, `random`), `trigger` (`view`, `mount`), `hoverEffect` (`lift`, `none`),
-`loop`/`loopDelay`, `mask`, `threshold`, `rootMargin`, `textAlign` and
-`onLetterAnimationComplete` — without adding GSAP. `delay` is the stagger in
-milliseconds and `duration` is seconds per unit, as in the upstream API.
+It keeps the full upstream surface: `effect` (`rise`, `fade`, `blur`, `flip`,
+`pop`, `skew`, `wave`), `splitType` (`chars`, `words`, `lines`), `staggerFrom`
+(`start`, `center`, `end`, `edges`, `random`), `trigger` (`view`, `load`, `hover`,
+`click`), `hoverEffect` (`none`, `lift`, `wave`), `loop`/`loopDelay`, `mask`,
+`from`/`to`, `ease`, `threshold`, `rootMargin`, `textAlign`, `tag`, `color`,
+`accentColor` and `onLetterAnimationComplete`. `delay` is the stagger in
+milliseconds and `duration` is seconds per unit.
 
-Details that keep it safe inside school headings: `\n` stays a real line break, the
-split copy is `aria-hidden` behind a `mu-visually-hidden` full-text label, the
-`random` order is seeded so a re-render never reshuffles, animations are cancelled
-on unmount and on every re-split, and reduced motion reveals the text immediately
-without transitioning. The mask wrapper uses `vertical-align: bottom` so the clip
-box is excluded from the line-box height; adding a mask never reflows the heading.
-
-Mounted on the auth-page promotional heading (`VolunteerAuth`) and on the
-dashboard page title (`VolunteerDashboard`), where a tab change re-splits and
-replays the entrance.
+Mounted on the auth-page promotional heading (`VolunteerAuth`, one instance per
+line so the two-line lockup survives whitespace collapsing) and on the dashboard
+page title (`VolunteerDashboard`), both with the playground preset the school
+copied (`effect="rise"`, `splitType="chars"`, `trigger="view"`,
+`hoverEffect="lift"`, `staggerFrom="start"`, 180 ms stagger, 1.25 s duration,
+no loop, no mask). A tab change re-splits and replays the entrance. Pass
+`tag="span"` when the component sits inside a heading element.
