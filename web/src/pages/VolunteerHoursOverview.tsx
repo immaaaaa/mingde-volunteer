@@ -19,6 +19,13 @@ import VolunteerStudentHours from "./VolunteerStudentHours";
 
 const beijingDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai", dateStyle: "short" });
 const dateKey = (value: string) => beijingDate.format(new Date(value));
+/** Turns a `2026-03` or `2026-03-05` selection key into the Chinese label the card heading expects. */
+const selectionLabel = (value: string) => {
+  const [yearPart, monthPart, dayPart] = value.split("-");
+  if (!monthPart) return value;
+  const monthLabel = `${yearPart}年${Number(monthPart)}月`;
+  return dayPart ? `${monthLabel}${Number(dayPart)}日` : monthLabel;
+};
 const calendarMetrics = { activities: "活动数", students: "获批学生数", hours: "总义工时（小时）" } as const;
 const countScale = [0, 1, 3, 7, Infinity];
 const hourScale = [0, 10, 30, 70, Infinity];
@@ -247,7 +254,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
             </div>
           </div>
           {scope === "year" ? (
-            <div className="school-year-heatmap" role="group" aria-label={`${year}年月度活动分布`}>
+            <div id="volunteer-overview-year-grid" className="school-year-heatmap" role="group" aria-label={`${year}年月度活动分布`}>
               {Array.from({ length: 12 }, (_, index) => {
                 const key = `${year}-${String(index + 1).padStart(2, "0")}`;
                 const monthDays = [...days].filter(([date]) => date.startsWith(key)).map(([, day]) => day);
@@ -260,13 +267,13 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                 const level = scale.findIndex((limit) => count <= limit) as ActivityLevel;
                 const value = metric === "hours" ? formatHourTenths(count) : `${count} ${metric === "activities" ? "项" : "人"}`;
                 return (
-                  <SchoolGlassButton
+                  <button
                     key={key}
                     type="button"
-                    variant="neutral"
                     aria-pressed={selectedDate === key}
                     aria-label={`${index + 1}月 · ${calendarMetrics[metric]} ${value}`}
-                    className={`school-year-month ${level === 0 ? "" : ACTIVITY_CHIP_TINTS[level as Exclude<ActivityLevel, 0>]}`}
+                    className="school-year-month"
+                    data-level={level}
                     onClick={() => {
                       setSelectedDate(selectedDate === key ? "" : key);
                       setShowAll(false);
@@ -278,7 +285,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                         {metric === "hours" ? (Math.round(count) / 10).toFixed(1) : value}
                       </span>
                     </span>
-                  </SchoolGlassButton>
+                  </button>
                 );
               })}
             </div>
@@ -349,7 +356,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
           )}
           <section className="school-report-sections">
             <div className="school-overview-heading">
-              <h2 className="mu-label">{selectedDate ? `${selectedDate} 活动记录` : "获批工时明细"}</h2>
+              <h2 className="mu-label">{selectedDate ? `${selectionLabel(selectedDate)} 活动记录` : "获批工时明细"}</h2>
               {selectedDate && (
                 <SchoolGlassButton variant="ghost" type="button" onClick={() => setSelectedDate("")}>
                   清除日期

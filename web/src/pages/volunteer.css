@@ -1433,6 +1433,38 @@
   flex: none;
 }
 
+/* A month is a tile of ink and heat, not a button wearing the page's liquid glass: the button
+   surface would give it a --mu-key pill, a wash and droplets, hiding the heat wash. The id only
+   outranks that surface; every size above stays exactly as designed. */
+#volunteer-overview-year-grid .school-year-month {
+  border-radius: var(--mu-radius-sm);
+  background-color: transparent;
+  box-shadow: none;
+}
+#volunteer-overview-year-grid .school-year-month:hover {
+  background-color: var(--mu-key);
+}
+#volunteer-overview-year-grid .school-year-month[data-level="1"] {
+  background-color: color-mix(in srgb, var(--mu-primary) 8%, transparent);
+}
+#volunteer-overview-year-grid .school-year-month[data-level="2"] {
+  background-color: color-mix(in srgb, var(--mu-primary) 14%, transparent);
+}
+#volunteer-overview-year-grid .school-year-month[data-level="3"] {
+  background-color: color-mix(in srgb, var(--mu-primary) 21%, transparent);
+}
+#volunteer-overview-year-grid .school-year-month[data-level="4"] {
+  background-color: color-mix(in srgb, var(--mu-primary) 30%, transparent);
+}
+#volunteer-overview-year-grid .school-year-month[aria-pressed="true"] {
+  background-color: var(--school-accent-soft);
+  color: var(--mu-text);
+}
+:root:has(.school-shell) .school-shell #volunteer-overview-year-grid .school-year-month::before,
+:root:has(.school-shell) .school-shell #volunteer-overview-year-grid .school-year-month::after {
+  content: none;
+}
+
 .school-task-time-grid {
   align-items: start;
 }
