@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -867,11 +868,11 @@ export default function VolunteerDashboard() {
             </summary>
             <label>
               切换身份
-              <select
+              <VolunteerSelect
                 aria-label="切换身份"
                 value={data.role}
-                onChange={(event) => {
-                  const role = event.target.value;
+                onValueChange={(selectedValue) => {
+                  const role = selectedValue;
                   void run(async () => {
                     await schoolFetch("identity", { method: "PUT", body: JSON.stringify({ role }) });
                     setTab("tasks");
@@ -884,7 +885,7 @@ export default function VolunteerDashboard() {
                     {roleLabels[role]}
                   </option>
                 ))}
-              </select>
+              </VolunteerSelect>
             </label>
           </details>
           <VolunteerTodos onOpen={openTodo} />
@@ -1200,11 +1201,11 @@ export default function VolunteerDashboard() {
                     <h3>调整角色</h3>
                     <label>
                       本账号的业务身份
-                      <select
+                      <VolunteerSelect
                         aria-label="本账号业务身份"
                         defaultValue=""
-                        onChange={(event) => {
-                          const role = event.target.value;
+                        onValueChange={(selectedValue) => {
+                          const role = selectedValue;
                           if (role && identity.data)
                             void run(async () => {
                               await schoolFetch(`accounts/${identity.data.id}/role`, { method: "PUT", body: JSON.stringify({ role }) });
@@ -1215,7 +1216,7 @@ export default function VolunteerDashboard() {
                         <option value="">请选择</option>
                         <option value="teacher">教师</option>
                         <option value="student">学生</option>
-                      </select>
+                      </VolunteerSelect>
                     </label>
                   </section>
                 )}

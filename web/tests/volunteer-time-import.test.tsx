@@ -78,7 +78,7 @@ describe("工时时间联动", () => {
       />,
     );
     expect(screen.getByLabelText("选择活动")).not.toBeDisabled();
-    expect(screen.getByLabelText("选择活动")).toHaveValue("1");
+    expect(screen.getByLabelText("选择活动")).toHaveTextContent(/^活动$/);
     await waitFor(() => expect(screen.getByLabelText("批准工时（小时）")).toHaveValue(1));
     expect(screen.getByLabelText("签到时间")).toHaveValue("2099-01-02T08:00");
     expect(screen.getByLabelText("签退时间")).toHaveValue("2099-01-02T09:00");
@@ -97,7 +97,8 @@ describe("工时时间联动", () => {
       await operation();
     });
     render(<VolunteerDirectHours run={run} />);
-    fireEvent.change(screen.getByLabelText("选择活动"), { target: { value: "1" } });
+    fireEvent.click(screen.getByLabelText("选择活动"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "活动" }), { key: "Enter" });
     fireEvent.change(screen.getByLabelText("粘贴学生姓名（每行一个）"), { target: { value: "张三\n李四\n不存在" } });
     fireEvent.click(screen.getByRole("button", { name: "录入工时" }));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1));

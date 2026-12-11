@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Input } from "@usememos/ui";
 import { useEffect, useState } from "react";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { volunteerDashboardKey } from "@/hooks/useVolunteerDashboard";
 import { volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
@@ -85,12 +86,17 @@ export default function VolunteerRegistrationWindow() {
               disabled={busy || !data}
               onChange={(event) => setAmount(event.target.value)}
             />
-            <select aria-label="免审核时间单位" value={unit} disabled={busy || !data} onChange={(event) => setUnit(event.target.value)}>
+            <VolunteerSelect
+              aria-label="免审核时间单位"
+              value={unit}
+              disabled={busy || !data}
+              onValueChange={(selectedValue) => setUnit(selectedValue)}
+            >
               <option value="minute">分钟</option>
               <option value="hour">小时</option>
               <option value="day">天</option>
               <option value="week">周</option>
-            </select>
+            </VolunteerSelect>
           </>
         )}
         <Button type="submit" variant={active ? "neutral" : "primary"} disabled={busy || !data}>

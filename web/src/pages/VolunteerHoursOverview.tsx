@@ -3,6 +3,7 @@ import { CalendarDays, Clock3, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerActivityDates, useVolunteerApprovedHours, type VolunteerActivityDate } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -131,18 +132,18 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
       <div className="school-overview-filters">
         <div>
           <label htmlFor="volunteer-overview-scope">统计范围</label>
-          <select
+          <VolunteerSelect
             id="volunteer-overview-scope"
             value={scope}
-            onChange={(event) => {
-              setScope(event.target.value === "year" ? "year" : "month");
+            onValueChange={(selectedValue) => {
+              setScope(selectedValue === "year" ? "year" : "month");
               setMonth(today.slice(0, 7));
               resetSelection();
             }}
           >
             <option value="month">当月</option>
             <option value="year">当年</option>
-          </select>
+          </VolunteerSelect>
         </div>
         {scope === "month" && (
           <div>
@@ -169,11 +170,11 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
         )}
         <div>
           <label htmlFor="volunteer-overview-activity">志愿活动</label>
-          <select
+          <VolunteerSelect
             id="volunteer-overview-activity"
             value={activeActivityId}
-            onChange={(event) => {
-              setActivityId(event.target.value);
+            onValueChange={(selectedValue) => {
+              setActivityId(selectedValue);
 
               setSelectedDate("");
               setShowAll(false);
@@ -185,7 +186,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                 {activity.title} · {dateKey(activity.startsAt)}
               </option>
             ))}
-          </select>
+          </VolunteerSelect>
         </div>
         <div>
           <label htmlFor="volunteer-overview-search">搜索记录</label>
@@ -226,13 +227,17 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
               <label className="mu-label" htmlFor="volunteer-overview-metric">
                 热力指标
               </label>
-              <select id="volunteer-overview-metric" value={metric} onChange={(event) => setMetric(event.target.value as CalendarMetric)}>
+              <VolunteerSelect
+                id="volunteer-overview-metric"
+                value={metric}
+                onValueChange={(selectedValue) => setMetric(selectedValue as CalendarMetric)}
+              >
                 {Object.entries(calendarMetrics).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </VolunteerSelect>
             </div>
           </div>
           {scope === "year" ? (

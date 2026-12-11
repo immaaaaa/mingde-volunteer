@@ -1,6 +1,7 @@
 import { Button, Dialog } from "@usememos/ui";
 import copy from "copy-to-clipboard";
 import { type FormEvent, useEffect, useState } from "react";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
@@ -138,15 +139,15 @@ export default function VolunteerDirectHours({
       <h2>直接录入工时</h2>
       <label>
         选择活动
-        <select
+        <VolunteerSelect
           required
           value={taskId}
-          onChange={(event) => {
-            setTaskId(event.target.value);
+          onValueChange={(selectedValue) => {
+            setTaskId(selectedValue);
             setRows([]);
             setNames("");
             setFailures([]);
-            const selected = dashboard?.tasks.find((item) => String(item.id) === event.target.value);
+            const selected = dashboard?.tasks.find((item) => String(item.id) === selectedValue);
             if (selected) {
               const times = participationDefaults(
                 selected.startsAt,
@@ -168,7 +169,7 @@ export default function VolunteerDirectHours({
                 {item.title}
               </option>
             ))}
-        </select>
+        </VolunteerSelect>
       </label>
       {!delegated && fixedTaskId === undefined && task && (
         <a className="school-text-link" href={`/activities/${task.id}?add=invite`}>

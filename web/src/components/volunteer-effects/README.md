@@ -14,3 +14,10 @@ https://leibox.pantoria.cn/docs/animations/liquid-glass-button
 https://github.com/bilalgursen/liquid-glass
 See `LeiBox-LICENSE`. It retains Base UI controls and uses small local backdrop filters,
 without the upstream WebGL refraction renderer or UI SDK dependencies.
+
+`GlideSelect.css` and `../VolunteerSelect.tsx` adapt React Bits' Glide Select corner
+popup and translated highlight pill to the existing `@usememos/ui` Select:
+https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Micro/GlideSelect
+The same `ReactBits-LICENSE.md` applies. Base UI supplies keyboard navigation,
+disabled items, required fields, form values, collision handling and portal placement.
+Existing school option labels and selection handlers are retained.

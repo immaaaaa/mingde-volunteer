@@ -1,0 +1,115 @@
+/* React Bits Glide Select by David Haz, adapted to @usememos/ui Select.
+ * https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Micro/GlideSelect
+ * License: ReactBits-LICENSE.md (MIT + Commons Clause).
+ */
+:root:has(.school-shell, .school-auth) .school-glide-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: space-between;
+  text-align: start;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.school-glide-select .mu-select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.school-glide-select .mu-select-icon {
+  flex-shrink: 0;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.school-glide-select[aria-expanded="true"] .mu-select-icon {
+  transform: rotate(180deg);
+}
+
+:root:has(.school-shell, .school-auth) .school-glide-popup {
+  max-width: calc(100vw - 24px);
+  min-width: min(var(--anchor-width), calc(100vw - 24px));
+  border-radius: 12px;
+  background: var(--mu-surface);
+  color: var(--mu-text);
+  transform-origin: top left;
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root:has(.school-shell, .school-auth) .school-glide-popup[data-side="top"] {
+  transform-origin: bottom left;
+}
+
+:root:has(.school-shell, .school-auth) .school-glide-popup:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.school-glide-list {
+  position: relative;
+  display: grid;
+  gap: 1px;
+}
+
+.school-glide-popup .mu-select-list {
+  max-height: min(22rem, calc(var(--available-height) - 16px));
+}
+
+.school-glide-pill {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  border-radius: 8px;
+  background: light-dark(rgb(82 107 145 / 14%), rgb(255 255 255 / 13%));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.school-glide-pill[data-ready] {
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms ease;
+}
+
+:root:has(.school-shell, .school-auth) .school-glide-popup .mu-select-item {
+  position: relative;
+  min-height: 40px;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.school-glide-popup .mu-select-item-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.school-glide-popup .mu-select-indicator {
+  color: light-dark(#526b91, #e5e5e5);
+}
+
+@media (max-width: 849px), (pointer: coarse) {
+  :root:has(.school-shell, .school-auth) .school-glide-select,
+  :root:has(.school-shell, .school-auth) .school-glide-popup .mu-select-item {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.school-shell, .school-auth) .school-glide-popup,
+  .school-glide-pill[data-ready],
+  .school-glide-select .mu-select-icon {
+    transition: none;
+  }
+
+  :root:has(.school-shell, .school-auth) .school-glide-popup:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+}

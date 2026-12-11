@@ -1,6 +1,7 @@
 import { Button, Dialog, Input } from "@usememos/ui";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVolunteerAccounts } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -123,10 +124,10 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
           <Dialog.Description>管理员权限单独保留；同时具有其他身份时可在顶部姓名菜单切换。</Dialog.Description>
           <label>
             业务角色
-            <select value={selectedRole} onChange={(event) => setSelectedRole(event.target.value)}>
+            <VolunteerSelect value={selectedRole} onValueChange={(selectedValue) => setSelectedRole(selectedValue)}>
               <option value="teacher">教师</option>
               <option value="student">学生</option>
-            </select>
+            </VolunteerSelect>
           </label>
           <Dialog.Footer>
             <Button variant="ghost" onClick={() => setRoleAccount(undefined)}>

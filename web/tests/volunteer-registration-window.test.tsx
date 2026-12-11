@@ -27,7 +27,8 @@ describe("limited student registration approval", () => {
     const client = mount();
     await waitFor(() => expect(screen.getByRole("button", { name: "开启免审核" })).toBeEnabled());
     fireEvent.change(screen.getByLabelText("免审核时长"), { target: { value: "2" } });
-    fireEvent.change(screen.getByLabelText("免审核时间单位"), { target: { value: "hour" } });
+    fireEvent.click(screen.getByLabelText("免审核时间单位"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "小时" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("button", { name: "开启免审核" }));
     expect(await screen.findByRole("button", { name: "取消" })).toBeInTheDocument();
     expect(schoolFetch).toHaveBeenCalledWith("registration-window", { method: "PUT", body: JSON.stringify({ amount: 2, unit: "hour" }) });

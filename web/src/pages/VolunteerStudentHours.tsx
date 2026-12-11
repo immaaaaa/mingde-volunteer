@@ -1,5 +1,6 @@
 import { Button } from "@usememos/ui";
 import { useState } from "react";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -61,11 +62,11 @@ export default function VolunteerStudentHours({
             <h3>每月获批义工时</h3>
             <label>
               年份{" "}
-              <select value={year} onChange={(event) => setYear(event.target.value)}>
+              <VolunteerSelect value={year} onValueChange={(selectedValue) => setYear(selectedValue)}>
                 {years.map((value) => (
                   <option key={value}>{value}</option>
                 ))}
-              </select>
+              </VolunteerSelect>
             </label>
           </div>
           <svg viewBox="0 0 720 230" role="img" aria-label={`${year}年每月获批工时折线图`} className="school-hours-chart">

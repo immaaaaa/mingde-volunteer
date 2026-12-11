@@ -1,5 +1,6 @@
 import { Button } from "@usememos/ui";
 import { useState } from "react";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -45,11 +46,11 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
       <p>审核通过后计入工时，尚未签名的记录可在批准后补签。</p>
       <label>
         活动
-        <select
+        <VolunteerSelect
           required
           value={taskId}
-          onChange={(event) => {
-            const value = event.target.value;
+          onValueChange={(selectedValue) => {
+            const value = selectedValue;
             setTaskId(value);
             const task = data?.tasks.find((item) => String(item.id) === value);
             if (task) {
@@ -72,7 +73,7 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
               </option>
             );
           })}
-        </select>
+        </VolunteerSelect>
       </label>
       <div className="school-review-time-grid">
         <label>

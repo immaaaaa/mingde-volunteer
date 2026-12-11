@@ -21,9 +21,11 @@ vi.mock("@/hooks/useVolunteerDashboard", () => ({
 vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: vi.fn().mockResolvedValue({}) }));
 
 describe("student hour requests", () => {
-  it("requires actual times for repeat activities instead of copying the activity opening", () => {
+  it("requires actual times for repeat activities instead of copying the activity opening", async () => {
     render(<VolunteerStudentRequest run={vi.fn()} />);
-    fireEvent.change(screen.getByLabelText("活动"), { target: { value: "3" } });
+    fireEvent.click(screen.getByLabelText("活动"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "每周值班" }), { key: "Enter" });
+    expect(screen.getByLabelText("活动")).toHaveTextContent("每周值班");
     expect(screen.getByLabelText("开始时间")).toHaveValue("");
     expect(screen.getByLabelText("结束时间")).toHaveValue("");
   });
@@ -35,9 +37,10 @@ describe("student hour requests", () => {
         }}
       />,
     );
-    expect((screen.getByRole("option", { name: /已批准活动/ }) as HTMLOptionElement).disabled).toBe(true);
-    expect((screen.getByRole("option", { name: "每周值班" }) as HTMLOptionElement).disabled).toBe(false);
-    fireEvent.change(screen.getByLabelText("活动"), { target: { value: "1" } });
+    fireEvent.click(screen.getByLabelText("活动"));
+    expect(await screen.findByRole("option", { name: /已批准活动/ })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("option", { name: "每周值班" })).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.keyDown(screen.getByRole("option", { name: "书院活动" }), { key: "Enter" });
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe("2099-01-02T08:00");
     fireEvent.change(screen.getByLabelText("结束时间"), { target: { value: "2099-01-02T10:05" } });
     fireEvent.click(screen.getByRole("button", { name: "提交申请" }));

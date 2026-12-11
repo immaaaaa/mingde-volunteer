@@ -31,20 +31,23 @@ vi.mock("@/pages/VolunteerHourRecordTable", () => ({
 }));
 
 describe("全年月度热力格", () => {
-  it("切换年份后只显示十二个月，并在按月统计学生时去重", () => {
+  it("切换年份后只显示十二个月，并在按月统计学生时去重", async () => {
     render(<VolunteerHoursOverview dateFormatter={new Intl.DateTimeFormat("zh-CN")} run={vi.fn()} />);
     expect(screen.getByLabelText("月份")).toBeTruthy();
     expect(screen.getByTestId("daily-calendar")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("统计范围"), { target: { value: "year" } });
+    fireEvent.click(screen.getByLabelText("统计范围"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "当年" }), { key: "Enter" });
     expect(screen.queryByLabelText("月份")).toBeNull();
     expect(screen.queryByTestId("daily-calendar")).toBeNull();
     fireEvent.change(screen.getByLabelText("年份"), { target: { value: "2025" } });
     const grid = screen.getByRole("group", { name: "2025年月度活动分布" });
     expect(within(grid).getAllByRole("button")).toHaveLength(12);
-    expect((screen.getByLabelText("热力指标") as HTMLSelectElement).value).toBe("hours");
-    fireEvent.change(screen.getByLabelText("热力指标"), { target: { value: "activities" } });
+    expect(screen.getByLabelText("热力指标")).toHaveTextContent("总义工时");
+    fireEvent.click(screen.getByLabelText("热力指标"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "活动数" }), { key: "Enter" });
     expect(within(grid).getByRole("button", { name: "1月 · 活动数 2 项" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("热力指标"), { target: { value: "students" } });
+    fireEvent.click(screen.getByLabelText("热力指标"));
+    fireEvent.keyDown(await screen.findByRole("option", { name: "获批学生数" }), { key: "Enter" });
     fireEvent.click(within(grid).getByRole("button", { name: "1月 · 获批学生数 1 人" }));
     expect(screen.getByTestId("records-count").textContent).toBe("2");
     fireEvent.change(screen.getByLabelText("年份"), { target: { value: String(new Date().getFullYear()) } });

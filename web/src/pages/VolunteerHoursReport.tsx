@@ -1,5 +1,6 @@
 import { Input } from "@usememos/ui";
 import { type ReactNode, useState } from "react";
+import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -45,14 +46,14 @@ function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat
       </label>
       <div className="school-report-filter">
         <label htmlFor="volunteer-record-status">状态</label>
-        <select id="volunteer-record-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <VolunteerSelect id="volunteer-record-status" value={status} onValueChange={(selectedValue) => setStatus(selectedValue)}>
           <option value="all">全部状态</option>
           {Object.entries(reportStatuses).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
+        </VolunteerSelect>
       </div>
       <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} run={run} />
     </>
