@@ -1,0 +1,66 @@
+:root:has(.school-shell) .school-month-trigger {
+  width: 100%;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+
+:root:has(.school-shell) .school-month-popup {
+  width: min(20rem, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--mu-edge);
+  border-radius: 20px;
+  background: var(--mu-surface);
+  color: var(--mu-text);
+  box-shadow: 0 12px 36px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 30%));
+  transform-origin: var(--transform-origin);
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease;
+}
+
+:root:has(.school-shell) .school-month-popup:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+
+.school-month-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.school-month-heading h2 {
+  margin: 0;
+}
+
+.school-month-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+:root:has(.school-shell) .school-month-popup .school-month-options button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
+.school-month-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 8px;
+  border-top: 1px solid var(--mu-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:has(.school-shell) .school-month-popup {
+    transition: none;
+  }
+
+  :root:has(.school-shell) .school-month-popup:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+}

@@ -3,6 +3,7 @@ import { CalendarDays, Clock3, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
+import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerActivityDates, useVolunteerApprovedHours, type VolunteerActivityDate } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -148,7 +149,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
         {scope === "month" && (
           <div>
             <label htmlFor="volunteer-overview-month">月份</label>
-            <Input id="volunteer-overview-month" type="month" value={month} onChange={(event) => changeMonth(event.target.value)} />
+            <VolunteerMonthPicker id="volunteer-overview-month" value={month} onValueChange={changeMonth} />
           </div>
         )}
         {scope === "year" && (

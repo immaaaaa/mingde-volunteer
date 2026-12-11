@@ -782,13 +782,6 @@
   color: var(--mu-text);
 }
 
-.school-form .school-export-month > input.mu-input[type="month"] {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
 .school-registration-heading {
   display: flex;
   align-items: center;

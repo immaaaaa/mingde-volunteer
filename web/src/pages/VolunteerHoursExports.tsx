@@ -1,7 +1,8 @@
-import { Button, Field, Input } from "@usememos/ui";
+import { Button, Field } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
+import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import { volunteerServiceClient as api } from "@/connect";
 import { useVolunteerHoursExports } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -89,14 +90,13 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
           <h2 className="mu-label">月度义工时材料</h2>
           <p>按活动排列，三份材料使用同一批记录。统计表录入人留空。</p>
           <Field.Root name="month">
-            <Field.Label>活动月份</Field.Label>
-            <Input
-              className="school-export-month"
-              type="month"
-              required
+            <Field.Label htmlFor="volunteer-export-month">活动月份</Field.Label>
+            <VolunteerMonthPicker
+              id="volunteer-export-month"
+              name="month"
               value={month}
-              onChange={(event) => {
-                setMonth(event.target.value);
+              onValueChange={(value) => {
+                setMonth(value);
                 setSelectedBatch(undefined);
               }}
             />
