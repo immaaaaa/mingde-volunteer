@@ -36,17 +36,14 @@ func (s *Store) TodoItems(ctx context.Context, who school.Actor) ([]school.Todo,
 		if err != nil {
 			return nil, err
 		}
+		defer notices.Close()
 		for notices.Next() {
 			var id, taskID int32
 			var title, detail, createdAt string
 			if err := notices.Scan(&id, &title, &detail, &taskID, &createdAt); err != nil {
-				notices.Close()
 				return nil, err
 			}
 			items = append(items, school.Todo{Key: "notice:" + strconv.Itoa(int(id)), Version: createdAt, Kind: "notice", Title: title, Detail: detail, Count: 1, Entries: []school.TodoEntry{{TaskID: taskID, Label: title}}})
-		}
-		if err := notices.Close(); err != nil {
-			return nil, err
 		}
 		if err := notices.Err(); err != nil {
 			return nil, err
