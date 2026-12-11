@@ -115,8 +115,11 @@ it("keeps sidebar icons and moves the current page within one glass host", () =>
   const nav = screen.getByRole("navigation", { name: "校务功能" });
   expect(nav.closest("[data-glass-host]")).toHaveClass("school-primary-nav-glass");
   expect(container.querySelectorAll(".school-primary-nav-glass")).toHaveLength(1);
-  expect(screen.getAllByTestId("tasks-icon")).toHaveLength(2);
+  expect(screen.getByTestId("tasks-icon")).toBeInTheDocument();
+  const indicator = nav.querySelector(".school-glass-menu-indicator");
+  expect(indicator).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "义工时" }));
   expect(screen.getByRole("button", { name: "义工时" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("button", { name: "任务广场" })).not.toHaveAttribute("aria-current");
+  expect(nav.querySelector(".school-glass-menu-indicator")).toBe(indicator);
 });

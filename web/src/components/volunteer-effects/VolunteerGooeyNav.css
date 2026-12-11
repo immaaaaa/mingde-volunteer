@@ -51,7 +51,7 @@
   }
 }
 
-/* The primary menu is one glass surface, with GooeyNav moving its selected pill. */
+/* One translucent selection surface moves independently of the menu labels. */
 :root:has(.school-shell) .school-primary-nav-glass {
   position: relative;
   isolation: isolate;
@@ -60,54 +60,55 @@
   padding: 0.4rem;
   border: 1px solid var(--mu-line);
   border-radius: 1.25rem;
-  background: var(--mu-surface);
+  background: color-mix(in srgb, var(--mu-surface) 55%, transparent);
 }
 
-:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav.school-nav.school-primary-nav {
+.school-glass-menu {
+  --menu-gap: 8px;
+  --menu-row: 52px;
   position: relative;
-  top: auto;
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  display: grid;
+  gap: var(--menu-gap);
 }
 
-.school-primary-nav-glass .gooey-nav__stage,
-.school-primary-nav-glass .gooey-nav__list,
-.school-primary-nav-glass .gooey-nav__item {
-  width: 100%;
+.school-glass-menu-indicator {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--menu-row);
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgb(255 255 255 / 88%), rgb(255 255 255 / 67%));
+  box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
+  pointer-events: none;
+  transform: translateY(calc(var(--menu-index) * (100% + var(--menu-gap))));
+  transition: transform 310ms cubic-bezier(0.25, 0.8, 0.32, 1.12);
 }
 
-.school-primary-nav-glass .gooey-nav__list {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-}
-
-:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link {
-  width: 100%;
-  min-height: 52px;
-  font-size: 16px;
+:root:has(.school-shell) .school-glass-menu > button.mu-button {
+  min-width: 0;
+  height: var(--menu-row);
   justify-content: flex-start;
-  gap: 12px;
-  padding: 12px 18px;
+  padding-inline: 18px;
   background: transparent;
-  box-shadow: none;
+  color: var(--mu-text);
+  font-size: 16px;
+  transform: none;
 }
 
-:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link:not(:focus-visible) {
+:root:has(.school-shell) .school-glass-menu > button.mu-button[aria-current="page"] {
+  color: #141414;
+}
+
+:root:has(.school-shell) .school-glass-menu > button.mu-button:not(:focus-visible) {
   border-color: transparent;
 }
 
-@media (hover: hover) {
-  :root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list button.gooey-nav__link:not([aria-current]):hover {
-    background: color-mix(in srgb, var(--mu-text) 7%, transparent);
-  }
+:root:has(.school-shell) .school-glass-menu > button.mu-button::before,
+:root:has(.school-shell) .school-glass-menu > button.mu-button::after {
+  content: none;
 }
 
-.school-primary-nav-glass .mu-button-label {
+.school-glass-menu .mu-button-label {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -121,26 +122,32 @@
 }
 
 @media (max-width: 849px) {
-  .school-primary-nav-glass .gooey-nav__list {
-    flex-direction: row;
-    gap: 0.2rem;
+  .school-glass-menu {
+    --menu-gap: 3px;
+    --menu-row: 64px;
+    grid-template-columns: repeat(var(--menu-count), minmax(0, 1fr));
   }
 
-  .school-primary-nav-glass .gooey-nav__item {
-    flex: 1 1 0;
-    min-width: 0;
+  .school-glass-menu-indicator {
+    width: calc((100% - (var(--menu-count) - 1) * var(--menu-gap)) / var(--menu-count));
+    transform: translateX(calc(var(--menu-index) * (100% + var(--menu-gap))));
   }
 
-  :root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link {
+  :root:has(.school-shell) .school-glass-menu > button.mu-button {
     flex-direction: column;
     justify-content: center;
-    min-height: 64px;
-    font-size: 14px;
-    padding: 10px 2px;
+    padding-inline: 2px;
+    font-size: 13px;
   }
 
-  .school-primary-nav-glass .mu-button-label {
+  .school-glass-menu .mu-button-label {
     flex-direction: column;
     gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-glass-menu-indicator {
+    transition: none;
   }
 }

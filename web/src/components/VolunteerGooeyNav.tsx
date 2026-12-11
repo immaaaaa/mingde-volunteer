@@ -1,11 +1,23 @@
-import { Children, Fragment, isValidElement, type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { Button } from "@usememos/ui";
+import {
+  Children,
+  type ComponentProps,
+  type CSSProperties,
+  Fragment,
+  isValidElement,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import GooeyNav from "@/components/volunteer-effects/GooeyNav";
 import "./volunteer-effects/VolunteerGooeyNav.css";
 
 interface Choice {
   children: ReactNode;
-  icon?: ReactNode;
+  icon?: ComponentProps<typeof Button>["icon"];
   "aria-current"?: string;
   "aria-pressed"?: boolean;
   disabled?: boolean;
@@ -52,10 +64,50 @@ export default function VolunteerGooeyNav({
   }, []);
 
   const sidebar = variant === "sidebar";
-  const navigation = (
+  const indicator = useRef<HTMLSpanElement>(null);
+  const previousActive = useRef(active);
+  useEffect(() => {
+    const changed = previousActive.current !== active;
+    previousActive.current = active;
+    if (!changed || reduced) return;
+    const animation = indicator.current?.animate?.([{ opacity: 0.58 }, { opacity: 1 }], {
+      duration: 310,
+      easing: "ease-out",
+    });
+    return () => animation?.cancel();
+  }, [active, reduced]);
+
+  if (sidebar) {
+    return (
+      <div className="school-primary-nav-glass" data-glass-host>
+        <SchoolGlass />
+        <nav
+          className="school-glass-menu"
+          aria-label={label}
+          style={{ "--menu-index": active, "--menu-count": choices.length } as CSSProperties}
+        >
+          <span ref={indicator} className="school-glass-menu-indicator" aria-hidden="true" />
+          {choices.map((choice, index) => (
+            <Button
+              key={index}
+              type="button"
+              variant="ghost"
+              icon={choice.icon}
+              aria-current={index === active ? "page" : undefined}
+              disabled={choice.disabled}
+              onClick={choice.onClick}
+            >
+              {choice.children}
+            </Button>
+          ))}
+        </nav>
+      </div>
+    );
+  }
+  return (
     <GooeyNav
       key={reduced ? "still" : "motion"}
-      className={`school-gooey-nav${sidebar ? " school-nav school-primary-nav" : ""}`}
+      className="school-gooey-nav"
       ariaLabel={label}
       selectionMode={selectionMode}
       items={choices.map((choice) => ({ label: choice.children, icon: choice.icon, disabled: choice.disabled }))}
@@ -64,24 +116,15 @@ export default function VolunteerGooeyNav({
       color={dark ? "#e5e5e5" : "#526b91"}
       activeTextColor={dark ? "#1c1c1c" : "#ffffff"}
       size="md"
-      frame={!sidebar}
-      particleCount={reduced ? 0 : sidebar ? 12 : 8}
-      spread={sidebar ? 24 : 12}
+      frame
+      particleCount={reduced ? 0 : 8}
+      spread={12}
       animationTime={280}
       timeVariance={40}
-      gooeyness={sidebar ? 0.7 : 0.65}
+      gooeyness={0.65}
       wobble={0.45}
-      hoverEffect={!reduced && !sidebar}
+      hoverEffect={!reduced}
       onChange={(index, _item, event) => choices[index].onClick?.(event as MouseEvent<HTMLButtonElement>)}
     />
-  );
-
-  return sidebar ? (
-    <div className="school-primary-nav-glass" data-glass-host>
-      <SchoolGlass />
-      {navigation}
-    </div>
-  ) : (
-    navigation
   );
 }

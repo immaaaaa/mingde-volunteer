@@ -28,9 +28,9 @@ The same `ReactBits-LICENSE.md` applies. The school adapter retains the existing
 choice labels, counts and click callbacks, uses package Buttons, supports controlled
 selection and toggle groups, and follows live theme/reduced-motion changes. The
 selection animation settles within 400 ms; large backdrop blurs are removed. The
-primary-menu variant puts the same moving pill inside one SchoolGlass host, with
-borderless choices in a vertical desktop list and the existing mobile row. Icons,
-counts, page selection and keyboard focus remain on the original package buttons.
+primary menu uses a single translucent CSS selection indicator inside a shared
+SchoolGlass host. It slides vertically on desktop and horizontally on mobile,
+without a particle canvas.
 
 `../../pages/volunteer-buttons.css` applies the same flat pill, elastic hover and
 eight-droplet press vocabulary to standalone controls using pseudo-elements. It
