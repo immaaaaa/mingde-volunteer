@@ -537,7 +537,9 @@
   color: var(--mu-on-primary);
   border-color: var(--school-navigation-selected);
   box-shadow: 0 2px 8px light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 14%));
-  view-transition-name: school-navigation;
+  /* No `view-transition-name` here: the mark belongs to a row of glass buttons now, and a shared
+   * element would fly a snapshot of the old pill across the page while the new one is still a
+   * white pill waiting for its first glass frame. */
 }
 @media (min-width: 850px) {
   .school-workspace {
