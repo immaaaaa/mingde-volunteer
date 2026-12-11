@@ -169,3 +169,11 @@
   font-weight: 600;
   box-shadow: none;
 }
+
+/* The glass is the button: the design system's button has to fill the host the engine paints, or
+ * the pill is wider than the thing that answers a click and its label sits off to one side of it.
+ * Where the host is stretched (a form's submit, a column of nav items) the label then centres or
+ * starts as that button asked. */
+:root:has(.school-shell, .school-auth) .school-glass-button > .mu-button {
+  width: 100%;
+}
