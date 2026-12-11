@@ -4,6 +4,7 @@
 /bin/
 /tmp/
 /release/*/
+!/release/templates/
 /memos
 /memos.exe
 coverage.out

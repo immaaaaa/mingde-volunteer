@@ -11,6 +11,18 @@
 
 ## 生成版本
 
+日常 GitHub 发布使用固定脚本（Python 3.12+、Go、Node.js、pnpm、Git，Git Credential Manager 已登录 GitHub）：
+
+```powershell
+python scripts/publish-volunteer.py --publish
+```
+
+脚本自动选择下一个 `school/YY.MM.N`，从已提交源码快照构建 Windows amd64、Linux amd64/arm64 包、源码 ZIP、SHA256 和发布说明，保存到 `release/版本/`。随后校验产物和 HEAD，推送 `github/main`，等待 Backend Tests、Frontend Tests、Proto Linter 全部通过，再推送学校版本标签、上传草稿附件并验证 GitHub SHA-256，最后发布为最新版本。
+失败时停止；用 `--version 实际版本 --publish` 续传已准备好的产物。已上传同名附件只有摘要一致才复用，不删除或覆盖远端标签、Release 或附件。凭据只从 Git Credential Manager 读取，不保存到产物。
+省略 `--publish` 时只准备产物，不推送或发布，也不修改当前工作区。发布说明默认取上个 Release 到当前提交的提交说明；可在发布前编辑 `release/版本/release-notes.md`。构建复用已安装的前端依赖，先执行 `pnpm --dir web install --frozen-lockfile` 保证其与锁文件一致。脚本回归检查：`python -m unittest discover -s scripts -p publish_volunteer_test.py`。
+
+以下旧命令仅用于本地 Windows/Linux amd64 原始二进制打包：
+
 在 Windows 安装 Go、Node.js 和 pnpm，把 `go.exe` 放进 `PATH`，在干净的已提交源码上执行。下面用 `26.11.4` 举例。
 
 ```powershell
