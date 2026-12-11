@@ -98,7 +98,9 @@ def prepare(version, commit, output):
     else:
         (snapshot / "web/node_modules").symlink_to(dependencies, target_is_directory=True)
     print("Building committed frontend", commit[:9], flush=True)
-    run("pnpm", "--dir", "web", "release", cwd=snapshot)
+    # pnpm's recorded workspace path differs in the snapshot; never purge the shared dependencies.
+    run("pnpm", "--dir", "web", "release", cwd=snapshot,
+        env={**os.environ, "pnpm_config_verify_deps_before_run": "false"})
     output.mkdir(parents=True)
     prefix = "github.com/usememos/memos/internal/version"
     flags = f"-s -w -X {prefix}.Version={version} -X {prefix}.Commit={commit}"
