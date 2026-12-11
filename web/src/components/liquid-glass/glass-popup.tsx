@@ -105,6 +105,12 @@ const SEAM_OVERLAP = 1
 const PAD = 28
 const PAD_BOTTOM = 56
 const TUNE = GOOEY
+/**
+ * Deviation from the kit: the school's lists are read at a glance, so the entire motion — the swell
+ * out of the control, the neck, the snap, the item cascade and the rewind when it closes — plays
+ * this much faster. 1.5 = half again as quick; 1 = the kit's own pace.
+ */
+const PACE = 1.5
 const ITEMS = ':is([role=option],[role=menuitem],[data-glass-item])'
 /** What lights the surface where it is pressed: the items, and anything marked `data-glass-pick` (a popover's Close). */
 const PICKS = ':is([role=option],[role=menuitem],[data-glass-item],[data-glass-pick])'
@@ -1291,9 +1297,10 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
         const now = isOpen()
         const snap = still || (now !== wasOpen && byKey)
         wasOpen = now
+        const paced = dt * PACE
         // The popup first: the control's swell reads where it has got to.
-        const morphing = advance(dt, snap)
-        return stepSwell(dt, snap) || morphing
+        const morphing = advance(paced, snap)
+        return stepSwell(paced, snap) || morphing
       },
       lens: (refresh) => {
         if (refresh) readColours()

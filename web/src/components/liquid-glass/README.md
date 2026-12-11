@@ -25,3 +25,7 @@ for behaviour), it only needs `data-*` attributes on the popup element — `data
 `data-open`, `data-starting-style`, `data-ending-style` — which Base UI already writes. So
 `components/VolunteerSelect.tsx` composes Base UI's own Select primitives and hands the popup to
 `GlassPopupSurface`, and the school's dropdowns get the kit's gooey opening without UI SDK.
+
+`glass-popup.tsx` carries one deliberate deviation: `const PACE = 1.5` at the top of the file, and
+the view's `step` multiplies the frame time by it. Set it to `1` to restore the kit's own pace; the
+whole motion (swell, neck, snap, item cascade, closing rewind) plays `PACE` times faster.
