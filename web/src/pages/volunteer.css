@@ -1129,12 +1129,6 @@
   align-items: start;
   gap: 1rem;
 }
-
-/* The year grid counts months, not days: twelve tiles read at a glance, so the calendar takes the
-   whole row instead of the month view's narrow column. */
-.school-overview-body[data-scope="year"] {
-  grid-template-columns: minmax(0, 1fr);
-}
 .school-card.school-calendar {
   gap: 0.85rem;
   min-width: 0;
@@ -1383,78 +1377,37 @@
 
 .school-year-heatmap {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.6rem;
   padding-block: 0.75rem;
 }
-/* A month is a tile of ink and heat, not a control wearing the page's liquid glass: the glass
-   canvas is sized for the card and bleeds across the grid, and a flat tile keeps every label on
-   its own month. The id outranks the global school-button surface that gives every button a pill
-   of `--mu-key`, so a month keeps its hairline and its heat wash. */
-#volunteer-overview-year-grid .school-year-month {
+.school-year-heatmap .school-year-month {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
-  min-width: 0;
-  min-height: 3.5rem;
-  padding: 0.4rem;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  min-height: 44px;
+  padding: 0.125rem;
   border: 1px solid var(--mu-line);
-  border-radius: 999px;
-  background-color: transparent;
-  color: var(--mu-text);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
+  border-radius: var(--mu-radius-sm);
   transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
+    transform 160ms ease,
+    opacity 160ms ease;
 }
-#volunteer-overview-year-grid .school-year-month:hover {
-  background-color: var(--mu-key);
-}
-#volunteer-overview-year-grid .school-year-month[data-level="1"] {
-  background-color: color-mix(in srgb, var(--mu-primary) 8%, transparent);
-}
-#volunteer-overview-year-grid .school-year-month[data-level="2"] {
-  background-color: color-mix(in srgb, var(--mu-primary) 14%, transparent);
-}
-#volunteer-overview-year-grid .school-year-month[data-level="3"] {
-  background-color: color-mix(in srgb, var(--mu-primary) 21%, transparent);
-}
-#volunteer-overview-year-grid .school-year-month[data-level="4"] {
-  background-color: color-mix(in srgb, var(--mu-primary) 30%, transparent);
-}
-#volunteer-overview-year-grid .school-year-month[aria-pressed="true"] {
+.school-year-month[aria-pressed="true"] {
   border-color: var(--school-accent);
-  background-color: var(--school-accent-soft);
-  color: var(--mu-text);
 }
-#volunteer-overview-year-grid .school-year-month:focus-visible {
-  outline: 2px solid var(--mu-focus);
-  outline-offset: -2px;
-}
-/* A month is a reading, not an action: no wash, no droplets from the school button surface. */
-:root:has(.school-shell) .school-shell #volunteer-overview-year-grid .school-year-month::before,
-:root:has(.school-shell) .school-shell #volunteer-overview-year-grid .school-year-month::after {
-  content: none;
-}
-#volunteer-overview-year-grid .school-year-month:active {
+.school-year-month:active {
   transform: scale(0.97);
 }
 @media (prefers-reduced-motion: reduce) {
-  #volunteer-overview-year-grid .school-year-month {
+  .school-year-heatmap .school-year-month {
     transition: none;
   }
-  #volunteer-overview-year-grid .school-year-month:active {
+  .school-year-month:active {
     transform: none;
-  }
-}
-
-@media (max-width: 849px), (pointer: coarse) {
-  .school-year-heatmap {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1463,18 +1416,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
   width: 100%;
   min-width: 0;
 }
 .school-year-month-content > span {
   display: block;
-  max-width: 100%;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.school-year-month > .mu-button-label {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  line-height: 1;
+  flex: none;
 }
 
 .school-task-time-grid {
