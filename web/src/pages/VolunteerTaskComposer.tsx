@@ -501,10 +501,26 @@ export default function VolunteerTaskComposer({
             </div>
           )}
           <div className="school-date-field">
+
             <div className="school-task-field-heading">
               <label htmlFor={`${detailsId}-deadline`}>
                 {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
               </label>
+              <SchoolGlassButton
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="school-field-action"
+                onClick={() => {
+                  setDeadline(
+                    positionsEnabled ? (earliestPosition ?? "") : allowRepeat && participationEnd ? `${participationEnd}T23:55` : startsAt,
+                  );
+                  setFollowStart(true);
+                  setDateErrors(({ startsAt: error }) => ({ startsAt: error }));
+                }}
+              >
+                {positionsEnabled ? "延用最早岗位开始时间" : allowRepeat ? "跟随可参与结束日期" : "延用活动时间"}
+              </SchoolGlassButton>
             </div>
             <input
               id={`${detailsId}-deadline`}
@@ -521,19 +537,6 @@ export default function VolunteerTaskComposer({
                 setDateErrors(({ startsAt }) => ({ startsAt }));
               }}
             />
-            <SchoolGlassButton
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="school-field-action"
-              onClick={() => {
-                setDeadline(positionsEnabled ? (earliestPosition ?? "") : allowRepeat && participationEnd ? `${participationEnd}T23:55` : startsAt);
-                setFollowStart(true);
-                setDateErrors(({ startsAt: error }) => ({ startsAt: error }));
-              }}
-            >
-              {positionsEnabled ? "延用最早岗位开始时间" : allowRepeat ? "跟随可参与结束日期" : "延用活动时间"}
-            </SchoolGlassButton>
             {dateErrors.deadline && (
               <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
                 {dateErrors.deadline}

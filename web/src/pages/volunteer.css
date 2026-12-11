@@ -1465,21 +1465,34 @@
 .school-task-field-heading {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
   gap: 0.5rem;
   height: 2rem;
   min-height: 2rem;
 }
-/* The action that copies one field into another sits under the field it fills, not in its label. */
-.school-field-action {
-  justify-self: start;
-  width: fit-content;
-  height: 1.75rem;
-  margin-top: 0.25rem;
+/* The action that copies one field into another rides at the end of its label, small enough to
+ * stay inside the column: the label shortens rather than the button reaching into the next one. */
+.school-task-field-heading > label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.school-field-action > button {
+.school-field-action {
+  flex: 0 0 auto;
+  height: 1.5rem;
+  width: fit-content;
+}
+:root:has(.school-shell) .school-field-action > .mu-button,
+:root:has(.school-shell) .school-field-action > .mu-button > span {
   height: 100%;
-  padding: 0 0.625rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.school-field-action {
+  margin-right: 0.25rem;
 }
 .school-identity-switch {
   min-width: 0;
