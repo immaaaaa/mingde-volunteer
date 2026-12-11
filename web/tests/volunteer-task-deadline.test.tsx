@@ -69,7 +69,7 @@ describe("volunteer task deadline", () => {
       deadline: "2099-02-02T10:00:00.000Z",
     });
   });
-  it("follows new activity times until edited and can resume following", () => {
+  it("follows new activity times until the deadline is edited", () => {
     render(<VolunteerTaskComposer run={vi.fn()} />);
     fireEvent.focus(screen.getByPlaceholderText("写下要发布的任务…"));
     const start = screen.getByLabelText("活动时间（北京时间）") as HTMLInputElement;
@@ -79,19 +79,14 @@ describe("volunteer task deadline", () => {
     fireEvent.change(deadline, { target: { value: "2027-01-10T12:00" } });
     fireEvent.change(start, { target: { value: "2027-01-10T15:00" } });
     expect(deadline.value).toBe("2027-01-10T12:00");
-    fireEvent.click(screen.getByRole("button", { name: "延用活动时间" }));
-    fireEvent.change(start, { target: { value: "2027-01-10T16:00" } });
-    expect(deadline.value).toBe("2027-01-10T16:00");
   });
 
-  it("preserves the deadline of an existing task until following is enabled", () => {
+  it("preserves the deadline of an existing task", () => {
     const task = create(VolunteerTaskSchema, { startsAt: "2027-01-10T06:00:00Z", deadline: "2027-01-10T06:00:00Z" });
     render(<VolunteerTaskComposer run={vi.fn()} task={task} />);
     const start = screen.getByLabelText("活动时间（北京时间）") as HTMLInputElement;
     const deadline = screen.getByLabelText("报名截止（北京时间）") as HTMLInputElement;
     fireEvent.change(start, { target: { value: "2027-01-10T15:00" } });
     expect(deadline.value).toBe("2027-01-10T14:00");
-    fireEvent.click(screen.getByRole("button", { name: "延用活动时间" }));
-    expect(deadline.value).toBe("2027-01-10T15:00");
   });
 });

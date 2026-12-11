@@ -1182,18 +1182,8 @@
   overflow-wrap: normal;
 }
 
-:root:has(.school-shell) .school-shell .school-year-heatmap .school-year-month {
-  min-width: 0;
-  min-height: 56px;
-  padding: 4px;
-  gap: 4px;
-  border-radius: 8px;
-  white-space: nowrap;
-  overflow-wrap: normal;
-}
-
-:root:has(.school-shell) .school-shell :is(.school-month-calendar button:not(.mu-button), .school-year-month)::before,
-:root:has(.school-shell) .school-shell :is(.school-month-calendar button:not(.mu-button), .school-year-month)::after {
+:root:has(.school-shell) .school-shell .school-month-calendar button:not(.mu-button)::before,
+:root:has(.school-shell) .school-shell .school-month-calendar button:not(.mu-button)::after {
   content: none;
 }
 
@@ -1469,30 +1459,6 @@
   gap: 0.5rem;
   height: 2rem;
   min-height: 2rem;
-}
-/* The action that copies one field into another rides at the end of its label, small enough to
- * stay inside the column: the label shortens rather than the button reaching into the next one. */
-.school-task-field-heading > label {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.school-field-action {
-  flex: 0 0 auto;
-  height: 1.5rem;
-  width: fit-content;
-}
-:root:has(.school-shell) .school-field-action > .mu-button,
-:root:has(.school-shell) .school-field-action > .mu-button > span {
-  height: 100%;
-  padding: 0 0.5rem;
-  font-size: 0.75rem;
-  line-height: 1;
-}
-
-.school-field-action {
-  margin-right: 0.25rem;
 }
 .school-identity-switch {
   min-width: 0;
