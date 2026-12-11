@@ -186,3 +186,9 @@
 :root:has(.school-shell, .school-auth) .school-glass-button > .mu-button {
   width: 100%;
 }
+
+/* A button answers a pointer the way the card under it does: no scale under the finger, no
+ * borrowed fill. The glass is the same material either way. */
+:root:has(.school-shell, .school-auth) .school-glass-button > .mu-button:active:not(:disabled) {
+  transform: none;
+}

@@ -2,7 +2,7 @@ import { Button } from "@usememos/ui";
 import type { ComponentProps } from "react";
 
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
-import { FIELD_OPTICS, FIELD_TINT } from "@/components/school-field-glass";
+import { GLASS_TONE } from "@/components/school-glass-palette";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,8 +19,26 @@ import { cn } from "@/lib/utils";
  * picture when the glass itself moves — left still, a button would hold the frame it was painted
  * with. A button reads the page again every frame instead.
  */
-/** A button's glass: the field's, with a soft shadow of its own. */
-const BUTTON_OPTICS = { ...FIELD_OPTICS, shadow: 0.35 };
+/**
+ * A button's glass is the card's, to the number: a control is not a whiter thing lying on the page,
+ * it is the same material as what it sits on, told apart by its hairline and its label. `swell` is
+ * off for the same reason — the kit lights a swelling glass with the flash of a press, which read
+ * as the pill turning white under the pointer.
+ */
+const BUTTON_OPTICS = {
+  pointerLight: false,
+  cursorLight: false,
+  borderColor: GLASS_TONE.light.lineColor,
+  borderAlpha: 0.1,
+  borderWidth: 0.6,
+  shadow: 0.3,
+  dark: {
+    tintColor: "#2e2e2e",
+    tint: 0.6,
+    borderColor: GLASS_TONE.dark.lineColor,
+    borderAlpha: 0.22,
+  },
+};
 
 export function SchoolGlassButton({ children, className, variant, ...rest }: ComponentProps<typeof Button>) {
   const strong = variant === "primary" || variant === "danger";
@@ -29,7 +47,7 @@ export function SchoolGlassButton({ children, className, variant, ...rest }: Com
       data-glass-host=""
       className={cn("school-glass-button relative isolate inline-flex max-w-full rounded-full align-middle", className)}
     >
-      <GlassLayer material="clear" tint={FIELD_TINT} optics={BUTTON_OPTICS} live />
+      <GlassLayer material="clear" tint={GLASS_TONE.light.cover} optics={BUTTON_OPTICS} swell={false} live />
       <Button variant={variant} className={strong ? "font-semibold" : undefined} {...rest}>
         {children}
       </Button>

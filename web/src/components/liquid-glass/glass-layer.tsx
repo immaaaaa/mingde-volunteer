@@ -992,7 +992,9 @@ export function GlassLayer({
           surface,
           edgeClear: 0.2,
           cursorLight: o?.cursorLight ?? true,
-          pointerLight: true,
+          // The kit lights every layer where a press lands. Optics may turn that off: a button that
+          // is the same glass as the card under it has no business flashing white under the finger.
+          pointerLight: (o as { pointerLight?: boolean } | undefined)?.pointerLight ?? true,
           // What the rim of clear glass mirrors: the page around it. Tinted glass mirrors nothing.
           reflection: !clear ? undefined : {
             height: sh,
