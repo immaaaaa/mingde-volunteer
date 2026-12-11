@@ -272,31 +272,47 @@
 .school-auth {
   min-height: 100svh;
   color: var(--mu-text);
-  background: var(--mu-canvas);
+  background: var(--school-canvas);
 }
 
 .school-auth {
   display: grid;
   align-items: center;
   justify-items: center;
-  padding: 1rem;
-  background: radial-gradient(ellipse at 50% 14%, var(--school-blue-soft), transparent 58%), var(--mu-canvas);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+  padding: clamp(1.25rem, 5vw, 5rem);
 }
 
+:root:has(.school-shell, .school-auth),
 .school-shell,
 .school-auth {
-  --school-blue: #1d50a2;
-  --school-blue-text: light-dark(#1d50a2, #b2cdff);
-  --school-blue-soft: light-dark(#eaf0fc, #192940);
+  --school-blue: light-dark(#245ac4, #b5ceff);
+  --school-blue-text: light-dark(#245ac4, #b5ceff);
+  --school-blue-soft: light-dark(#edf3ff, #1c2b46);
+  --school-canvas: light-dark(#f5f7fa, #11151b);
+  --school-surface: light-dark(#ffffff, #1a2029);
+  --school-secondary: light-dark(#566174, #aeb9ca);
+  --mu-canvas: var(--school-canvas);
+  --mu-surface: var(--school-surface);
+  --mu-text: light-dark(#182230, #f1f4f9);
+  --mu-text-secondary: var(--school-secondary);
+  --mu-line: light-dark(#e1e6ee, #303b4b);
+  --mu-accent: var(--school-blue);
+  --mu-primary: var(--school-blue);
+  --mu-primary-hover: light-dark(#1b499f, #d4e3ff);
+  --mu-on-primary: light-dark(#ffffff, #11151b);
+  --mu-focus: var(--school-blue);
+  --school-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .school-panel {
-  width: min(100%, 26rem);
-  padding: clamp(1.4rem, 5vw, 2.5rem);
+  width: min(100%, 29rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
   border: 1px solid var(--mu-line);
-  border-block-start: 3px solid var(--school-blue);
-  border-radius: var(--mu-radius-2xl);
+  border-radius: 1.75rem;
   background: var(--mu-surface);
+  box-shadow: 0 20px 60px light-dark(rgb(24 34 48 / 6%), rgb(0 0 0 / 16%));
 }
 
 .school-panel-heading {
@@ -334,7 +350,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
-  padding: 0.85rem max(1rem, calc((100vw - 83rem) / 2));
+  padding: 1rem max(1.25rem, calc((100vw - 86rem) / 2));
   border-bottom: 1px solid var(--mu-line);
   background: var(--mu-surface);
 }
@@ -434,10 +450,10 @@
 .school-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  max-width: 85rem;
+  gap: 1.5rem;
+  max-width: 90rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
 }
 .school-main {
   min-width: 0;
@@ -466,10 +482,10 @@
 .school-nav.school-primary-nav {
   align-self: start;
   margin-bottom: 0;
-  padding: 0.5rem;
-  border: 1px solid var(--mu-line);
-  border-radius: var(--mu-radius-xl);
-  background: var(--mu-surface);
+  padding: 0.4rem;
+  border: 1px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--school-canvas);
 }
 .school-primary-nav button {
   display: flex;
@@ -477,18 +493,20 @@
   gap: 0.55rem;
 }
 .school-nav.school-primary-nav button[aria-current="page"] {
-  background: var(--school-blue-soft);
+  background: var(--mu-surface);
   color: var(--school-blue-text);
+  box-shadow: 0 2px 8px light-dark(rgb(24 34 48 / 7%), rgb(0 0 0 / 14%));
+  view-transition-name: school-navigation;
 }
 @media (min-width: 850px) {
   .school-workspace {
-    grid-template-columns: 11rem minmax(0, 1fr);
-    gap: 1.5rem;
-    padding-block-start: 1.5rem;
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 2.5rem;
+    padding-block-start: 2rem;
   }
   .school-nav.school-primary-nav {
     position: sticky;
-    top: 1rem;
+    top: 1.5rem;
     display: grid;
   }
 }
@@ -526,18 +544,17 @@
 .school-page-title {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   column-gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
-  border-radius: var(--mu-radius-xl);
-  background: var(--school-blue-soft);
+  padding: 0.5rem 0 1.75rem;
+  margin-bottom: 0.5rem;
+  gap: 1rem;
 }
 
 .school-page-title h1 {
   margin: 0;
-  color: var(--school-blue-text);
+  color: var(--mu-text);
   font-family: "Mingde Serif Title", "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -566,11 +583,11 @@
 
 .school-card {
   min-width: 0;
-  padding: 1.25rem;
+  padding: clamp(1.15rem, 2vw, 1.65rem);
   border: 1px solid var(--mu-line);
-  border-radius: var(--mu-radius-xl);
+  border-radius: 1.25rem;
   background: var(--mu-surface);
-  box-shadow: 0 8px 24px light-dark(rgb(29 58 105 / 5%), rgb(0 0 0 / 12%));
+  box-shadow: 0 3px 16px light-dark(rgb(24 34 48 / 3%), rgb(0 0 0 / 10%));
   overflow-wrap: anywhere;
 }
 
@@ -1606,9 +1623,8 @@
   text-align: left;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
+    transform 160ms ease,
+    opacity 160ms ease;
 }
 .school-position-choice:hover:not(:disabled) {
   background: var(--mu-hover);

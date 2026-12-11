@@ -1,4 +1,5 @@
 import { Button } from "@usememos/ui";
+import { ArrowUpRight, CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
@@ -101,12 +102,59 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
 
   return (
     <main className="school-auth">
+      <aside className="school-auth-story" aria-label="志愿服务">
+        <p className="school-eyebrow mu-label">明德书院 · 志愿服务</p>
+        <h2>
+          让每一份热心
+          <br />
+          都有迹可循
+        </h2>
+        <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
+        <ol className="school-service-journey">
+          <li>
+            <span>
+              <CalendarDays className="mu-icon" aria-hidden="true" />
+            </span>
+            <div>
+              <strong>发现活动</strong>
+              <p>找到适合自己的服务机会</p>
+            </div>
+            <ArrowUpRight className="mu-icon" aria-hidden="true" />
+          </li>
+          <li>
+            <span>
+              <Check className="mu-icon" aria-hidden="true" />
+            </span>
+            <div>
+              <strong>参与服务</strong>
+              <p>完成活动，留下参与记录</p>
+            </div>
+          </li>
+          <li>
+            <span>
+              <Clock3 className="mu-icon" aria-hidden="true" />
+            </span>
+            <div>
+              <strong>积累时光</strong>
+              <p>查看审核后的义工时</p>
+            </div>
+          </li>
+        </ol>
+        <p className="school-auth-footnote mu-caption">每一次参与，都是书院共同的成长。</p>
+      </aside>
       <section className="school-panel">
         <div className="school-panel-heading">
           <VolunteerBrand />
           <VolunteerThemeSwitch />
         </div>
         <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
+        <p className="school-muted school-auth-description mu-body">
+          {setup
+            ? "创建首个管理员账号，开始管理书院服务。"
+            : signup
+              ? "填写个人信息，加入书院志愿服务。"
+              : "欢迎回来，继续你的志愿服务旅程。"}
+        </p>
         {notice && (
           <p className="school-success" role="status">
             {notice}
@@ -128,7 +176,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />
         )}
         {!setup && (
-          <Link className="school-auth-link" to={signup ? "/auth" : "/auth/signup"}>
+          <Link className="school-auth-link" to={signup ? "/auth" : "/auth/signup"} viewTransition>
             {signup ? "返回登录" : "学生注册"}
           </Link>
         )}

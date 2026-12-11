@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog } from "@usememos/ui";
-import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
+import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -833,13 +833,21 @@ export default function VolunteerDashboard() {
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
   tabs.push(["profile", "设置"]);
+  const pageDescriptions: Record<Tab, string> = {
+    tasks: student ? "发现书院里的服务机会，从一次参与开始。" : "发布服务机会，让每一份热心找到去处。",
+    records: "每一次参与，都在这里留下记录。",
+    hours: "查看服务记录，完成审核与工时管理。",
+    accounts: admin ? "管理书院成员与注册申请。" : "审核学生申请，让新的参与从这里开始。",
+    exports: "按需整理服务数据，留存每一份付出。",
+    profile: "管理个人信息与账号偏好。",
+  };
   const tabIcons = {
     tasks: LayoutGrid,
     records: Clock3,
     hours: Clock3,
     accounts: Users,
-    profile: UserRound,
-    exports: CalendarDays,
+    profile: Settings2,
+    exports: Download,
   };
 
   return (
@@ -887,24 +895,35 @@ export default function VolunteerDashboard() {
           {tabs.map(([key, label]) => {
             const Icon = tabIcons[key];
             return (
-              <button
+              <Button
                 key={key}
+                variant="ghost"
+                icon={<Icon className="mu-icon" aria-hidden="true" />}
                 type="button"
                 aria-current={key === tab ? "page" : undefined}
-                onClick={() => {
+                onClick={(event) => {
                   const changePage = () => {
                     setTab(key);
                     setTodoTarget(undefined);
                     setNotice(undefined);
                   };
+                  if (key === tab) return;
                   if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    const previous = event.currentTarget.parentElement?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+                    const next = event.currentTarget.getBoundingClientRect();
+                    if (previous) {
+                      document.documentElement.style.setProperty(
+                        "--school-navigation-from",
+                        `translate(${previous.x}px, ${previous.y}px) scale(${previous.width / next.width}, ${previous.height / next.height})`,
+                      );
+                      document.documentElement.style.setProperty("--school-navigation-to", `translate(${next.x}px, ${next.y}px)`);
+                    }
                     document.startViewTransition(() => flushSync(changePage));
                   } else {
                     changePage();
                   }
                 }}
               >
-                <Icon className="mu-icon" aria-hidden="true" />
                 {label}
                 {(key === "hours" || key === "records"
                   ? (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length
@@ -917,13 +936,17 @@ export default function VolunteerDashboard() {
                       : (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </nav>
         <main className="school-main">
           <div className="school-page-title">
-            <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
+            <div>
+              <p className="school-eyebrow mu-label">明德书院 · {roleLabels[data.role]}</p>
+              <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
+              <p className="school-page-description mu-body">{pageDescriptions[tab]}</p>
+            </div>
             {student && tab === "records" && studentHoursView === "mine" && (
               <div>
                 <span className="school-muted">已获义工时</span>
