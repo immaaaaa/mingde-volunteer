@@ -51,10 +51,11 @@ export default function VolunteerGooeyNav({
     };
   }, []);
 
+  const sidebar = variant === "sidebar";
   const navigation = (
     <GooeyNav
       key={reduced ? "still" : "motion"}
-      className={`school-gooey-nav${variant === "sidebar" ? " school-nav school-primary-nav" : ""}`}
+      className={`school-gooey-nav${sidebar ? " school-nav school-primary-nav" : ""}`}
       ariaLabel={label}
       selectionMode={selectionMode}
       items={choices.map((choice) => ({ label: choice.children, icon: choice.icon, disabled: choice.disabled }))}
@@ -63,19 +64,19 @@ export default function VolunteerGooeyNav({
       color={dark ? "#e5e5e5" : "#526b91"}
       activeTextColor={dark ? "#1c1c1c" : "#ffffff"}
       size="md"
-      frame={variant !== "sidebar"}
-      particleCount={reduced ? 0 : 8}
-      spread={12}
+      frame={!sidebar}
+      particleCount={reduced ? 0 : sidebar ? 32 : 8}
+      spread={sidebar ? 100 : 12}
       animationTime={280}
       timeVariance={40}
-      gooeyness={0.65}
+      gooeyness={sidebar ? 0.8 : 0.65}
       wobble={0.45}
       hoverEffect={!reduced}
       onChange={(index, _item, event) => choices[index].onClick?.(event as MouseEvent<HTMLButtonElement>)}
     />
   );
 
-  return variant === "sidebar" ? (
+  return sidebar ? (
     <div className="school-primary-nav-glass" data-glass-host>
       <SchoolGlass />
       {navigation}
