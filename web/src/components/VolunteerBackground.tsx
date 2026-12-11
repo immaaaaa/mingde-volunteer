@@ -30,7 +30,7 @@ export default function VolunteerBackground() {
         count={3600}
         magnetRadius={6}
         ringRadius={14.5}
-        particleSize={0.15}
+        particleSize={0.3}
         autoAnimate={!reduced}
         colorMode="radial"
         colorSpeed={0.17}
