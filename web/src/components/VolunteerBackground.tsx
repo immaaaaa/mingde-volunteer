@@ -27,10 +27,10 @@ export default function VolunteerBackground() {
     <div className="school-particle-field" aria-hidden="true">
       <Antigravity
         colors={["#1d50a2", "#263243"]}
-        count={2400}
+        count={3600}
         magnetRadius={6}
         ringRadius={14.5}
-        particleSize={0.65}
+        particleSize={0.35}
         autoAnimate={!reduced}
         colorMode="radial"
         colorSpeed={0.17}

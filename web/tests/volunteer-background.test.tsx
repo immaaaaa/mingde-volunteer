@@ -46,7 +46,7 @@ it("follows live theme and reduced motion, resumes animation, and removes its li
   vi.stubGlobal("matchMedia", () => motion);
   document.documentElement.dataset.theme = "light";
   const { unmount } = render(<VolunteerBackground />);
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "2400");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "3600");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-colors", "#1d50a2,#263243");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-auto", "true");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-rotation", "0.6");
