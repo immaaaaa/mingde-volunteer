@@ -31,6 +31,8 @@ interface SplitTextProps {
   effect?: SplitTextEffect;
   trigger?: SplitTextTrigger;
   loop?: boolean;
+  /** `cycle` drops the copy out and rises again; `replay` just replays the entrance, like a hop. */
+  loopMode?: "cycle" | "replay";
   loopDelay?: number;
   hoverEffect?: SplitTextHoverEffect;
   color?: string;
@@ -101,6 +103,7 @@ const SplitText = ({
   effect = "rise",
   trigger = "view",
   loop = false,
+  loopMode = "cycle",
   loopDelay = 1.5,
   hoverEffect = "none",
   color,
@@ -234,20 +237,30 @@ const SplitText = ({
         if (busy || !revealed || !pieces.length) return;
         queued?.kill();
         queued = null;
-        busy = gsap
-          .timeline({
-            onComplete: () => {
-              busy = null;
-              queue();
-            },
-          })
-          .add(conceal(), 0)
-          .add(reveal(false, {}), exit);
+        const done = () => {
+          busy = null;
+          queue();
+        };
+        if (loopMode === "replay") {
+          busy = reveal(false, { onComplete: done });
+          return;
+        }
+        busy = gsap.timeline({ onComplete: done }).add(conceal(), 0).add(reveal(false, {}), exit);
       };
 
       const queue = () => {
         queued?.kill();
-        queued = loop ? gsap.delayedCall(loopDelay, cycle) : null;
+        // An idle hop only lands when nobody is reading the copy and the tab is on screen.
+        queued = loop
+          ? gsap.delayedCall(loopDelay, () => {
+              queued = null;
+              if (pointer.inside || document.hidden) {
+                queue();
+                return;
+              }
+              cycle();
+            })
+          : null;
       };
 
       const measure = () => {
@@ -421,6 +434,7 @@ const SplitText = ({
         effect,
         trigger,
         loop,
+        loopMode,
         loopDelay,
         fontsLoaded,
       ],
