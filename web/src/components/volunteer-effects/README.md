@@ -37,15 +37,17 @@ the SplitText plugin and `@gsap/react` (`gsap.registerPlugin(ScrollTrigger,
 GSAPSplitText, useGSAP)`), reached through the local module so no Club build is
 needed:
 https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/TextAnimations/SplitText
-The same `ReactBits-LICENSE.md` applies. Only the prop object gained a TypeScript
-interface; the timeline, spring and split logic are unchanged.
+The same `ReactBits-LICENSE.md` applies. The prop object has a TypeScript interface,
+and the entrance reports progress so the school headline can overlap its two lines.
+The spring and split logic are unchanged.
 
 It keeps the full upstream surface: `effect` (`rise`, `fade`, `blur`, `flip`,
 `pop`, `skew`, `wave`), `splitType` (`chars`, `words`, `lines`), `staggerFrom`
 (`start`, `center`, `end`, `edges`, `random`), `trigger` (`view`, `load`, `hover`,
 `click`), `hoverEffect` (`none`, `lift`, `wave`), `loop`/`loopDelay`, `mask`,
 `from`/`to`, `ease`, `threshold`, `rootMargin`, `textAlign`, `tag`, `color`,
-`accentColor` and `onLetterAnimationComplete`. `delay` is the stagger in
+`accentColor`, `onLetterAnimationComplete` and the school
+`onAnimationProgress` callback. `delay` is the stagger in
 milliseconds and `duration` is seconds per unit.
 
 Mounted on the auth-page promotional heading (`VolunteerAuth`, one instance per
@@ -54,7 +56,8 @@ page title (`VolunteerDashboard`), with `effect="rise"`, `splitType="chars"`,
 `hoverEffect="lift"`, `staggerFrom="start"`, no loop and no mask. The dashboard
 uses a 180 ms stagger and 1.25 s duration, playing once each time its page title
 is mounted. The auth heading runs 60% faster (112.5 ms stagger, 0.78125 s duration).
-The auth headline mounts its second line only after the first line
-completes, reserving the second line's space while it waits; reduced motion shows both
+The auth headline mounts its second line at 88% of the first line's entrance,
+so its first letters arrive while the previous line settles. It reserves the second
+line's space while it waits; reduced motion shows both
 without waiting for an animation. A tab change re-splits and replays the entrance. Pass
 `tag="span"` when the component sits inside a heading element.

@@ -70,7 +70,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
   const [notice, setNotice] = useState(searchParams.get("restored") === "1" ? "数据已恢复，请使用备份中的账号和密码重新登录。" : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [headlineFirstLineComplete, setHeadlineFirstLineComplete] = useState(false);
+  const [headlineSecondLineReady, setHeadlineSecondLineReady] = useState(false);
   const setup = profile.needsSetup;
   if (currentUser) return <Navigate to="/" replace />;
 
@@ -117,7 +117,9 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <SplitText
             tag="span"
             text="Every hour of care"
-            onLetterAnimationComplete={() => setHeadlineFirstLineComplete(true)}
+            onAnimationProgress={(progress) => {
+              if (progress >= 0.88) setHeadlineSecondLineReady(true);
+            }}
             effect="rise"
             splitType="chars"
             staggerFrom="start"
@@ -129,7 +131,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             mask={false}
           />
           <br />
-          {headlineFirstLineComplete ? (
+          {headlineSecondLineReady ? (
             <SplitText
               tag="span"
               text="leaves a trace."

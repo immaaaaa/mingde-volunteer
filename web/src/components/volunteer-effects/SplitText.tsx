@@ -38,6 +38,7 @@ interface SplitTextProps {
   color?: string;
   accentColor?: string;
   onLetterAnimationComplete?: () => void;
+  onAnimationProgress?: (progress: number) => void;
 }
 
 const DEFAULT_FROM: SplitVars = { opacity: 0, y: 40 };
@@ -109,16 +110,19 @@ const SplitText = ({
   color,
   accentColor,
   onLetterAnimationComplete,
+  onAnimationProgress,
 }: SplitTextProps) => {
   const ref = useRef<HTMLElement | null>(null);
   const completedTextRef = useRef<string | null>(null);
   const onCompleteRef = useRef(onLetterAnimationComplete);
+  const onProgressRef = useRef(onAnimationProgress);
   const liveRef = useRef({ trigger, hoverEffect, accentColor });
   const [fontsLoaded, setFontsLoaded] = useState(fontsAreLoaded);
   const [ready, setReady] = useState(false);
 
   useIsoLayoutEffect(() => {
     onCompleteRef.current = onLetterAnimationComplete;
+    onProgressRef.current = onAnimationProgress;
     liveRef.current = { trigger, hoverEffect, accentColor };
   });
 
@@ -151,6 +155,7 @@ const SplitText = ({
 
       if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         setReady(true);
+        onProgressRef.current?.(1);
         finish();
         return;
       }
@@ -381,6 +386,9 @@ const SplitText = ({
           if (revealed) return undefined;
           intro = reveal(true, {
             scrollTrigger: trigger === "load" ? undefined : { trigger: el, start, once: true, fastScrollEnd: true, anticipatePin: 0.4 },
+            onUpdate: () => {
+              if (intro) onProgressRef.current?.(intro.progress());
+            },
             onComplete: () => {
               revealed = true;
               intro = null;
