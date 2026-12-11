@@ -714,7 +714,12 @@ const GooeyNav = ({
       const hoverRect = rects[hover.index];
       const hovering =
         Math.abs(hoverGoal - hover.alpha) > 0.003 ||
-        (hoverRect && Math.abs(hoverRect.x + hoverRect.w / 2 - hover.x) + Math.abs(hoverRect.w - hover.w) > 0.1);
+        (hoverRect &&
+          Math.abs(hoverRect.x + hoverRect.w / 2 - hover.x) +
+            Math.abs(hoverRect.y + hoverRect.h / 2 - hover.y) +
+            Math.abs(hoverRect.w - hover.w) +
+            Math.abs(hoverRect.h - hover.h) >
+            0.1);
       if (!resting || hovering) raf = requestAnimationFrame(frame);
       else {
         host.mass = 1;
@@ -773,7 +778,7 @@ const GooeyNav = ({
       if (!item || !list.contains(item)) return;
       const index = Number(item.dataset.gooeyIndex);
       const rect = rects[index];
-      if (!rect) return;
+      if (!rect || index === hover.index) return;
       if (hover.alpha < 0.01) {
         hover.x = rect.x + rect.w / 2;
         hover.y = rect.y + rect.h / 2;
