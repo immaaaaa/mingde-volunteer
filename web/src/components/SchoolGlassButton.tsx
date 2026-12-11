@@ -29,14 +29,14 @@ const BUTTON_OPTICS = {
   pointerLight: false,
   cursorLight: false,
   borderColor: GLASS_TONE.light.lineColor,
-  borderAlpha: 0.1,
-  borderWidth: 0.6,
-  shadow: 0.3,
+  borderAlpha: 0.05,
+  borderWidth: 0.5,
+  shadow: 0.18,
   dark: {
     tintColor: "#2e2e2e",
     tint: 0.6,
     borderColor: GLASS_TONE.dark.lineColor,
-    borderAlpha: 0.22,
+    borderAlpha: 0.14,
   },
 };
 
