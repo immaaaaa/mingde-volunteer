@@ -162,6 +162,32 @@
   color: var(--school-accent-text);
 }
 
+.school-activity-card {
+  position: relative;
+  isolation: isolate;
+}
+
+.school-activity-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1.25rem;
+}
+
+.school-activity-card :is(button, a:not(.school-activity-card-link), form, input, select, textarea) {
+  position: relative;
+  z-index: 1;
+}
+
+.school-activity-card:has(.school-activity-card-link:hover) {
+  border-color: var(--mu-focus);
+}
+
+.school-activity-card-link:focus-visible::after {
+  outline: 2px solid var(--mu-focus);
+  outline-offset: 4px;
+}
+
 .school-card .school-meta dt {
   color: var(--mu-text-secondary);
 }
@@ -202,7 +228,7 @@
   outline-offset: 3px;
 }
 
-.school-shell :is(.school-text-link, .school-card-title a):focus-visible,
+.school-shell :is(.school-text-link, .school-card-title a:not(.school-activity-card-link)):focus-visible,
 .school-auth .school-auth-link:focus-visible {
   outline: 2px solid var(--mu-focus);
   outline-offset: 4px;

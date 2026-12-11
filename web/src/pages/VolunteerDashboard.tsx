@@ -116,10 +116,12 @@ function TaskCard({
       : undefined;
   if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} wide />;
   return (
-    <article className="school-card">
+    <article className="school-card school-activity-card">
       <div className="school-card-title">
         <h3>
-          <a href={`/activities/${task.id}`}>{task.title}</a>
+          <a className="school-activity-card-link" href={`/activities/${task.id}`}>
+            {task.title}
+          </a>
         </h3>
         {task.hidden && <span className="school-tag">已隐藏</span>}
         <div className="school-task-badges">
