@@ -20,7 +20,14 @@ vi.mock("@/pages/VolunteerTaskComposer", () => ({
     </div>
   ),
 }));
-vi.mock("@/pages/VolunteerDirectHours", () => ({ default: ({ fixedTaskId }: { fixedTaskId: number }) => <p>固定活动 {fixedTaskId}</p> }));
+vi.mock("@/pages/VolunteerDirectHours", () => ({
+  default: ({ fixedTaskId, delegated }: { fixedTaskId: number; delegated: boolean }) => (
+    <p>
+      <span>固定活动 {fixedTaskId}</span>
+      <span>委托 {String(delegated)}</span>
+    </p>
+  ),
+}));
 
 const participant = {
   id: 1,
@@ -73,6 +80,8 @@ beforeEach(() => {
   management.role = "teacher";
   management.task.canEdit = true;
   management.task.hidden = false;
+  detail.canInvite = true;
+  delete (detail.activity as typeof detail.activity & { positionsEnabled?: boolean }).positionsEnabled;
   Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(schoolFetch).mockImplementation(async () => ({ json: async () => detail }) as Response);
 });
@@ -96,6 +105,14 @@ describe("activity participants", () => {
     expect(vi.mocked(schoolFetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
     await waitFor(() => expect(schoolFetch).toHaveBeenCalledWith("tasks/12", { method: "DELETE" }));
+    client.clear();
+  });
+  it("deletes one participant record after confirmation", async () => {
+    const client = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "删除参与记录" }));
+    expect(vi.mocked(schoolFetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
+    await waitFor(() => expect(schoolFetch).toHaveBeenCalledWith("activities/12/participants/invitation/1", { method: "DELETE" }));
     client.clear();
   });
   it("edits attendance with linked duration without approving the record", async () => {
@@ -158,6 +175,23 @@ describe("activity participants", () => {
     );
     const request = vi.mocked(schoolFetch).mock.calls.find((args) => args[1]?.method === "POST")?.[1];
     expect(JSON.parse(request?.body as string)).toMatchObject({ studentId: 9, approve: true, minutes: 60 });
+    client.clear();
+  });
+  it("keeps manager entry undelegated for position activities", async () => {
+    detail.canInvite = false;
+    Object.assign(detail.activity, { positionsEnabled: true });
+    const client = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "直接录入" }));
+    expect(screen.getByText("固定活动 12")).toBeInTheDocument();
+    expect(screen.getByText("委托 false")).toBeInTheDocument();
+    client.clear();
+  });
+  it("shows position guidance when inviting for a position activity", async () => {
+    Object.assign(detail.activity, { positionsEnabled: true });
+    const client = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "直接录入" }));
+    fireEvent.click(screen.getByRole("button", { name: "其他人员 · 邀请填写" }));
+    expect(screen.getByText(/邀请填写时需选择岗位/)).toBeInTheDocument();
     client.clear();
   });
   it("offers a fixed activity entry and invite form to managers", async () => {

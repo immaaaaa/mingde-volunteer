@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@usememos/ui";
+import { Button, Dialog } from "@usememos/ui";
 import { CalendarDays, Clock3, LayoutGrid, MapPin, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -35,7 +35,6 @@ import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 import VolunteerStudentRequest from "./VolunteerStudentRequest";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
-import { TaskFilePreview, TaskLocationPreview } from "./VolunteerTaskMedia";
 import VolunteerTodos from "./VolunteerTodos";
 import VolunteerUpdate from "./VolunteerUpdate";
 
@@ -56,6 +55,24 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const clockFormatter = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" });
+const dayFormatter = new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "numeric", day: "numeric" });
+
+function positionWindow(startsAt: string, endsAt: string) {
+  const start = new Date(startsAt);
+  const end = new Date(endsAt);
+  const nextDay = dayFormatter.format(start) !== dayFormatter.format(end);
+  return `${dateFormatter.format(start)} — ${clockFormatter.format(end)}${nextDay ? "（次日）" : ""}`;
+}
+
+function taskDurationLabel(task: VolunteerTask) {
+  if (!task.positionsEnabled || task.positions.length === 0) return formatVolunteerMinutes(task.estimatedMinutes);
+  const minutes = task.positions.map((position) => position.minutes);
+  const shortest = Math.min(...minutes);
+  const longest = Math.max(...minutes);
+  if (shortest === longest) return formatVolunteerMinutes(shortest);
+  return `${(Math.round(shortest / 6) / 10).toFixed(1)}–${formatVolunteerMinutes(longest)}`;
+}
 
 type Tab = "tasks" | "records" | "hours" | "accounts" | "profile" | "exports";
 
@@ -90,7 +107,14 @@ function TaskCard({
   const [canceling, setCanceling] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signing, setSigning] = useState(false);
-  if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} />;
+  const [choosingPosition, setChoosingPosition] = useState(false);
+  const [positionId, setPositionId] = useState(0);
+  const openPositions = task.positions.filter((position) => position.claimed < position.capacity && !position.claimedByMe);
+  const earliestPosition =
+    task.positionsEnabled && task.positions.length
+      ? task.positions.reduce((earliest, position) => (new Date(position.startsAt) < new Date(earliest.startsAt) ? position : earliest))
+      : undefined;
+  if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} wide />;
   return (
     <article className="school-card">
       <div className="school-card-title">
@@ -109,60 +133,54 @@ function TaskCard({
           </a>
         </div>
       </div>
-      <p className="school-description">{task.description}</p>
       <dl className="school-meta">
         {task.location && (
           <div>
             <dt>
-              <MapPin className="mu-icon-sm" />
+              <MapPin className="mu-icon-sm" aria-hidden="true" />
               地点
             </dt>
             <dd>{task.location}</dd>
-            <TaskLocationPreview task={task} />
           </div>
         )}
         <div>
           <dt>
-            <CalendarDays className="mu-icon-sm" />
+            <CalendarDays className="mu-icon-sm" aria-hidden="true" />
             活动时间
           </dt>
-          <dd>{dateFormatter.format(new Date(task.startsAt))}</dd>
+          <dd>{dateFormatter.format(new Date(earliestPosition ? earliestPosition.startsAt : task.startsAt))}</dd>
         </div>
         <div>
           <dt>
-            <CalendarDays className="mu-icon-sm" />
+            <CalendarDays className="mu-icon-sm" aria-hidden="true" />
             报名截止
           </dt>
           <dd>{dateFormatter.format(new Date(task.deadline))}</dd>
         </div>
         <div>
           <dt>
-            <Clock3 className="mu-icon-sm" />
+            <Clock3 className="mu-icon-sm" aria-hidden="true" />
             预计工时
           </dt>
-          <dd>{formatVolunteerMinutes(task.estimatedMinutes)}</dd>
+          <dd>{taskDurationLabel(task)}</dd>
         </div>
         <div>
           <dt>
-            <Users className="mu-icon-sm" />
+            <UserRound className="mu-icon-sm" aria-hidden="true" />
             发布老师
           </dt>
           <dd>{task.teacherName}</dd>
         </div>
         {task.reviewerName && (
           <div>
-            <dt>学生负责人</dt>
+            <dt>
+              <Users className="mu-icon-sm" aria-hidden="true" />
+              负责学生
+            </dt>
             <dd>{task.reviewerName}</dd>
           </div>
         )}
       </dl>
-      {task.attachments.length > 0 && (
-        <div className="school-task-attachments" aria-label="任务附件">
-          {task.attachments.map((file) => (
-            <TaskFilePreview key={file.id} file={file} />
-          ))}
-        </div>
-      )}
       {canExport && (
         <div className="school-actions">
           <Button
@@ -224,19 +242,90 @@ function TaskCard({
         />
       )}
       {student && (!enrollment || task.allowRepeat) && (
-        <Button variant="primary" disabled={!task.canClaim} onClick={() => setSigning(true)}>
-          {task.canClaim ? (task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
+        <Button
+          variant="primary"
+          disabled={!task.canClaim || (task.positionsEnabled && openPositions.length === 0)}
+          onClick={() => {
+            if (task.positionsEnabled) {
+              setPositionId(0);
+              setChoosingPosition(true);
+              return;
+            }
+            setSigning(true);
+          }}
+        >
+          {task.canClaim ? (task.positionsEnabled ? "选择岗位报名" : task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
         </Button>
       )}
-      {signing && task.allowRepeat && <VolunteerParticipationDialog task={task} run={run} onClose={() => setSigning(false)} />}
-      {signing && !task.allowRepeat && (
+      {choosingPosition && (
+        <Dialog.Root
+          open
+          onOpenChange={(open) => {
+            if (!open) setChoosingPosition(false);
+          }}
+        >
+          <Dialog.Popup className="school-location-dialog">
+            <Dialog.Title>选择岗位</Dialog.Title>
+            <Dialog.Description>每个岗位的时间和名额不同，请选择要报名的岗位。</Dialog.Description>
+            <div className="school-position-choices" role="radiogroup" aria-label="岗位">
+              {task.positions.map((position) => {
+                const full = position.claimed >= position.capacity;
+                const claimed = position.claimedByMe;
+                return (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={positionId === position.id}
+                    className="school-position-choice"
+                    disabled={full || claimed}
+                    key={position.id}
+                    onClick={() => setPositionId(position.id)}
+                  >
+                    <strong>{position.name}</strong>
+                    <span className="school-position-time">{positionWindow(position.startsAt, position.endsAt)}</span>
+                    <span className="school-position-choice-quota">
+                      {position.claimed} / {position.capacity} 人 · {formatVolunteerMinutes(position.minutes)}
+                      {claimed ? " · 已报名" : full ? " · 已满" : ""}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <Dialog.Footer>
+              <Button type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
+                取消
+              </Button>
+              <Button
+                type="button"
+                disabled={!positionId}
+                onClick={() => {
+                  setChoosingPosition(false);
+                  setSigning(true);
+                }}
+              >
+                下一步
+              </Button>
+            </Dialog.Footer>
+          </Dialog.Popup>
+        </Dialog.Root>
+      )}
+      {signing && task.allowRepeat && !task.positionsEnabled && (
+        <VolunteerParticipationDialog task={task} run={run} onClose={() => setSigning(false)} />
+      )}
+      {signing && (!task.allowRepeat || task.positionsEnabled) && (
         <VolunteerSignatureDialog
+          title={task.positionsEnabled ? "签名报名岗位" : undefined}
+          confirmLabel={task.positionsEnabled ? "确认报名" : undefined}
           onClose={() => setSigning(false)}
           onConfirm={(signaturePng) =>
-            void run(async () => {
-              await api.claimTask({ taskId: task.id, signaturePng });
-              setSigning(false);
-            }, "已领取任务。")
+            void run(
+              async () => {
+                await api.claimTask({ taskId: task.id, signaturePng, positionId });
+                setSigning(false);
+                setPositionId(0);
+              },
+              task.positionsEnabled ? "已报名岗位。" : "已领取任务。",
+            )
           }
         />
       )}
@@ -712,7 +801,7 @@ export default function VolunteerDashboard() {
     );
   }
   function openTodo(item: VolunteerTodo, entry?: VolunteerTodoEntry) {
-    if (item.kind === "activity") {
+    if (item.kind === "activity" || item.kind === "notice") {
       const taskId = entry?.taskId ?? item.entries?.[0]?.taskId;
       if (taskId !== undefined) window.location.assign(`/activities/${taskId}`);
       return;
@@ -981,7 +1070,7 @@ export default function VolunteerDashboard() {
                   <section className="school-card">
                     <div className="school-registration-heading">
                       <h3>待审核的学生注册</h3>
-                      {admin && <VolunteerRegistrationWindow />}
+                      {(admin || teacher) && <VolunteerRegistrationWindow />}
                     </div>
                     {data.registrations.length > 0 && (
                       <div className="school-actions">

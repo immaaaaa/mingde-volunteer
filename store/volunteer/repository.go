@@ -17,6 +17,7 @@ type Account struct {
 type Repository interface {
 	ActivityDetail(context.Context, Actor, int32) (ActivityDetail, error)
 	EditParticipantTimes(context.Context, Actor, int32, string, int32, ParticipantTimeEdit) error
+	DeleteParticipant(context.Context, Actor, int32, string, int32) ([]string, error)
 	PendingActivityInvitations(context.Context, Actor) ([]ActivityDetail, error)
 	CreateActivityInvitation(context.Context, Actor, int32, string, time.Time) (ActivityInvitation, error)
 	CloseActivityInvitation(context.Context, Actor, int32) error
@@ -62,6 +63,7 @@ type Repository interface {
 	TaskAttendance(context.Context, Actor, int32) (ActivityDate, []AttendanceEntry, error)
 	MonthlyAttendance(context.Context, Actor, time.Time, time.Time) ([]MonthlyAttendanceEntry, error)
 	Claim(context.Context, Actor, int32, []byte, ...string) error
+	ClaimPosition(context.Context, Actor, int32, int32, []byte) error
 	CancelClaim(context.Context, Actor, int32) error
 	Submit(context.Context, Actor, int32, string, []Proof) ([]string, error)
 	Review(context.Context, Actor, int32, bool, int32, string, ...string) error

@@ -98,6 +98,7 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("GET /api/volunteer/todos", service.todos)
 	mux.HandleFunc("GET /api/volunteer/activities/{id}", service.activityDetail)
 	mux.HandleFunc("PUT /api/volunteer/activities/{id}/participants/{kind}/{participant}/times", service.editParticipantTimes)
+	mux.HandleFunc("DELETE /api/volunteer/activities/{id}/participants/{kind}/{participant}", service.deleteParticipant)
 	mux.HandleFunc("GET /api/volunteer/activities/pending-invitations", service.pendingActivityInvitations)
 	mux.HandleFunc("POST /api/volunteer/activities/{id}/invitation", service.createActivityInvitation)
 	mux.HandleFunc("DELETE /api/volunteer/activities/{id}/invitation", service.closeActivityInvitation)
@@ -352,6 +353,9 @@ func (s *volunteerService) ClaimTask(ctx context.Context, req *connect.Request[p
 	if err := validateSignature(signature); err != nil {
 		return emptyResponse(err)
 	}
+	if positionID := req.Msg.GetPositionId(); positionID != 0 {
+		return emptyResponse(s.store.ClaimPosition(ctx, a, req.Msg.GetTaskId(), positionID, signature))
+	}
 	return emptyResponse(s.store.Claim(ctx, a, req.Msg.GetTaskId(), signature, req.Msg.GetCheckIn(), req.Msg.GetCheckOut()))
 }
 
@@ -437,7 +441,12 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 	}
 	for _, t := range tasks {
 		task := &pb.VolunteerTask{Id: t.ID, Title: t.Title, Description: t.Description, Location: t.Location, StartsAt: t.StartsAt,
-			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim, Hidden: t.Hidden, CanEdit: t.CanEdit, AllowRepeat: t.AllowRepeat, ParticipationStart: t.ParticipationStart, ParticipationEnd: t.ParticipationEnd}
+			Deadline: t.Deadline, Capacity: t.Capacity, EstimatedMinutes: t.EstimatedMinutes, Claimed: t.Claimed, TeacherName: t.TeacherName, CanClaim: t.CanClaim, Hidden: t.Hidden, CanEdit: t.CanEdit, AllowRepeat: t.AllowRepeat, ParticipationStart: t.ParticipationStart, ParticipationEnd: t.ParticipationEnd,
+			PositionsEnabled: t.PositionsEnabled}
+		for _, position := range t.Positions {
+			task.Positions = append(task.Positions, &pb.VolunteerTaskPosition{Id: position.ID, Name: position.Name, StartsAt: position.StartsAt,
+				EndsAt: position.EndsAt, Minutes: position.Minutes, Capacity: position.Capacity, Claimed: position.Claimed, ClaimedByMe: position.ClaimedByMe})
+		}
 		if a.Role != "student" || t.ReviewerStudentID == a.ID {
 			task.ReviewerName = t.ReviewerName
 			task.ReviewerStudentId = t.ReviewerStudentID
@@ -486,7 +495,8 @@ func (s *volunteerService) GetDashboard(ctx context.Context, _ *connect.Request[
 func enrollmentMessage(e school.Enrollment) *pb.VolunteerEnrollment {
 	return &pb.VolunteerEnrollment{Id: e.ID, TaskId: e.TaskID, Title: e.Title, StudentName: e.StudentName,
 		Status: e.Status, Description: e.Description, EstimatedMinutes: e.EstimatedMinutes, AwardedMinutes: e.AwardedMinutes, Reason: e.Reason, ProofIds: e.ProofIDs,
-		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview, CheckIn: e.CheckIn, CheckOut: e.CheckOut, NeedsSignature: e.NeedsSignature}
+		ReviewRevision: e.ReviewRevision, CanRevokeReview: e.CanRevokeReview, CheckIn: e.CheckIn, CheckOut: e.CheckOut, NeedsSignature: e.NeedsSignature,
+		Position: e.Position}
 }
 
 func (s *volunteerService) httpActor(r *http.Request) (school.Actor, error) {

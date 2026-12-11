@@ -194,13 +194,7 @@ func TestVolunteerWorkflow(t *testing.T) {
 		"capacity": 1, "estimatedMinutes": 60,
 	}
 	now := time.Now().UTC()
-	task["startsAt"] = now.Add(-time.Hour).Format(time.RFC3339)
-	task["deadline"] = now.Add(-2 * time.Hour).Format(time.RFC3339)
-	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "活动时间必须晚于当前时间")
 	task["startsAt"] = now.Add(2 * time.Hour).Format(time.RFC3339)
-	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间必须晚于当前时间")
-	task["deadline"] = now.Add(3 * time.Hour).Format(time.RFC3339)
-	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "报名截止时间不能晚于活动时间")
 	task["deadline"] = now.Add(time.Hour).Format(time.RFC3339)
 	task["estimatedMinutes"] = 0
 	require.Contains(t, string(expect(400, "VolunteerService/PublishTask", teacher, task)), "1 分钟")

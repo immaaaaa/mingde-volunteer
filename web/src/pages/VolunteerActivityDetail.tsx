@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog, Table } from "@usememos/ui";
 import copy from "copy-to-clipboard";
+import { CalendarDays, Clock3, MapPin, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -8,9 +9,10 @@ import VolunteerBrand from "@/components/VolunteerBrand";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
+import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerDuration } from "@/lib/volunteer-time";
-import type { ActivityDetail, ActivityParticipant } from "./VolunteerActivityTypes";
+import type { ActivityDetail, ActivityInfo, ActivityParticipant } from "./VolunteerActivityTypes";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
@@ -25,6 +27,20 @@ const statuses: Record<string, string> = {
   returned: "已退回",
 };
 const time = (value: string) => (value ? localVolunteerTime(value).replace("T", " ") : "未填写");
+
+function earliestActivityStart(activity: ActivityInfo) {
+  const starts = activity.positionsEnabled ? (activity.positions ?? []).map((position) => position.startsAt) : [];
+  if (!starts.length) return activity.startsAt;
+  return starts.reduce((earliest, value) => (Date.parse(value) < Date.parse(earliest) ? value : earliest));
+}
+
+function activityDuration(activity: ActivityInfo) {
+  const minutes = activity.positionsEnabled ? (activity.positions ?? []).map((position) => position.minutes) : [activity.estimatedMinutes];
+  if (!minutes.length) return "未填写";
+  const shortest = Math.min(...minutes);
+  const longest = Math.max(...minutes);
+  return shortest === longest ? formatVolunteerMinutes(shortest) : `${formatVolunteerMinutes(shortest)}–${formatVolunteerMinutes(longest)}`;
+}
 
 export function VolunteerActivityReview({
   record,
@@ -83,7 +99,8 @@ export function VolunteerActivityReview({
             review(true);
           }}
         >
-          <VolunteerParticipationTimes value={times} onChange={setTimes} hoursLabel="批准时长（小时）" />
+          <VolunteerParticipationTimes value={times} onChange={setTimes} hoursLabel="批准时长（小时）" disabled={!!record.position} />
+          {record.position && <p className="school-muted">岗位「{record.position}」的时间与工时以岗位设置为准，审核时不可修改。</p>}
           {record.identityConflict && (
             <p role="alert" className="school-field-error">
               学号或义工号与现有档案不一致，请核对并退回重填。
@@ -260,6 +277,7 @@ export default function VolunteerActivityDetail() {
   }, [adding, mode]);
   const [reviewing, setReviewing] = useState<ActivityParticipant>();
   const [editing, setEditing] = useState<ActivityParticipant>();
+  const [deletingRecord, setDeletingRecord] = useState<ActivityParticipant>();
   const [signature, setSignature] = useState<ActivityParticipant>();
   const [deadline, setDeadline] = useState(() => localVolunteerTime(new Date(Date.now() + 7 * 86400_000).toISOString()));
   const [link, setLink] = useState("");
@@ -356,7 +374,7 @@ export default function VolunteerActivityDetail() {
           {editingActivity && task ? (
             <VolunteerTaskComposer task={task} run={run} onClose={() => setEditingActivity(false)} />
           ) : (
-            <section className="school-card school-form">
+            <section className="school-card school-activity-summary">
               <div className="school-activity-info-heading">
                 <h2>活动信息</h2>
                 {task && canManageVisibility && (
@@ -387,21 +405,92 @@ export default function VolunteerActivityDetail() {
                   </div>
                 )}
               </div>
-              <strong>{data.activity.title}</strong>
-              <p className="school-activity-description">{data.activity.description}</p>
-              <p>
-                {data.activity.location && `${data.activity.location} · `}发布教师：{data.activity.teacherName}
-              </p>
-              <p>活动时间：{time(data.activity.startsAt)}</p>
-              {data.activity.allowRepeat && (
-                <p>
-                  可参与日期：{data.activity.participationStart} 至 {data.activity.participationEnd}
-                </p>
+              {data.activity.description && <p className="school-activity-description">{data.activity.description}</p>}
+              <div className="school-activity-meta-columns">
+                <dl className="school-meta school-activity-meta">
+                  <div>
+                    <dt>
+                      <CalendarDays className="mu-icon-sm" aria-hidden="true" />
+                      {data.activity.positionsEnabled ? "最早岗位" : "活动时间"}
+                    </dt>
+                    <dd>{time(earliestActivityStart(data.activity))}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <CalendarDays className="mu-icon-sm" aria-hidden="true" />
+                      报名截止
+                    </dt>
+                    <dd>{data.activity.deadline ? time(data.activity.deadline) : "未填写"}</dd>
+                  </div>
+                  {data.activity.allowRepeat && (
+                    <div>
+                      <dt>
+                        <CalendarDays className="mu-icon-sm" aria-hidden="true" />
+                        参与日期
+                      </dt>
+                      <dd>
+                        {data.activity.participationStart} 至 {data.activity.participationEnd}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+                <dl className="school-meta school-activity-meta">
+                  <div>
+                    <dt>
+                      <MapPin className="mu-icon-sm" aria-hidden="true" />
+                      地点
+                    </dt>
+                    <dd>{data.activity.location || "未填写"}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <Clock3 className="mu-icon-sm" aria-hidden="true" />
+                      预计工时
+                    </dt>
+                    <dd>{activityDuration(data.activity)}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      <UserRound className="mu-icon-sm" aria-hidden="true" />
+                      发布老师
+                    </dt>
+                    <dd>{data.activity.teacherName || "未填写"}</dd>
+                  </div>
+                </dl>
+                <dl className="school-meta school-activity-meta school-activity-meta-stats">
+                  <div>
+                    <dt>
+                      <Users className="mu-icon-sm" aria-hidden="true" />
+                      参与情况
+                    </dt>
+                    <dd>
+                      {participants} 人参与 · {records.length} 条记录 · 已批准总工时{" "}
+                      {formatVolunteerMinutes(
+                        records.filter((row) => row.status === "approved").reduce((total, row) => total + row.minutes, 0),
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+              {data.activity.positionsEnabled && (
+                <div className="school-activity-positions">
+                  <p className="school-muted">活动时间以所选岗位为准，岗位时长即默认工时。</p>
+                  <div className="school-positions">
+                    {(data.activity.positions ?? []).map((position) => (
+                      <div className="school-position-row" key={position.id}>
+                        <strong>{position.name}</strong>
+                        <span className="school-position-time">
+                          {time(position.startsAt)} — {time(position.endsAt)}
+                        </span>
+                        <span className="school-position-time">{(position.minutes / 60).toFixed(1)} 小时</span>
+                        <span className="school-position-quota">
+                          {position.claimed} / {position.capacity} 人{position.claimedByMe ? " · 已报名" : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
-              <p>
-                {participants} 人参与 · {records.length} 条记录 · 已批准总工时{" "}
-                {(records.filter((row) => row.status === "approved").reduce((total, row) => total + row.minutes, 0) / 60).toFixed(1)} 小时
-              </p>
             </section>
           )}
           <section className="school-card school-form">
@@ -409,101 +498,134 @@ export default function VolunteerActivityDetail() {
               <div>
                 <h2>{data.canViewRoster ? "参与记录" : "我的参与记录"}</h2>
               </div>
-              {pending.length > 0 && (
-                <Button disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
-                  一键批准
-                </Button>
-              )}
+              <div className="school-actions">
+                {pending.length > 0 && (
+                  <Button disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
+                    一键批准
+                  </Button>
+                )}
+                {data.canAdd && (
+                  <Button
+                    variant={adding ? "ghost" : "neutral"}
+                    aria-expanded={adding}
+                    onClick={() => {
+                      setAdding(!adding);
+                      setMode("direct");
+                    }}
+                  >
+                    {adding ? "收起" : "直接录入"}
+                  </Button>
+                )}
+              </div>
             </div>
             {!data.canViewRoster && <p className="school-muted">此处仅显示你自己的记录。</p>}
             {pending.some((row) => row.match || row.identityConflict) && (
               <p className="school-muted">需关联已有档案或身份信息有冲突的记录，请单独审核确认。</p>
             )}
-            {!records.length && <p className="school-empty">暂无参与记录。</p>}
-            <div className="school-participant-table-scroll" role="region" aria-label="参与记录表格" tabIndex={0}>
-              <Table.Root className="school-participant-table">
-                <Table.Header>
-                  <Table.Row>
-                    {["姓名", "义工号", "服务日期", "签到—签退", "工时", "手机号", "状态", "操作"].map((label) => (
-                      <Table.Head key={label} scope="col">
-                        {label}
-                      </Table.Head>
-                    ))}
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {records.map((row) => {
-                    const start = localVolunteerTime(row.checkIn);
-                    const end = localVolunteerTime(row.checkOut);
-                    return (
-                      <Table.Row key={`${row.kind}-${row.id}`}>
-                        <Table.Cell>
-                          <strong>{row.name}</strong>
-                          <small className="school-participant-number">学号 {row.studentNumber || "未填写"}</small>
-                        </Table.Cell>
-                        <Table.Cell>{row.volunteerNumber || "未填写"}</Table.Cell>
-                        <Table.Cell>{start.slice(0, 10)}</Table.Cell>
-                        <Table.Cell>
-                          {start.slice(11, 16)}—{end.slice(11, 16)}
-                          {start.slice(0, 10) !== end.slice(0, 10) && "（次日）"}
-                        </Table.Cell>
-                        <Table.Cell>{(row.minutes / 60).toFixed(1)}</Table.Cell>
-                        <Table.Cell>{row.phone || "未填写"}</Table.Cell>
-                        <Table.Cell>
-                          <span className="school-participant-status">{statuses[row.status] ?? row.status}</span>
-                        </Table.Cell>
-                        <Table.Cell>
-                          <div className="school-inline-actions">
-                            {row.canEdit && (
-                              <Button variant="neutral" onClick={() => setEditing(row)}>
-                                编辑
-                              </Button>
-                            )}
-                            {row.hasSignature ? (
-                              <Button variant="ghost" onClick={() => setSignature(row)}>
-                                查看签名
-                              </Button>
-                            ) : (
-                              <span className="school-muted">待补签</span>
-                            )}
-                            {row.canReview && <Button onClick={() => setReviewing(row)}>审核记录</Button>}
-                          </div>
-                        </Table.Cell>
-                      </Table.Row>
-                    );
-                  })}
-                </Table.Body>
-              </Table.Root>
-            </div>
-            {data.canAdd && (
-              <div className="school-inline-actions">
-                <Button
-                  onClick={() => {
-                    setAdding(true);
-                    setMode("direct");
-                  }}
-                >
-                  直接录入
-                </Button>
+            {!records.length && !adding && <p className="school-empty">暂无参与记录。</p>}
+            {records.length > 0 && (
+              <div className="school-participant-table-scroll" role="region" aria-label="参与记录表格" tabIndex={0}>
+                <Table.Root className="school-participant-table">
+                  <Table.Header>
+                    <Table.Row>
+                      {[
+                        "姓名",
+                        ...(data.activity.positionsEnabled ? ["岗位"] : []),
+                        "义工号",
+                        "服务日期",
+                        "签到—签退",
+                        "工时",
+                        "手机号",
+                        "状态",
+                        "操作",
+                      ].map((label) => (
+                        <Table.Head key={label} scope="col">
+                          {label}
+                        </Table.Head>
+                      ))}
+                    </Table.Row>
+                  </Table.Header>
+                  <Table.Body>
+                    {records.map((row) => {
+                      const start = localVolunteerTime(row.checkIn);
+                      const end = localVolunteerTime(row.checkOut);
+                      return (
+                        <Table.Row key={`${row.kind}-${row.id}`}>
+                          <Table.Cell>
+                            <strong>{row.name}</strong>
+                            <small className="school-participant-number">学号 {row.studentNumber || "未填写"}</small>
+                          </Table.Cell>
+                          {data.activity.positionsEnabled && <Table.Cell>{row.position || "未填写"}</Table.Cell>}
+                          <Table.Cell>{row.volunteerNumber || "未填写"}</Table.Cell>
+                          <Table.Cell>{start.slice(0, 10)}</Table.Cell>
+                          <Table.Cell>
+                            {start.slice(11, 16)}—{end.slice(11, 16)}
+                            {start.slice(0, 10) !== end.slice(0, 10) && "（次日）"}
+                          </Table.Cell>
+                          <Table.Cell>{(row.minutes / 60).toFixed(1)}</Table.Cell>
+                          <Table.Cell>{row.phone || "未填写"}</Table.Cell>
+                          <Table.Cell>
+                            <span className="school-participant-status">{statuses[row.status] ?? row.status}</span>
+                          </Table.Cell>
+                          <Table.Cell>
+                            <div className="school-inline-actions">
+                              {row.canEdit && (
+                                <>
+                                  <Button variant="neutral" onClick={() => setEditing(row)}>
+                                    编辑
+                                  </Button>
+                                  <Button variant="ghost" aria-label="删除参与记录" disabled={busy} onClick={() => setDeletingRecord(row)}>
+                                    删除
+                                  </Button>
+                                </>
+                              )}
+                              {row.hasSignature ? (
+                                <Button variant="ghost" onClick={() => setSignature(row)}>
+                                  查看签名
+                                </Button>
+                              ) : (
+                                <span className="school-muted">待补签</span>
+                              )}
+                              {row.canReview && <Button onClick={() => setReviewing(row)}>审核记录</Button>}
+                            </div>
+                          </Table.Cell>
+                        </Table.Row>
+                      );
+                    })}
+                  </Table.Body>
+                </Table.Root>
               </div>
             )}
             <div id="school-activity-entry">
               {adding && data.canAdd && (
                 <section className="school-activity-add">
-                  <div className="school-inline-actions">
-                    <Button variant={mode === "direct" ? "primary" : "neutral"} onClick={() => setMode("direct")}>
+                  <div className="school-entry-tabs" role="group" aria-label="录入方式">
+                    <Button
+                      aria-pressed={mode === "direct"}
+                      variant={mode === "direct" ? "primary" : "ghost"}
+                      onClick={() => setMode("direct")}
+                    >
                       直接录入系统内学生
                     </Button>
                     {data.canInvite && (
-                      <Button variant={mode === "invite" ? "primary" : "neutral"} onClick={() => setMode("invite")}>
+                      <Button
+                        aria-pressed={mode === "invite"}
+                        variant={mode === "invite" ? "primary" : "ghost"}
+                        onClick={() => setMode("invite")}
+                      >
                         其他人员 · 邀请填写
                       </Button>
                     )}
                   </div>
-                  {mode === "direct" && <VolunteerDirectHours fixedTaskId={activityId} delegated={!data.canInvite} run={run} />}
+                  {mode === "invite" && data.activity.positionsEnabled && (
+                    <p className="school-entry-note school-muted">该活动已开启岗位分配，邀请填写时需选择岗位；岗位名额满后不能提交。</p>
+                  )}
+                  {mode === "direct" && (
+                    <VolunteerDirectHours fixedTaskId={activityId} delegated={dashboard.data?.role === "student"} run={run} />
+                  )}
                   {mode === "invite" && data.canInvite && (
                     <form
-                      className="school-form"
+                      className="school-form school-entry-form school-entry-invite"
                       onSubmit={(event) => {
                         event.preventDefault();
                         void run(async () => {
@@ -525,7 +647,7 @@ export default function VolunteerActivityDetail() {
                       {data.invitation && (
                         <p>当前链接有效至 {time(data.invitation.expiresAt)}。重新生成会使旧链接失效，已提交的记录保留。</p>
                       )}
-                      <div className="school-inline-actions">
+                      <div className="school-entry-actions">
                         <Button type="submit" disabled={busy}>
                           {data.invitation ? "重新生成链接" : "生成邀请链接"}
                         </Button>
@@ -571,6 +693,29 @@ export default function VolunteerActivityDetail() {
       )}
       {signature && <Signature activityId={activityId} record={signature} onClose={() => setSignature(undefined)} />}
       {editing && <EditTimes activityId={activityId} record={editing} run={run} onClose={() => setEditing(undefined)} />}
+      {deletingRecord && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeletingRecord(undefined);
+          }}
+          title="删除参与记录？"
+          description={
+            deletingRecord.kind === "enrollment"
+              ? "删除后，这条记录及其工时、证明和导出关联将一并移除，并在该学生的待办中通知。此操作不可撤销。"
+              : "删除后，这条邀请报名记录将一并移除。此操作不可撤销。"
+          }
+          confirmLabel="确认删除"
+          cancelLabel="取消"
+          confirmVariant="danger"
+          onConfirm={() =>
+            run(async () => {
+              await schoolFetch(`activities/${activityId}/participants/${deletingRecord.kind}/${deletingRecord.id}`, { method: "DELETE" });
+              setDeletingRecord(undefined);
+            }, "参与记录已删除。")
+          }
+        />
+      )}
       {task?.canEdit && (
         <ConfirmDialog
           open={deletingActivity}

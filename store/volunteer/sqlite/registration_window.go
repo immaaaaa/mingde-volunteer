@@ -10,10 +10,10 @@ import (
 	school "github.com/usememos/memos/store/volunteer"
 )
 
-// RegistrationWindow returns the persisted automatic-approval deadline for administrators.
+// RegistrationWindow returns the persisted automatic-approval deadline for administrators and teachers.
 func (s *Store) RegistrationWindow(ctx context.Context, who school.Actor) (school.RegistrationWindow, error) {
 	var result school.RegistrationWindow
-	if who.Role != "admin" {
+	if who.Role != "admin" && who.Role != "teacher" {
 		return result, school.ErrForbidden
 	}
 	err := s.db.QueryRowContext(ctx, "SELECT expires_at FROM school_registration_window WHERE id=1").Scan(&result.ExpiresAt)
@@ -33,9 +33,9 @@ func (s *Store) RegistrationWindow(ctx context.Context, who school.Actor) (schoo
 	return result, nil
 }
 
-// SetRegistrationWindow opens a timed window, or cancels it with a zero duration.
+// SetRegistrationWindow opens a timed window, or cancels it with a zero duration; administrators and teachers may change it.
 func (s *Store) SetRegistrationWindow(ctx context.Context, who school.Actor, duration time.Duration) error {
-	if who.Role != "admin" {
+	if who.Role != "admin" && who.Role != "teacher" {
 		return school.ErrForbidden
 	}
 	if duration < 0 || (duration > 0 && duration < time.Minute) {

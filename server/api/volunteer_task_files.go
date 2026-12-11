@@ -31,7 +31,12 @@ const taskFileLimit = 20 << 20
 
 func taskFromMessage(t *pb.VolunteerPublishTaskRequest) school.Task {
 	task := school.Task{Title: t.GetTitle(), Description: t.GetDescription(), Location: t.GetLocation(), StartsAt: t.GetStartsAt(),
-		Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes(), ReviewerStudentID: t.GetReviewerStudentId(), AllowRepeat: t.GetAllowRepeat(), ParticipationStart: t.GetParticipationStart(), ParticipationEnd: t.GetParticipationEnd()}
+		Deadline: t.GetDeadline(), Capacity: t.GetCapacity(), EstimatedMinutes: t.GetEstimatedMinutes(), ReviewerStudentID: t.GetReviewerStudentId(), AllowRepeat: t.GetAllowRepeat(), ParticipationStart: t.GetParticipationStart(), ParticipationEnd: t.GetParticipationEnd(),
+		PositionsEnabled: t.GetPositionsEnabled()}
+	for _, position := range t.GetPositions() {
+		task.Positions = append(task.Positions, school.TaskPosition{ID: position.GetId(), Name: position.GetName(), StartsAt: position.GetStartsAt(),
+			EndsAt: position.GetEndsAt(), Minutes: position.GetMinutes(), Capacity: position.GetCapacity(), Claimed: position.GetClaimed()})
+	}
 	if p := t.GetCoordinates(); p != nil {
 		task.Coordinates = &school.TaskCoordinates{Latitude: p.GetLatitude(), Longitude: p.GetLongitude()}
 	}

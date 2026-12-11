@@ -56,6 +56,8 @@ message VolunteerPublishTaskRequest {
   bool allow_repeat = 10;
   string participation_start = 11;
   string participation_end = 12;
+  bool positions_enabled = 13;
+  repeated VolunteerTaskPosition positions = 14;
 }
 
 message VolunteerClaimTaskRequest {
@@ -63,6 +65,7 @@ message VolunteerClaimTaskRequest {
   bytes signature_png = 2;
   string check_in = 3;
   string check_out = 4;
+  int32 position_id = 5;
 }
 
 message VolunteerReviewCompletionRequest {
@@ -112,6 +115,19 @@ message VolunteerTask {
   bool allow_repeat = 18;
   string participation_start = 19;
   string participation_end = 20;
+  bool positions_enabled = 21;
+  repeated VolunteerTaskPosition positions = 22;
+}
+
+message VolunteerTaskPosition {
+  int32 id = 1;
+  string name = 2;
+  string starts_at = 3;
+  string ends_at = 4;
+  int32 minutes = 5;
+  int32 capacity = 6;
+  int32 claimed = 7;
+  bool claimed_by_me = 8;
 }
 
 message VolunteerTaskCoordinates {
@@ -142,6 +158,7 @@ message VolunteerEnrollment {
   bool needs_signature = 13;
   string check_in = 14;
   string check_out = 15;
+  string position = 16;
 }
 
 message VolunteerTeacherProfile {

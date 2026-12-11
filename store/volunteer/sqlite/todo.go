@@ -31,6 +31,26 @@ func (s *Store) TodoItems(ctx context.Context, who school.Actor) ([]school.Todo,
 		if phone == "" || number == "" {
 			items = append(items, school.Todo{Key: "profile", Version: phone + ":" + number, Kind: "profile", Title: "补齐个人资料", Detail: "请补齐手机号和义工号，便于生成签到材料。", Count: 1})
 		}
+		notices, err := s.db.QueryContext(ctx, `SELECT id,title,detail,COALESCE(task_id,0),created_at FROM school_notice
+			WHERE user_id=? AND read_at IS NULL ORDER BY id DESC`, who.ID)
+		if err != nil {
+			return nil, err
+		}
+		for notices.Next() {
+			var id, taskID int32
+			var title, detail, createdAt string
+			if err := notices.Scan(&id, &title, &detail, &taskID, &createdAt); err != nil {
+				notices.Close()
+				return nil, err
+			}
+			items = append(items, school.Todo{Key: "notice:" + strconv.Itoa(int(id)), Version: createdAt, Kind: "notice", Title: title, Detail: detail, Count: 1, Entries: []school.TodoEntry{{TaskID: taskID, Label: title}}})
+		}
+		if err := notices.Close(); err != nil {
+			return nil, err
+		}
+		if err := notices.Err(); err != nil {
+			return nil, err
+		}
 		own, err := s.todoEnrollments(ctx, who, true)
 		if err != nil {
 			return nil, err
@@ -149,6 +169,15 @@ func (s *Store) MarkTodosRead(ctx context.Context, who school.Actor, items []sch
 		for _, item := range items {
 			if len(item.Key) > 128 || len(item.Version) > 128 || item.Key == "" {
 				return school.ErrInvalid
+			}
+			if rest, ok := strings.CutPrefix(item.Key, "notice:"); ok {
+				id, err := strconv.Atoi(rest)
+				if err != nil || id < 1 {
+					return school.ErrInvalid
+				}
+				if _, err := tx.ExecContext(ctx, "UPDATE school_notice SET read_at=? WHERE id=? AND user_id=? AND read_at IS NULL", now(), id, who.ID); err != nil {
+					return err
+				}
 			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO school_todo_read VALUES(?,?,?) ON CONFLICT(user_id,todo_key) DO UPDATE SET version=excluded.version", who.ID, item.Key, item.Version); err != nil {
 				return err

@@ -180,13 +180,27 @@ type Registration struct {
 type Task struct {
 	Coordinates                                                   *TaskCoordinates
 	Attachments                                                   []TaskAttachment
+	Positions                                                     []TaskPosition
 	ReviewerStudentID                                             int32
 	ReviewerName                                                  string
 	ID, Capacity, EstimatedMinutes, Claimed                       int32
 	Title, Description, Location, StartsAt, Deadline, TeacherName string
 	CanClaim, Hidden, CanEdit                                     bool
 	AllowRepeat                                                   bool
+	PositionsEnabled                                              bool
 	ParticipationStart, ParticipationEnd                          string
+}
+
+// TaskPosition is one chooseable time slot with its own quota inside an activity.
+type TaskPosition struct {
+	ID          int32  `json:"id"`
+	Name        string `json:"name"`
+	StartsAt    string `json:"startsAt"`
+	EndsAt      string `json:"endsAt"`
+	Minutes     int32  `json:"minutes"`
+	Capacity    int32  `json:"capacity"`
+	Claimed     int32  `json:"claimed"`
+	ClaimedByMe bool   `json:"claimedByMe"`
 }
 
 // Enrollment is the student's progress and any approved hours.
@@ -197,6 +211,7 @@ type Enrollment struct {
 	ReviewRevision                                  int32
 	CanRevokeReview                                 bool
 	NeedsSignature                                  bool
+	Position                                        string
 	CheckIn, CheckOut                               string
 }
 

@@ -134,13 +134,12 @@ export default function VolunteerDirectHours({
   }
 
   return (
-    <form className="school-card school-form" onSubmit={submit}>
+    <form className="school-form school-entry-form" onSubmit={submit}>
       <h2>直接录入工时</h2>
       <label>
         选择活动
         <select
           required
-          disabled={fixedTaskId !== undefined}
           value={taskId}
           onChange={(event) => {
             setTaskId(event.target.value);
@@ -160,7 +159,7 @@ export default function VolunteerDirectHours({
           <option value="">请选择活动</option>
           {!delegated && <option value="new">新建活动</option>}
           {dashboard?.tasks
-            .filter((item) => !delegated || item.reviewerStudentId !== 0)
+            .filter((item) => !delegated || item.reviewerStudentId !== 0 || item.id === fixedTaskId)
             .map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title}
@@ -218,7 +217,7 @@ export default function VolunteerDirectHours({
       )}
       {taskId && (
         <>
-          <fieldset className="school-form">
+          <fieldset className="school-form school-entry-bulk">
             <legend>统一填写已选学生</legend>
             <div className="school-review-time-grid">
               <label>
@@ -261,23 +260,25 @@ export default function VolunteerDirectHours({
                 />
               </label>
             </div>
-            <Button
-              type="button"
-              variant="neutral"
-              disabled={!rows.length}
-              onClick={() => {
-                setRows((current) =>
-                  current.map((row) => ({
-                    ...row,
-                    hours: bulkHours || row.hours,
-                    checkIn: bulkCheckIn || row.checkIn,
-                    checkOut: volunteerCheckout(bulkCheckIn || row.checkIn, bulkHours || row.hours),
-                  })),
-                );
-              }}
-            >
-              应用到已选学生
-            </Button>
+            <div className="school-entry-bulk-actions">
+              <Button
+                type="button"
+                variant="neutral"
+                disabled={!rows.length}
+                onClick={() => {
+                  setRows((current) =>
+                    current.map((row) => ({
+                      ...row,
+                      hours: bulkHours || row.hours,
+                      checkIn: bulkCheckIn || row.checkIn,
+                      checkOut: volunteerCheckout(bulkCheckIn || row.checkIn, bulkHours || row.hours),
+                    })),
+                  );
+                }}
+              >
+                应用到已选学生
+              </Button>
+            </div>
           </fieldset>
           <label>
             粘贴学生姓名（每行一个）
@@ -388,9 +389,11 @@ export default function VolunteerDirectHours({
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary">
-        录入工时
-      </Button>
+      <div className="school-entry-actions">
+        <Button type="submit" variant="primary">
+          录入工时
+        </Button>
+      </div>
       <Dialog.Root open={reportOpen} onOpenChange={setReportOpen}>
         <Dialog.Popup className="school-location-dialog">
           <Dialog.Title>以下学生信息导入失败</Dialog.Title>

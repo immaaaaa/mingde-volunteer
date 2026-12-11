@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"time"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -22,10 +21,10 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 		var original school.Task
 		if task.ID != 0 {
 			var claimed int32
-			err := tx.QueryRowContext(ctx, `SELECT t.starts_at,t.deadline,t.participation_start,t.participation_end,
+			err := tx.QueryRowContext(ctx, `SELECT t.starts_at,t.deadline,t.participation_start,t.participation_end,t.positions_enabled,
 				(SELECT COUNT(DISTINCT student_id) FROM school_enrollment e WHERE e.task_id=t.id)
 				FROM school_task t WHERE t.id=? AND (t.teacher_id=? OR ?='admin') AND t.deleted_at IS NULL`, task.ID, who.ID, who.Role).
-				Scan(&original.StartsAt, &original.Deadline, &original.ParticipationStart, &original.ParticipationEnd, &claimed)
+				Scan(&original.StartsAt, &original.Deadline, &original.ParticipationStart, &original.ParticipationEnd, &original.PositionsEnabled, &claimed)
 			if errors.Is(err, sql.ErrNoRows) {
 				return school.ErrForbidden
 			}
@@ -41,8 +40,17 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 		if !task.AllowRepeat {
 			task.ParticipationStart, task.ParticipationEnd = original.ParticipationStart, original.ParticipationEnd
 		}
-		if err := school.NormalizeTask(&task, original, time.Now()); err != nil {
+		if err := school.NormalizeTask(&task); err != nil {
 			return err
+		}
+		if task.ID != 0 && task.PositionsEnabled && !original.PositionsEnabled {
+			var enrolled int32
+			if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM school_enrollment WHERE task_id=?", task.ID).Scan(&enrolled); err != nil {
+				return err
+			}
+			if enrolled > 0 {
+				return school.InvalidInput("已有学生报名，不能开启岗位分配")
+			}
 		}
 		if task.ReviewerStudentID != 0 {
 			var eligible bool
@@ -73,17 +81,17 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 			latitude, longitude = &task.Coordinates.Latitude, &task.Coordinates.Longitude
 		}
 		details := []any{task.Title, task.Description, task.Location, task.StartsAt, task.Deadline, task.Capacity, task.EstimatedMinutes,
-			task.ReviewerStudentID, latitude, longitude, task.AllowRepeat, task.ParticipationStart, task.ParticipationEnd}
+			task.ReviewerStudentID, latitude, longitude, task.AllowRepeat, task.ParticipationStart, task.ParticipationEnd, task.PositionsEnabled}
 		if task.ID == 0 {
 			err := tx.QueryRowContext(ctx, `INSERT INTO school_task(title,description,location,starts_at,deadline,capacity,estimated_minutes,
-				reviewer_student_id,location_lat,location_lng,allow_repeat,participation_start,participation_end,teacher_id,publisher_role) VALUES (?,?,?,?,?,?,?,NULLIF(?,0),?,?,?,?,?,?,?) RETURNING id`,
+				reviewer_student_id,location_lat,location_lng,allow_repeat,participation_start,participation_end,positions_enabled,teacher_id,publisher_role) VALUES (?,?,?,?,?,?,?,NULLIF(?,0),?,?,?,?,?,?,?,?) RETURNING id`,
 				append(details, who.ID, who.Role)...).Scan(&task.ID)
 			if err != nil {
 				return err
 			}
 		} else {
 			_, err := tx.ExecContext(ctx, `UPDATE school_task SET title=?,description=?,location=?,starts_at=?,deadline=?,capacity=?,estimated_minutes=?,
-				reviewer_student_id=NULLIF(?,0),location_lat=?,location_lng=?,allow_repeat=?,participation_start=?,participation_end=? WHERE id=?`, append(details, task.ID)...)
+				reviewer_student_id=NULLIF(?,0),location_lat=?,location_lng=?,allow_repeat=?,participation_start=?,participation_end=?,positions_enabled=? WHERE id=?`, append(details, task.ID)...)
 			if err != nil {
 				return err
 			}
@@ -91,6 +99,18 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 			if err != nil {
 				return err
 			}
+		}
+		if !task.PositionsEnabled && original.PositionsEnabled {
+			var claimed int32
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM school_enrollment WHERE task_id=? AND position_id IS NOT NULL AND status<>'approved'`, task.ID).Scan(&claimed); err != nil {
+				return err
+			}
+			if claimed > 0 {
+				return school.InvalidInput("已有学生按岗位报名，不能关闭岗位分配")
+			}
+		}
+		if err := syncTaskPositions(ctx, tx, task.ID, &task); err != nil {
+			return err
 		}
 		for _, file := range added {
 			if _, err := tx.ExecContext(ctx, "INSERT INTO school_task_attachment(id,task_id,name,mime,size) VALUES (?,?,?,?,?)",
@@ -137,6 +157,162 @@ func replaceTaskAttachments(ctx context.Context, tx *sql.Tx, taskID int32, keep 
 		}
 	}
 	return removed, nil
+}
+
+// syncTaskPositions reconciles position slots with the saved activity.
+func syncTaskPositions(ctx context.Context, tx *sql.Tx, taskID int32, task *school.Task) error {
+	type stored struct {
+		startsAt, endsAt               string
+		minutes, capacity, claimed, id int32
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT p.id,p.starts_at,p.ends_at,p.minutes,p.capacity,
+		(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id) +
+		(SELECT COUNT(*) FROM school_invitation_submission i WHERE i.position_id=p.id AND i.state='pending')
+		FROM school_task_position p WHERE p.task_id=? AND p.deleted_at IS NULL`, taskID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	existing := map[int32]stored{}
+	for rows.Next() {
+		var item stored
+		if err := rows.Scan(&item.id, &item.startsAt, &item.endsAt, &item.minutes, &item.capacity, &item.claimed); err != nil {
+			return err
+		}
+		existing[item.id] = item
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for index := range task.Positions {
+		position := &task.Positions[index]
+		if position.ID == 0 {
+			if err := tx.QueryRowContext(ctx, `INSERT INTO school_task_position(task_id,name,starts_at,ends_at,minutes,capacity,sort_order)
+				VALUES (?,?,?,?,?,?,?) RETURNING id`, taskID, position.Name, position.StartsAt, position.EndsAt, position.Minutes, position.Capacity, index).Scan(&position.ID); err != nil {
+				return err
+			}
+			continue
+		}
+		item, ok := existing[position.ID]
+		if !ok {
+			return school.InvalidInput("岗位信息已变化，请刷新后再试")
+		}
+		if position.Capacity < item.claimed {
+			return school.InvalidInput("岗位名额不能少于已报名人数")
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE school_task_position SET name=?,starts_at=?,ends_at=?,minutes=?,capacity=?,sort_order=? WHERE id=? AND task_id=?`,
+			position.Name, position.StartsAt, position.EndsAt, position.Minutes, position.Capacity, index, position.ID, taskID); err != nil {
+			return err
+		}
+		if item.startsAt != position.StartsAt || item.endsAt != position.EndsAt || item.minutes != position.Minutes {
+			if err := syncPositionEnrollmentTimes(ctx, tx, taskID, position.ID, position.StartsAt, position.EndsAt, position.Minutes, task.AllowRepeat); err != nil {
+				return err
+			}
+		}
+		delete(existing, position.ID)
+	}
+	for id := range existing {
+		if err := deletePosition(ctx, tx, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// syncPositionEnrollmentTimes keeps every enrollment and approved credit aligned with its slot.
+func syncPositionEnrollmentTimes(ctx context.Context, tx *sql.Tx, taskID, positionID int32, startsAt, endsAt string, minutes int32, repeat bool) error {
+	rows, err := tx.QueryContext(ctx, "SELECT id,student_id FROM school_enrollment WHERE position_id=? ORDER BY id", positionID)
+	if err != nil {
+		return err
+	}
+	type participant struct{ id, studentID int32 }
+	var participants []participant
+	for rows.Next() {
+		var item participant
+		if err := rows.Scan(&item.id, &item.studentID); err != nil {
+			rows.Close()
+			return err
+		}
+		participants = append(participants, item)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, item := range participants {
+		in, out := startsAt, endsAt
+		if repeat {
+			begin, end, err := participationTimes(ctx, tx, taskID, item.studentID, item.id, startsAt, endsAt)
+			if err != nil {
+				return err
+			}
+			in, out = begin, end
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET check_in=?,check_out=?,requested_minutes=? WHERE id=?", in, out, minutes, item.id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE school_credit SET minutes=? WHERE enrollment_id=?", minutes, item.id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// deletePosition removes unapproved records and retains approved history behind a soft-deleted slot.
+func deletePosition(ctx context.Context, tx *sql.Tx, id int32) error {
+	var pending int32
+	if err := tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM school_invitation_submission WHERE position_id=? AND state='pending'", id).Scan(&pending); err != nil {
+		return err
+	}
+	if pending > 0 {
+		return school.InvalidInput("该岗位有未审核的邀请报名，请先审核后再删除")
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT id,status FROM school_enrollment WHERE position_id=? ORDER BY id", id)
+	if err != nil {
+		return err
+	}
+	type record struct {
+		id     int32
+		status string
+	}
+	var records []record
+	for rows.Next() {
+		var item record
+		if err := rows.Scan(&item.id, &item.status); err != nil {
+			rows.Close()
+			return err
+		}
+		records = append(records, item)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	approved := 0
+	for _, item := range records {
+		if item.status == "approved" {
+			approved++
+			continue
+		}
+		for _, table := range []string{"school_hours_export_item", "school_review_revocation", "school_credit_adjustment", "school_proof", "school_credit"} {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM "+table+" WHERE enrollment_id=?", item.id); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM school_enrollment WHERE id=?", item.id); err != nil {
+			return err
+		}
+	}
+	if approved > 0 {
+		_, err := tx.ExecContext(ctx, "UPDATE school_task_position SET deleted_at=? WHERE id=?", now(), id)
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "DELETE FROM school_task_position WHERE id=?", id)
+	return err
 }
 
 // SetTaskHidden controls whether students can discover and claim a task.

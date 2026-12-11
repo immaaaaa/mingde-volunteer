@@ -64,11 +64,11 @@ func readActivity(ctx context.Context, db activityReader, taskID int32) (school.
 	var activity school.ActivityInfo
 	var owner, delegate int32
 	var hidden, deleted bool
-	err := db.QueryRowContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.estimated_minutes,t.allow_repeat,
-		t.participation_start,t.participation_end,COALESCE(NULLIF(u.nickname,''),u.username),t.teacher_id,COALESCE(t.reviewer_student_id,0),t.hidden,t.deleted_at IS NOT NULL
+	err := db.QueryRowContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.estimated_minutes,t.allow_repeat,
+		t.participation_start,t.participation_end,COALESCE(NULLIF(u.nickname,''),u.username),t.teacher_id,COALESCE(t.reviewer_student_id,0),t.hidden,t.deleted_at IS NOT NULL,t.positions_enabled
 		FROM school_task t JOIN user u ON u.id=t.teacher_id WHERE t.id=?`, taskID).Scan(
-		&activity.ID, &activity.Title, &activity.Description, &activity.Location, &activity.StartsAt, &activity.EstimatedMinutes,
-		&activity.AllowRepeat, &activity.ParticipationStart, &activity.ParticipationEnd, &activity.TeacherName, &owner, &delegate, &hidden, &deleted)
+		&activity.ID, &activity.Title, &activity.Description, &activity.Location, &activity.StartsAt, &activity.Deadline, &activity.EstimatedMinutes,
+		&activity.AllowRepeat, &activity.ParticipationStart, &activity.ParticipationEnd, &activity.TeacherName, &owner, &delegate, &hidden, &deleted, &activity.PositionsEnabled)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = school.ErrForbidden
 	}
@@ -117,11 +117,20 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 	}
 	result.Activity, result.CanViewRoster = activity, full
 	result.CanAdd, result.CanInvite = full && !deleted, manager && !deleted
+	if activity.PositionsEnabled {
+		viewer := int32(0)
+		if who.Role == "student" {
+			viewer = who.ID
+		}
+		if result.Activity.Positions, err = loadTaskPositions(ctx, s.db, taskID, viewer); err != nil {
+			return result, err
+		}
+	}
 	rows, err := s.db.QueryContext(ctx, `SELECT e.id,e.student_id,COALESCE(NULLIF(u.nickname,''),u.username),
 		CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,
 		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(p.phone,''),COALESCE(e.check_in,t.starts_at),
 		COALESCE(e.check_out,''),COALESCE(c.minutes,e.requested_minutes,t.estimated_minutes),e.status,e.signature IS NOT NULL,
-		COALESCE(e.entered_by,0)
+		COALESCE(e.entered_by,0),COALESCE((SELECT p.name FROM school_task_position p WHERE p.id=e.position_id),'')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=u.id LEFT JOIN school_historical_student h ON h.user_id=u.id
 		LEFT JOIN school_deleted_account d ON d.user_id=u.id LEFT JOIN school_credit c ON c.enrollment_id=e.id
@@ -135,7 +144,7 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 		var enteredBy int32
 		entry.Kind = "enrollment"
 		if err := rows.Scan(&entry.ID, &entry.StudentID, &entry.Name, &entry.StudentNumber, &entry.VolunteerNumber,
-			&entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status, &entry.HasSignature, &enteredBy); err != nil {
+			&entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status, &entry.HasSignature, &enteredBy, &entry.Position); err != nil {
 			return result, err
 		}
 		entry.CanReview = entry.Status == "submitted" && (manager || (full && enteredBy == 0 && entry.StudentID != who.ID))
@@ -158,7 +167,8 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 	if !full {
 		return result, nil
 	}
-	requests, err := s.db.QueryContext(ctx, `SELECT id,name,student_number,volunteer_number,phone,check_in,check_out,minutes,state
+	requests, err := s.db.QueryContext(ctx, `SELECT id,name,student_number,volunteer_number,phone,check_in,check_out,minutes,state,
+		COALESCE((SELECT p.name FROM school_task_position p WHERE p.id=school_invitation_submission.position_id),'')
 		FROM school_invitation_submission WHERE task_id=? AND state<>'approved' ORDER BY id`, taskID)
 	if err != nil {
 		return result, err
@@ -168,7 +178,7 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 	for requests.Next() {
 		entry := school.ActivityParticipant{Kind: "invitation", HasSignature: true}
 		if err := requests.Scan(&entry.ID, &entry.Name, &entry.StudentNumber, &entry.VolunteerNumber, &entry.Phone,
-			&entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status); err != nil {
+			&entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status, &entry.Position); err != nil {
 			return result, err
 		}
 		entry.CanReview = manager && entry.Status == "pending"
@@ -262,7 +272,43 @@ func (s *Store) InvitationForm(ctx context.Context, hash string) (school.Invitat
 	}
 	activity, _, _, _, _, err := readActivity(ctx, s.db, taskID)
 	result.Activity, result.ExpiresAt = activity, expires
+	if err != nil || !activity.PositionsEnabled {
+		return result, err
+	}
+	result.Activity.Positions, err = loadInvitationPositions(ctx, s.db, taskID)
 	return result, err
+}
+
+// loadInvitationPositions counts approved enrollments and pending applications as taken.
+func loadInvitationPositions(ctx context.Context, db positionQuerier, taskID int32) ([]school.TaskPosition, error) {
+	rows, err := db.QueryContext(ctx, `SELECT p.id,p.name,p.starts_at,p.ends_at,p.minutes,p.capacity,
+		(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id) +
+		(SELECT COUNT(*) FROM school_invitation_submission x WHERE x.position_id=p.id AND x.state='pending')
+		FROM school_task_position p WHERE p.task_id=? AND p.deleted_at IS NULL ORDER BY p.sort_order,p.id`, taskID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	positions := make([]school.TaskPosition, 0)
+	for rows.Next() {
+		var p school.TaskPosition
+		if err := rows.Scan(&p.ID, &p.Name, &p.StartsAt, &p.EndsAt, &p.Minutes, &p.Capacity, &p.Claimed); err != nil {
+			return nil, err
+		}
+		positions = append(positions, p)
+	}
+	return positions, rows.Err()
+}
+
+// invitationPosition returns one active slot and its reservations excluding the reviewed application.
+func invitationPosition(ctx context.Context, tx *sql.Tx, taskID, positionID, excludeSubmission int32) (school.TaskPosition, error) {
+	var p school.TaskPosition
+	err := tx.QueryRowContext(ctx, `SELECT p.id,p.name,p.starts_at,p.ends_at,p.minutes,p.capacity,
+		(SELECT COUNT(*) FROM school_enrollment e WHERE e.position_id=p.id) +
+		(SELECT COUNT(*) FROM school_invitation_submission x WHERE x.position_id=p.id AND x.state='pending' AND x.id<>?)
+		FROM school_task_position p WHERE p.id=? AND p.task_id=? AND p.deleted_at IS NULL`,
+		excludeSubmission, positionID, taskID).Scan(&p.ID, &p.Name, &p.StartsAt, &p.EndsAt, &p.Minutes, &p.Capacity, &p.Claimed)
+	return p, err
 }
 
 // SubmitInvitation records an untrusted application without creating an account or awarding hours.
@@ -290,13 +336,36 @@ func (s *Store) SubmitInvitation(ctx context.Context, hash string, input school.
 		if err != nil {
 			return err
 		}
+		activity, _, _, _, _, err := readActivity(ctx, tx, taskID)
+		if err != nil {
+			return err
+		}
+		var position school.TaskPosition
+		if activity.PositionsEnabled {
+			if input.PositionID == 0 {
+				return school.InvalidInput("请选择岗位")
+			}
+			position, err = invitationPosition(ctx, tx, taskID, input.PositionID, 0)
+			if errors.Is(err, sql.ErrNoRows) {
+				return school.InvalidInput("所选岗位无效，请刷新后重新选择")
+			}
+			if err != nil {
+				return err
+			}
+			if position.Claimed >= position.Capacity {
+				return school.InvalidInput("所选岗位名额已满，请选择其他岗位")
+			}
+			input.CheckIn, input.CheckOut, input.Minutes = position.StartsAt, position.EndsAt, position.Minutes
+		} else if input.PositionID != 0 {
+			return school.ErrInvalid
+		}
 		in, out, err := participationTimes(ctx, tx, taskID, 0, 0, input.CheckIn, input.CheckOut)
 		if err != nil {
 			return err
 		}
 		start, _ := time.Parse(time.RFC3339, in)
 		end, _ := time.Parse(time.RFC3339, out)
-		if int32(end.Sub(start)/time.Minute) != input.Minutes {
+		if input.Minutes < 1 || input.Minutes > 1440 || int32(end.Sub(start)/time.Minute) != input.Minutes {
 			return school.InvalidInput("签到签退时间与申请时长不一致")
 		}
 		var duplicate bool
@@ -309,8 +378,8 @@ func (s *Store) SubmitInvitation(ctx context.Context, hash string, input school.
 		if duplicate {
 			return school.InvalidInput("已有相同或时间重叠的填写记录，请联系老师核对")
 		}
-		return tx.QueryRowContext(ctx, `INSERT INTO school_invitation_submission(invitation_id,task_id,name,student_number,volunteer_number,phone,check_in,check_out,minutes,signature,created_at)
-			VALUES(?,?,?,?,?,?,?,?,?,?,?) RETURNING id`, inviteID, taskID, input.Name, input.StudentNumber, input.VolunteerNumber, input.Phone, in, out, input.Minutes, input.Signature, now()).Scan(&id)
+		return tx.QueryRowContext(ctx, `INSERT INTO school_invitation_submission(invitation_id,task_id,position_id,name,student_number,volunteer_number,phone,check_in,check_out,minutes,signature,created_at)
+			VALUES(?,?,NULLIF(?,0),?,?,?,?,?,?,?,?,?) RETURNING id`, inviteID, taskID, position.ID, input.Name, input.StudentNumber, input.VolunteerNumber, input.Phone, in, out, input.Minutes, input.Signature, now()).Scan(&id)
 	})
 	return id, err
 }
@@ -326,8 +395,8 @@ func (s *Store) ReviewInvitation(ctx context.Context, who school.Actor, taskID, 
 			return school.ErrForbidden
 		}
 		var input school.InvitationSubmission
-		err = tx.QueryRowContext(ctx, `SELECT name,student_number,volunteer_number,phone,signature FROM school_invitation_submission
-			WHERE id=? AND task_id=? AND state='pending'`, id, taskID).Scan(&input.Name, &input.StudentNumber, &input.VolunteerNumber, &input.Phone, &input.Signature)
+		err = tx.QueryRowContext(ctx, `SELECT COALESCE(position_id,0),name,student_number,volunteer_number,phone,signature FROM school_invitation_submission
+			WHERE id=? AND task_id=? AND state='pending'`, id, taskID).Scan(&input.PositionID, &input.Name, &input.StudentNumber, &input.VolunteerNumber, &input.Phone, &input.Signature)
 		if errors.Is(err, sql.ErrNoRows) {
 			return school.ErrConflict
 		}
@@ -337,6 +406,25 @@ func (s *Store) ReviewInvitation(ctx context.Context, who school.Actor, taskID, 
 		if !review.Approve {
 			_, err := tx.ExecContext(ctx, "UPDATE school_invitation_submission SET state='rejected',reviewed_by=?,reviewed_at=? WHERE id=?", who.ID, now(), id)
 			return err
+		}
+		var position school.TaskPosition
+		if activity.PositionsEnabled {
+			if input.PositionID == 0 {
+				return school.InvalidInput("该记录未选择岗位，请退回后重新填写")
+			}
+			position, err = invitationPosition(ctx, tx, taskID, input.PositionID, id)
+			if errors.Is(err, sql.ErrNoRows) {
+				return school.InvalidInput("所选岗位已删除，请退回后重新选择")
+			}
+			if err != nil {
+				return err
+			}
+			if position.Claimed >= position.Capacity {
+				return school.InvalidInput("岗位名额已满，无法批准")
+			}
+			review.CheckIn, review.CheckOut, review.Minutes = position.StartsAt, position.EndsAt, position.Minutes
+		} else if input.PositionID != 0 {
+			return school.ErrConflict
 		}
 		match, conflict, err := participantIdentity(ctx, tx, input.StudentNumber, input.VolunteerNumber)
 		if err != nil {
@@ -381,7 +469,16 @@ func (s *Store) ReviewInvitation(ctx context.Context, who school.Actor, taskID, 
 			}
 		}
 		var duplicate bool
-		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_enrollment WHERE task_id=? AND student_id=? AND ?=0)", taskID, studentID, activity.AllowRepeat).Scan(&duplicate); err != nil {
+		if activity.PositionsEnabled {
+			if activity.AllowRepeat {
+				err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_enrollment WHERE task_id=? AND student_id=? AND position_id=?)", taskID, studentID, position.ID).Scan(&duplicate)
+			} else {
+				err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_enrollment WHERE task_id=? AND student_id=?)", taskID, studentID).Scan(&duplicate)
+			}
+		} else {
+			err = tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM school_enrollment WHERE task_id=? AND student_id=? AND ?=0)", taskID, studentID, activity.AllowRepeat).Scan(&duplicate)
+		}
+		if err != nil {
 			return err
 		}
 		if duplicate {
@@ -397,8 +494,8 @@ func (s *Store) ReviewInvitation(ctx context.Context, who school.Actor, taskID, 
 			return school.InvalidInput("签到签退时间与批准时长不一致")
 		}
 		var enrollmentID int32
-		if err := tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,status,reviewed_by,reviewed_at,signature,signature_required,check_in,check_out,repeat_entry,entered_by)
-			VALUES(?,?,'approved',?,?,?,1,?,?,?,?) RETURNING id`, taskID, studentID, who.ID, now(), input.Signature, in, out, activity.AllowRepeat, who.ID).Scan(&enrollmentID); err != nil {
+		if err := tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,position_id,status,reviewed_by,reviewed_at,signature,signature_required,check_in,check_out,repeat_entry,entered_by)
+			VALUES(?,?,NULLIF(?,0),'approved',?,?,?,1,?,?,?,?) RETURNING id`, taskID, studentID, position.ID, who.ID, now(), input.Signature, in, out, activity.AllowRepeat, who.ID).Scan(&enrollmentID); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "INSERT INTO school_credit(enrollment_id,minutes) VALUES(?,?)", enrollmentID, review.Minutes); err != nil {

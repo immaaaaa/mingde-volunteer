@@ -62,7 +62,7 @@ describe("工时时间联动", () => {
         }}
       />,
     );
-    expect(screen.getByLabelText("选择活动")).toBeDisabled();
+    expect(screen.getByLabelText("选择活动")).not.toBeDisabled();
     expect(screen.getByLabelText("选择活动")).toHaveValue("1");
     await waitFor(() => expect(screen.getByLabelText("批准工时（小时）")).toHaveValue(1));
     expect(screen.getByLabelText("签到时间")).toHaveValue("2099-01-02T08:00");

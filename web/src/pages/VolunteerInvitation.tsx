@@ -4,14 +4,19 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import { getErrorMessage } from "@/lib/error";
+import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { volunteerDuration } from "@/lib/volunteer-time";
-import type { ActivityInfo } from "./VolunteerActivityTypes";
+import type { ActivityInfo, ActivityPosition } from "./VolunteerActivityTypes";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 
 interface InvitationForm {
   activity: ActivityInfo;
   expiresAt: string;
+}
+
+function invitationTime(value: string) {
+  return new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
 }
 
 async function invitationRequest(token: string, init?: RequestInit) {
@@ -26,10 +31,18 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
   const [studentNumber, setStudentNumber] = useState("");
   const [volunteerNumber, setVolunteerNumber] = useState("");
   const [times, setTimes] = useState(() => participationDefaults(form.activity.startsAt, form.activity.estimatedMinutes));
+  const [positionId, setPositionId] = useState(0);
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<number>();
+  const positions = form.activity.positions ?? [];
+  const selectedPosition = positions.find((position) => position.id === positionId);
+
+  function choosePosition(position: ActivityPosition) {
+    setPositionId(position.id);
+    setTimes(participationDefaults(position.startsAt, position.minutes));
+  }
 
   async function submit(signature: Uint8Array) {
     setSigning(false);
@@ -40,6 +53,7 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          positionId,
           name,
           phone,
           studentNumber,
@@ -73,7 +87,16 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
       onSubmit={(event) => {
         event.preventDefault();
         setError("");
-        if (!volunteerDuration(times.checkIn, times.checkOut)) {
+        if (form.activity.positionsEnabled) {
+          if (!selectedPosition) {
+            setError("请选择一个岗位。");
+            return;
+          }
+          if (selectedPosition.claimed >= selectedPosition.capacity) {
+            setError("所选岗位名额已满，请选择其他岗位。");
+            return;
+          }
+        } else if (!volunteerDuration(times.checkIn, times.checkOut)) {
           setError("请填写正确的签到、签退时间，时长须在 1 分钟至 24 小时之间。");
           return;
         }
@@ -122,9 +145,48 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
           />
         </label>
       </fieldset>
-      <fieldset className="school-form" disabled={busy}>
-        <VolunteerParticipationTimes value={times} onChange={setTimes} />
-      </fieldset>
+      {form.activity.positionsEnabled ? (
+        <fieldset className="school-form" disabled={busy}>
+          <legend>选择岗位</legend>
+          <p className="school-muted">每个岗位的时间和名额不同，请选择一个岗位；岗位时长即本次工时。</p>
+          {positions.length === 0 && <p className="school-muted">该活动暂无可选岗位，请联系老师。</p>}
+          <div className="school-position-picker">
+            {positions.map((position) => {
+              const full = position.claimed >= position.capacity;
+              return (
+                <label
+                  key={position.id}
+                  className={`school-position-option${positionId === position.id ? " is-selected" : ""}${full ? " is-full" : ""}`}
+                >
+                  <input
+                    type="radio"
+                    name="position"
+                    value={position.id}
+                    checked={positionId === position.id}
+                    disabled={full || busy}
+                    onChange={() => choosePosition(position)}
+                  />
+                  <span className="school-position-option-body">
+                    <span className="school-position-option-head">
+                      <strong>{position.name}</strong>
+                      <span className="school-muted">
+                        {position.claimed}/{position.capacity} 人{full ? " · 已满" : ""}
+                      </span>
+                    </span>
+                    <span className="school-muted">
+                      {invitationTime(position.startsAt)} — {invitationTime(position.endsAt)} · {formatVolunteerMinutes(position.minutes)}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : (
+        <fieldset className="school-form" disabled={busy}>
+          <VolunteerParticipationTimes value={times} onChange={setTimes} />
+        </fieldset>
+      )}
       {form.activity.allowRepeat && (
         <p className="school-muted">
           可参与日期：{form.activity.participationStart} 至 {form.activity.participationEnd}。每次参与分别填写，时间不能重叠。

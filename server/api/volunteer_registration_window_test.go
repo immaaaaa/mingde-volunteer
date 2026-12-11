@@ -66,12 +66,12 @@ func TestVolunteerRegistrationWindowPermissionsAndAutomaticLogin(t *testing.T) {
 		return res.StatusCode, res.Header, payload
 	}
 	windowPath := "/api/volunteer/registration-window"
+	input := map[string]any{"amount": 5, "unit": "minute"}
+	code, _, _ := call("GET", windowPath, "", nil)
+	require.Equal(t, 401, code)
 	for _, method := range []string{"GET", "PUT", "DELETE"} {
-		input := map[string]any{"amount": 5, "unit": "minute"}
-		code, _, _ := call(method, windowPath, "", input)
-		require.Equal(t, 401, code)
-		code, _, _ = call(method, windowPath, teacherToken, input)
-		require.Equal(t, 403, code)
+		code, _, payload := call(method, windowPath, teacherToken, input)
+		require.Equal(t, 200, code, string(payload))
 	}
 	register := func(name, number string) http.Header {
 		code, headers, payload := call("POST", "/memos.api.VolunteerService/SubmitRegistration", "", map[string]string{

@@ -22,7 +22,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
   const reading = useRef("");
   useEffect(() => {
     if (!open || !data) return;
-    const items = data.items.filter((item) => item.unread).map(({ key, version }) => ({ key, version }));
+    const items = data.items.filter((item) => item.unread && item.kind !== "notice").map(({ key, version }) => ({ key, version }));
     if (!items.length) return;
     const signature = JSON.stringify(items);
     if (reading.current === signature) return;
@@ -36,6 +36,15 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
   }, [open, data, client]);
   function navigate(item: VolunteerTodo, entry?: VolunteerTodoEntry) {
     setOpen(false);
+    if (item.kind === "notice") {
+      if (item.unread) {
+        void schoolFetch("todos/read", { method: "POST", body: JSON.stringify({ items: [{ key: item.key, version: item.version }] }) })
+          .then(() => client.invalidateQueries({ queryKey: volunteerTodosKey }))
+          .catch((error) => showErrorToast(getErrorMessage(error)));
+      }
+      if (entry?.taskId ?? item.entries?.[0]?.taskId) onOpen(item, entry);
+      return;
+    }
     onOpen(item, entry);
   }
   return (
@@ -96,7 +105,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
                   </details>
                 ) : (
                   <Button variant="neutral" size="sm" onClick={() => navigate(item, item.entries?.[0])}>
-                    去处理
+                    {item.kind === "notice" ? (item.entries?.[0]?.taskId ? "查看活动" : "知道了") : "去处理"}
                   </Button>
                 )}
               </section>

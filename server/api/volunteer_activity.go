@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -241,6 +242,33 @@ func (s *volunteerService) editParticipantTimes(w http.ResponseWriter, r *http.R
 	if err := s.store.EditParticipantTimes(r.Context(), who, taskID, r.PathValue("kind"), id, input); err != nil {
 		httpFailure(w, err)
 		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *volunteerService) deleteParticipant(w http.ResponseWriter, r *http.Request) {
+	who, err := s.httpActor(r)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	taskID, err := activityID(r, "id")
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	id, err := activityID(r, "participant")
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	proofs, err := s.store.DeleteParticipant(r.Context(), who, taskID, r.PathValue("kind"), id)
+	if err != nil {
+		httpFailure(w, err)
+		return
+	}
+	for _, proof := range proofs {
+		removeFile(filepath.Join(s.proofDir, proof))
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

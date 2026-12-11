@@ -16,10 +16,12 @@ export default function VolunteerParticipationTimes({
   value,
   onChange,
   hoursLabel = "申请时长（小时）",
+  disabled = false,
 }: {
   value: ParticipationTimes;
   onChange: (value: ParticipationTimes) => void;
   hoursLabel?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="school-review-time-grid">
@@ -28,6 +30,7 @@ export default function VolunteerParticipationTimes({
         <input
           type="datetime-local"
           required
+          disabled={disabled}
           step={volunteerTimeStep(value.checkIn)}
           value={value.checkIn}
           onChange={(event) =>
@@ -43,6 +46,7 @@ export default function VolunteerParticipationTimes({
           max={24}
           step="any"
           required
+          disabled={disabled}
           value={value.hours}
           onChange={(event) =>
             onChange({ ...value, hours: event.target.value, checkOut: volunteerCheckout(value.checkIn, event.target.value) })
@@ -54,6 +58,7 @@ export default function VolunteerParticipationTimes({
         <input
           type="datetime-local"
           required
+          disabled={disabled}
           step={volunteerTimeStep(value.checkOut)}
           value={value.checkOut}
           onChange={(event) =>

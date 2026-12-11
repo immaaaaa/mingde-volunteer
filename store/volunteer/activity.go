@@ -2,16 +2,19 @@ package volunteer
 
 // ActivityInfo is the activity information shown on details and invitation pages.
 type ActivityInfo struct {
-	ID                 int32  `json:"id"`
-	Title              string `json:"title"`
-	Description        string `json:"description"`
-	Location           string `json:"location"`
-	StartsAt           string `json:"startsAt"`
-	TeacherName        string `json:"teacherName"`
-	EstimatedMinutes   int32  `json:"estimatedMinutes"`
-	AllowRepeat        bool   `json:"allowRepeat"`
-	ParticipationStart string `json:"participationStart"`
-	ParticipationEnd   string `json:"participationEnd"`
+	ID                 int32          `json:"id"`
+	Title              string         `json:"title"`
+	Description        string         `json:"description"`
+	Location           string         `json:"location"`
+	StartsAt           string         `json:"startsAt"`
+	Deadline           string         `json:"deadline"`
+	TeacherName        string         `json:"teacherName"`
+	EstimatedMinutes   int32          `json:"estimatedMinutes"`
+	AllowRepeat        bool           `json:"allowRepeat"`
+	ParticipationStart string         `json:"participationStart"`
+	ParticipationEnd   string         `json:"participationEnd"`
+	PositionsEnabled   bool           `json:"positionsEnabled"`
+	Positions          []TaskPosition `json:"positions"`
 }
 
 // ParticipantIdentity is an existing identity that a reviewer must explicitly confirm.
@@ -35,6 +38,7 @@ type ActivityParticipant struct {
 	CheckOut         string               `json:"checkOut"`
 	Minutes          int32                `json:"minutes"`
 	Status           string               `json:"status"`
+	Position         string               `json:"position"`
 	HasSignature     bool                 `json:"hasSignature"`
 	CanReview        bool                 `json:"canReview"`
 	CanEdit          bool                 `json:"canEdit"`
@@ -66,6 +70,7 @@ type InvitationForm struct {
 
 // InvitationSubmission is the information a participant submits without a login account.
 type InvitationSubmission struct {
+	PositionID      int32  `json:"positionId"`
 	Name            string `json:"name"`
 	StudentNumber   string `json:"studentNumber"`
 	VolunteerNumber string `json:"volunteerNumber"`

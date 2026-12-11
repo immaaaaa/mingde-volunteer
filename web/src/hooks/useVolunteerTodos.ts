@@ -15,7 +15,7 @@ export interface VolunteerTodoEntry {
 export interface VolunteerTodo {
   key: string;
   version: string;
-  kind: "approval" | "signature" | "returned" | "registrations" | "profile" | "backup" | "activity";
+  kind: "approval" | "signature" | "returned" | "registrations" | "profile" | "backup" | "activity" | "notice";
   title: string;
   detail: string;
   count: number;

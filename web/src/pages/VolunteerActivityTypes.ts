@@ -4,11 +4,25 @@ export interface ActivityInfo {
   description: string;
   location: string;
   startsAt: string;
+  deadline: string;
   teacherName: string;
   estimatedMinutes: number;
   allowRepeat: boolean;
   participationStart: string;
   participationEnd: string;
+  positionsEnabled: boolean;
+  positions: ActivityPosition[];
+}
+
+export interface ActivityPosition {
+  id: number;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  minutes: number;
+  capacity: number;
+  claimed: number;
+  claimedByMe: boolean;
 }
 
 export interface ActivityParticipant {
@@ -16,6 +30,7 @@ export interface ActivityParticipant {
   kind: "enrollment" | "invitation";
   studentId: number;
   name: string;
+  position: string;
   studentNumber: string;
   volunteerNumber: string;
   phone: string;
