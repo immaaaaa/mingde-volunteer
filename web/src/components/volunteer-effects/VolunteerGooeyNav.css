@@ -101,6 +101,12 @@
   border-color: transparent;
 }
 
+@media (hover: hover) {
+  :root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list button.gooey-nav__link:not([aria-current]):hover {
+    background: color-mix(in srgb, var(--mu-text) 7%, transparent);
+  }
+}
+
 .school-primary-nav-glass .mu-button-label {
   display: inline-flex;
   align-items: center;

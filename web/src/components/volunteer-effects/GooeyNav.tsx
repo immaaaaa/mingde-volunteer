@@ -774,6 +774,7 @@ const GooeyNav = ({
     };
 
     const onOver = (event: PointerEvent) => {
+      if (!settingsRef.current.hoverEffect) return;
       const item = (event.target as Element).closest<HTMLElement>("[data-gooey-index]");
       if (!item || !list.contains(item)) return;
       const index = Number(item.dataset.gooeyIndex);
@@ -790,6 +791,7 @@ const GooeyNav = ({
     };
 
     const onLeave = () => {
+      if (hover.index < 0) return;
       hover.index = -1;
       wake();
     };

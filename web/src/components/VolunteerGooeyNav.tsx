@@ -65,13 +65,13 @@ export default function VolunteerGooeyNav({
       activeTextColor={dark ? "#1c1c1c" : "#ffffff"}
       size="md"
       frame={!sidebar}
-      particleCount={reduced ? 0 : sidebar ? 32 : 8}
-      spread={sidebar ? 100 : 12}
+      particleCount={reduced ? 0 : sidebar ? 12 : 8}
+      spread={sidebar ? 24 : 12}
       animationTime={280}
       timeVariance={40}
-      gooeyness={sidebar ? 0.8 : 0.65}
+      gooeyness={sidebar ? 0.7 : 0.65}
       wobble={0.45}
-      hoverEffect={!reduced}
+      hoverEffect={!reduced && !sidebar}
       onChange={(index, _item, event) => choices[index].onClick?.(event as MouseEvent<HTMLButtonElement>)}
     />
   );
