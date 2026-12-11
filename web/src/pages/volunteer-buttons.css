@@ -159,8 +159,13 @@
   content: none;
 }
 
-/* A primary or destructive button keeps its colour: the glass is tinted in it. */
-:root:has(.school-shell, .school-auth) .school-glass-button-strong[data-glass-ready] > .mu-button {
-  color: var(--mu-text);
+/* The current page is marked on the glass, not by a second fill: every nav item is the same
+ * material, and the one you are on carries a wash inside its pill and a heavier label. */
+:root:has(.school-shell) .school-primary-nav .school-glass-button > .mu-button[aria-current="page"],
+:root:has(.school-shell) .school-primary-nav .school-glass-button[data-glass-ready] > .mu-button[aria-current="page"] {
+  background-color: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 16%));
+  border-color: transparent;
+  color: light-dark(var(--mu-text), #ffffff);
   font-weight: 600;
+  box-shadow: none;
 }
