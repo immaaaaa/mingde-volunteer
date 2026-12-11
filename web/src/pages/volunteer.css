@@ -1470,12 +1470,14 @@
   height: 2rem;
   min-height: 2rem;
 }
-.school-task-field-heading .school-glass-button,
-.school-task-field-heading button {
-  flex-shrink: 0;
-  height: 1.625rem;
+/* The action that copies one field into another sits under the field it fills, not in its label. */
+.school-field-action {
+  justify-self: start;
+  width: fit-content;
+  height: 1.75rem;
+  margin-top: 0.25rem;
 }
-.school-task-field-heading .school-glass-button > button {
+.school-field-action > button {
   height: 100%;
   padding: 0 0.625rem;
 }
