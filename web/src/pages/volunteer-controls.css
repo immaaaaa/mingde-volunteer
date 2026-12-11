@@ -132,6 +132,18 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
+      .school-theme-switch .mu-switch-thumb {
+        transition: transform 190ms cubic-bezier(0.34, 1.65, 0.55, 1);
+      }
+
+      .school-theme-switch .mu-switch:active:not(:disabled, [data-disabled]) .mu-switch-thumb {
+        transform: translateX(0) scale(1.12, 0.88);
+      }
+
+      .school-theme-switch .mu-switch:active:not(:disabled, [data-disabled]) .mu-switch-thumb[data-checked] {
+        transform: translateX(calc(var(--switch-w) - var(--switch-h))) scale(1.12, 0.88);
+      }
+
       @media (hover: hover) {
         :where(button, select, summary, .school-auth-link, .school-text-link, .school-participant-link):hover:not(
             :disabled,
