@@ -1,6 +1,7 @@
 import { Input } from "@usememos/ui";
 import { Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
@@ -75,7 +76,8 @@ function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeF
 
   return (
     <div className="school-report-sections">
-      <dl className="school-card school-report-summary">
+      <dl className="school-card school-report-summary" data-glass-host>
+        <SchoolGlass />
         <div>
           <dt>累计批准工时</dt>
           <dd>{formatHourTenths(data.totalApprovedHourTenths)}</dd>

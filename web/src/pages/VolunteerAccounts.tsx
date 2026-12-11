@@ -2,6 +2,7 @@ import { Button, Dialog, Input } from "@usememos/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVolunteerAccounts } from "@/hooks/useVolunteerDashboard";
@@ -20,7 +21,8 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
   const term = search.trim().toLowerCase();
   const accounts = data?.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(term)));
   return (
-    <section className="school-card mt-4">
+    <section className="school-card mt-4" data-glass-host>
+      <SchoolGlass />
       <h2 className="mu-label">已启用账号</h2>
       <Input
         type="search"

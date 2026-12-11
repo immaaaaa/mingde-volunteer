@@ -1,6 +1,7 @@
 import { Button, Dialog } from "@usememos/ui";
 import copy from "copy-to-clipboard";
 import { type FormEvent, useEffect, useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -326,7 +327,8 @@ export default function VolunteerDirectHours({
                 const row = rows.find((entry) => entry.id === student.studentId);
                 const current = existing(student.studentId);
                 return (
-                  <div key={student.studentId} className="school-card">
+                  <div key={student.studentId} className="school-card" data-glass-host>
+                    <SchoolGlass />
                     <label className="school-choice">
                       <input
                         type="checkbox"

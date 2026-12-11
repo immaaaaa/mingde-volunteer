@@ -1,6 +1,7 @@
 import { Button } from "@usememos/ui";
 import { ImagePlus, PenLine } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -219,7 +220,9 @@ export default function VolunteerTaskComposer({
       data-expanded={expanded}
       aria-label={task ? "修改任务" : "快捷发布任务"}
       onSubmit={submit}
+      data-glass-host
     >
+      <SchoolGlass />
       <div className="school-compose-title">
         <PenLine className="mu-icon" aria-hidden="true" />
         <label htmlFor={titleId} className="mu-visually-hidden">

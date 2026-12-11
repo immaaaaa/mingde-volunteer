@@ -638,6 +638,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Cards wear the same liquid glass as the login card: the glass layer is a child of the card and
+   paints inside its box, so the card becomes the stacking context it draws in. Until the first
+   glass frame lands the card keeps the surface above; `[data-glass-ready]` then drops it. */
+.school-card,
+.school-panel {
+  position: relative;
+  isolation: isolate;
+}
+
 .school-content > *,
 .school-grid > .school-card,
 .school-panel {

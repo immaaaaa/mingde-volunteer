@@ -1,5 +1,6 @@
 import { Button } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
@@ -63,7 +64,8 @@ export default function VolunteerHourRecordTable({
   return (
     <>
       {run && selectedRecords.length > 0 && (
-        <form key={selectedRecords[0].enrollmentId} className="school-card school-form" onSubmit={saveAttendance}>
+        <form key={selectedRecords[0].enrollmentId} className="school-card school-form" onSubmit={saveAttendance} data-glass-host>
+          <SchoolGlass />
           <h3>统一填写签到时间 · 已选 {selectedRecords.length} 人</h3>
           <label>
             签到时间（北京时间）

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch } from "@/lib/volunteer-http";
 
@@ -48,7 +49,9 @@ export default function VolunteerUpdate() {
           })
           .finally(() => setBusy(false));
       }}
+      data-glass-host
     >
+      <SchoolGlass />
       <h3>导入更新包</h3>
       <p>上传本系统对应服务器架构的 tar.gz 安装包，校验通过后自动安装重启。适用于已启用自动更新权限的 Linux systemd 部署。</p>
       {!availability && !availabilityError && <p role="status">正在检查服务器更新环境…</p>}

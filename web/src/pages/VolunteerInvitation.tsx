@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import { getErrorMessage } from "@/lib/error";
@@ -82,7 +83,8 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
 
   if (receipt !== undefined) {
     return (
-      <section className="school-card" role="status">
+      <section className="school-card" role="status" data-glass-host>
+        <SchoolGlass />
         <h2>已提交，等待教师确认</h2>
         <p>提交编号：{receipt}。批准后才会计入正式工时，请勿重复填写。</p>
       </section>
@@ -109,7 +111,9 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
         }
         if (!busy) setSigning(true);
       }}
+      data-glass-host
     >
+      <SchoolGlass />
       <h2>填写参与信息</h2>
       <p className="school-muted">无需注册账号。资料和签名仅用于本次活动的审核、工时记录与签到表。</p>
       <fieldset className="school-form school-activity-fields" disabled={busy}>
@@ -245,7 +249,8 @@ export default function VolunteerInvitation() {
       {!data && !error && <p role="status">正在读取活动信息…</p>}
       {data && token && (
         <>
-          <section className="school-card school-activity-summary">
+          <section className="school-card school-activity-summary" data-glass-host>
+            <SchoolGlass />
             <p className="school-muted">活动参与信息收集</p>
             <h1>{data.activity.title}</h1>
             <p className="school-description">{data.activity.description}</p>

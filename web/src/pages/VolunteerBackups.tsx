@@ -3,6 +3,7 @@ import { Button, Dialog } from "@usememos/ui";
 import { useEffect, useRef, useState } from "react";
 import { clearAccessToken } from "@/auth-state";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
@@ -97,7 +98,8 @@ export default function VolunteerBackups() {
     setPreview(value);
   }
   return (
-    <section id="school-backup-panel" className="school-card school-form school-backup-panel" aria-busy={busy}>
+    <section id="school-backup-panel" className="school-card school-form school-backup-panel" aria-busy={busy} data-glass-host>
+      <SchoolGlass />
       <h3>备份与恢复</h3>
       <p>完整保存账号、角色、活动、工时、审批记录、签名和活动附件。备份不包含应用程序，最大 1 GB。</p>
       <p className="school-muted">服务器备份不能防止磁盘损坏，请定期下载保存到电脑。备份包含账号及签名资料，请妥善保管。</p>

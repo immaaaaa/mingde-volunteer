@@ -1,0 +1,42 @@
+import { GlassLayer, type GlassOptics } from "@/components/liquid-glass/glass-layer";
+
+// A school card's glass. The numbers are CARD_OPTICS and DARK in
+// components/liquid-glass/glass-card.tsx, repeated here because GlassCard renders a div and the
+// school cards are sections, articles, forms and definition lists. Keep them in step.
+const CARD_OPTICS: GlassOptics = {
+  bendMode: "radial",
+  borderColor: "#000000",
+  borderAlpha: 0,
+  borderWidth: 0.95,
+  outlineColor: "#000000",
+  outlineAlpha: 0,
+  outlineWidth: 0.1,
+  frostMix: 1,
+  frostEdge: 1,
+  saturation: 1.5,
+  refraction: 1,
+  bendDepth: 0.7,
+  bendCurve: 12,
+  dispersion: 0,
+  magnify: 0,
+  light: 0,
+  cursorLight: false,
+  shadow: 0,
+  dark: {
+    tintColor: "#282828",
+    tint: 0.62,
+    borderColor: "#ffffff",
+    borderAlpha: 0.45,
+    outlineColor: "#000000",
+    outlineAlpha: 0.17,
+  },
+};
+
+/**
+ * The glass of a school card. Goes as the first child of an element marked `data-glass-host`;
+ * the host keeps its own CSS surface until the first glass frame lands, then the engine's
+ * `[data-glass-ready]` rules drop the host's fill, edge and shadow.
+ */
+export function SchoolGlass({ live = false }: { live?: boolean }) {
+  return <GlassLayer material="clear" tint={0.85} blur={3} live={live} swell={false} optics={CARD_OPTICS} />;
+}
