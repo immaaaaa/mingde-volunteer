@@ -11,7 +11,9 @@ the supplied preset (`colors`, `count`, `ringRadius`, `ambient`, `lerpSpeed`, â€
 the pixel ratio, follows the live theme and reduced-motion setting (motion, rotation,
 pointer interaction and the click burst switch off, the field stays static), and leaves
 the field outside the pointer hit area through `.school-particle-field`. The renderer
-pauses when hidden and releases its observers, listeners and GPU resources on unmount.
+preserves its WebGL drawing buffer so liquid-glass snapshots can read the particles
+between frames and when reduced motion leaves the field still. It pauses when hidden
+and releases its observers, listeners and GPU resources on unmount.
 
 `GlideSelect.css` and `../VolunteerSelect.tsx` adapt React Bits' Glide Select corner
 popup and translated highlight pill to the existing `@usememos/ui` Select:

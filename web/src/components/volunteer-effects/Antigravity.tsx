@@ -443,6 +443,8 @@ const Antigravity = ({
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
+      // Glass surfaces sample this canvas after its frame has been presented.
+      preserveDrawingBuffer: true,
       antialias: false,
       depth: false,
       stencil: false,
