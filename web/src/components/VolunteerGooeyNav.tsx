@@ -1,9 +1,11 @@
 import { Children, Fragment, isValidElement, type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import { SchoolGlass } from "@/components/SchoolGlass";
 import GooeyNav from "@/components/volunteer-effects/GooeyNav";
 import "./volunteer-effects/VolunteerGooeyNav.css";
 
 interface Choice {
   children: ReactNode;
+  icon?: ReactNode;
   "aria-current"?: string;
   "aria-pressed"?: boolean;
   disabled?: boolean;
@@ -15,10 +17,12 @@ export default function VolunteerGooeyNav({
   children,
   "aria-label": label,
   selectionMode = "navigation",
+  variant = "inline",
 }: {
   children: ReactNode;
   "aria-label": string;
   selectionMode?: "navigation" | "toggle";
+  variant?: "inline" | "sidebar";
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -47,19 +51,19 @@ export default function VolunteerGooeyNav({
     };
   }, []);
 
-  return (
+  const navigation = (
     <GooeyNav
       key={reduced ? "still" : "motion"}
-      className="school-gooey-nav"
+      className={`school-gooey-nav${variant === "sidebar" ? " school-nav school-primary-nav" : ""}`}
       ariaLabel={label}
       selectionMode={selectionMode}
-      items={choices.map((choice) => ({ label: choice.children, disabled: choice.disabled }))}
+      items={choices.map((choice) => ({ label: choice.children, icon: choice.icon, disabled: choice.disabled }))}
       activeIndex={active}
       theme={dark ? "dark" : "light"}
       color={dark ? "#e5e5e5" : "#526b91"}
       activeTextColor={dark ? "#1c1c1c" : "#ffffff"}
       size="md"
-      frame
+      frame={variant !== "sidebar"}
       particleCount={reduced ? 0 : 8}
       spread={12}
       animationTime={280}
@@ -69,5 +73,14 @@ export default function VolunteerGooeyNav({
       hoverEffect={!reduced}
       onChange={(index, _item, event) => choices[index].onClick?.(event as MouseEvent<HTMLButtonElement>)}
     />
+  );
+
+  return variant === "sidebar" ? (
+    <div className="school-primary-nav-glass" data-glass-host>
+      <SchoolGlass />
+      {navigation}
+    </div>
+  ) : (
+    navigation
   );
 }

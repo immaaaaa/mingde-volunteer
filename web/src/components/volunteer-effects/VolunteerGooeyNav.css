@@ -50,3 +50,89 @@
     padding-inline: 12px;
   }
 }
+
+/* The primary menu is one glass surface, with GooeyNav moving its selected pill. */
+:root:has(.school-shell) .school-primary-nav-glass {
+  position: relative;
+  isolation: isolate;
+  align-self: start;
+  min-width: 0;
+  padding: 0.4rem;
+  border: 1px solid var(--mu-line);
+  border-radius: 1.25rem;
+  background: var(--mu-surface);
+}
+
+:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav.school-nav.school-primary-nav {
+  position: relative;
+  top: auto;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.school-primary-nav-glass .gooey-nav__stage,
+.school-primary-nav-glass .gooey-nav__list,
+.school-primary-nav-glass .gooey-nav__item {
+  width: 100%;
+}
+
+.school-primary-nav-glass .gooey-nav__list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link {
+  width: 100%;
+  min-height: 52px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 18px;
+  background: transparent;
+  box-shadow: none;
+}
+
+:root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link:not(:focus-visible) {
+  border-color: transparent;
+}
+
+.school-primary-nav-glass .mu-button-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (min-width: 850px) {
+  :root:has(.school-shell) .school-primary-nav-glass {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+@media (max-width: 849px) {
+  .school-primary-nav-glass .gooey-nav__list {
+    flex-direction: row;
+    gap: 0.2rem;
+  }
+
+  .school-primary-nav-glass .gooey-nav__item {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  :root:has(.school-shell) .school-primary-nav-glass .school-gooey-nav .gooey-nav__list .gooey-nav__link {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 64px;
+    padding: 10px 2px;
+  }
+
+  .school-primary-nav-glass .mu-button-label {
+    flex-direction: column;
+    gap: 6px;
+  }
+}

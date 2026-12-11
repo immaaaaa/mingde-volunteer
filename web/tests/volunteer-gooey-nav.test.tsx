@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
@@ -90,4 +91,32 @@ it("keeps the selection through live theme and reduced-motion changes and unsubs
   expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
   if (originalTheme === undefined) delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = originalTheme;
+});
+
+it("keeps sidebar icons and moves the current page within one glass host", () => {
+  function Sidebar() {
+    const [page, setPage] = useState("tasks");
+    return (
+      <VolunteerGooeyNav variant="sidebar" aria-label="校务功能">
+        <Button
+          icon={<span data-testid="tasks-icon" />}
+          aria-current={page === "tasks" ? "page" : undefined}
+          onClick={() => setPage("tasks")}
+        >
+          任务广场
+        </Button>
+        <button aria-current={page === "hours" ? "page" : undefined} onClick={() => setPage("hours")}>
+          义工时
+        </button>
+      </VolunteerGooeyNav>
+    );
+  }
+  const { container } = render(<Sidebar />);
+  const nav = screen.getByRole("navigation", { name: "校务功能" });
+  expect(nav.closest("[data-glass-host]")).toHaveClass("school-primary-nav-glass");
+  expect(container.querySelectorAll(".school-primary-nav-glass")).toHaveLength(1);
+  expect(screen.getAllByTestId("tasks-icon")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "义工时" }));
+  expect(screen.getByRole("button", { name: "义工时" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("button", { name: "任务广场" })).not.toHaveAttribute("aria-current");
 });

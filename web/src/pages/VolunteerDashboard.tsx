@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Dialog } from "@usememos/ui";
+import { Button, Dialog } from "@usememos/ui";
 import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -909,17 +909,17 @@ export default function VolunteerDashboard() {
         </div>
       </header>
       <div className="school-workspace">
-        <nav className="school-nav school-primary-nav" aria-label="校务功能">
+        <VolunteerGooeyNav variant="sidebar" aria-label="校务功能">
           {tabs.map(([key, label]) => {
             const Icon = tabIcons[key];
             return (
-              <SchoolGlassButton
+              <Button
                 key={key}
                 variant="ghost"
                 icon={<Icon className="mu-icon" aria-hidden="true" />}
                 type="button"
                 aria-current={key === tab ? "page" : undefined}
-                onClick={(event) => {
+                onClick={() => {
                   const changePage = () => {
                     setTab(key);
                     setTodoTarget(undefined);
@@ -927,15 +927,6 @@ export default function VolunteerDashboard() {
                   };
                   if (key === tab) return;
                   if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                    const previous = event.currentTarget.parentElement?.querySelector('[aria-current="page"]')?.getBoundingClientRect();
-                    const next = event.currentTarget.getBoundingClientRect();
-                    if (previous) {
-                      document.documentElement.style.setProperty(
-                        "--school-navigation-from",
-                        `translate(${previous.x}px, ${previous.y}px) scale(${previous.width / next.width}, ${previous.height / next.height})`,
-                      );
-                      document.documentElement.style.setProperty("--school-navigation-to", `translate(${next.x}px, ${next.y}px)`);
-                    }
                     document.startViewTransition(() => flushSync(changePage));
                   } else {
                     changePage();
@@ -954,10 +945,10 @@ export default function VolunteerDashboard() {
                       : (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length}
                   </span>
                 )}
-              </SchoolGlassButton>
+              </Button>
             );
           })}
-        </nav>
+        </VolunteerGooeyNav>
         <main className="school-main">
           <div className="school-page-title">
             <div>
