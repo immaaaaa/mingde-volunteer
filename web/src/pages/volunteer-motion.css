@@ -151,11 +151,6 @@
   color: var(--mu-text-secondary);
 }
 
-.school-service-journey li > svg {
-  margin-inline-start: auto;
-  color: var(--school-accent-text);
-}
-
 .school-auth .school-panel {
   view-transition-name: school-main;
 }

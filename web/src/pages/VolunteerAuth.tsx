@@ -1,5 +1,5 @@
 import { Button } from "@usememos/ui";
-import { ArrowUpRight, CalendarDays, Check, Clock3 } from "lucide-react";
+import { CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
@@ -152,7 +152,6 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
               <em className="school-journey-en">Discover</em>
               <p>找到适合自己的服务机会</p>
             </div>
-            <ArrowUpRight className="mu-icon" aria-hidden="true" />
           </li>
           <li>
             <span>
