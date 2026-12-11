@@ -93,14 +93,7 @@
   line-height: 1.8;
 }
 
-.school-auth-footnote-en {
-  display: block;
-  margin-top: 0.25rem;
-  opacity: 0.8;
-}
-
-.school-auth-intro,
-.school-auth-footnote {
+.school-auth-intro {
   color: var(--mu-text-secondary);
   line-height: 1.8;
 }
@@ -321,8 +314,7 @@
   .school-auth-story h2 {
     margin: 0.75rem 0;
   }
-  .school-service-journey,
-  .school-auth-footnote {
+  .school-service-journey {
     display: none;
   }
 }

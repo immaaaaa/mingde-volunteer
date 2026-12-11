@@ -148,8 +148,6 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           )}
         </h2>
         <p className="school-auth-headline-cn">让每一份热心，都有迹可循。</p>
-        <p className="school-auth-intro-en mu-body">One sign-up, one record, one more hour given to something that matters.</p>
-        <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
         <ol className="school-service-journey">
           <li>
             <span>
@@ -179,10 +177,8 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             </div>
           </li>
         </ol>
-        <p className="school-auth-footnote mu-caption">
-          每一次参与，都是书院共同的成长。
-          <span className="school-auth-footnote-en">Every hour you give becomes part of the college's story.</span>
-        </p>
+        <p className="school-auth-intro-en mu-body">One sign-up, one record, one more hour given to something that matters.</p>
+        <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
       </aside>
       <GlassCard
         className="school-panel school-glass-panel"
