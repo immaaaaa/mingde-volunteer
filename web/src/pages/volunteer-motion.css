@@ -137,8 +137,8 @@
 
 .school-report-nav button[aria-current="page"] {
   color: var(--mu-on-primary);
-  background: var(--mu-primary);
-  border-color: var(--mu-primary);
+  background: light-dark(#245ac4, var(--mu-primary));
+  border-color: light-dark(#245ac4, var(--mu-primary));
 }
 
 .school-card-title h3 a {
