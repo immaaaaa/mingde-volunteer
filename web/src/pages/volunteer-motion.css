@@ -198,13 +198,13 @@
 
 .school-shell :is(input, textarea, select):not(.mu-input):not(.mu-input-field):focus-visible,
 .school-auth :is(input, textarea, select):not(.mu-input):not(.mu-input-field):focus-visible {
-  outline: 2px solid var(--school-accent);
+  outline: 2px solid var(--mu-focus);
   outline-offset: 3px;
 }
 
 .school-shell :is(.school-text-link, .school-card-title a):focus-visible,
 .school-auth .school-auth-link:focus-visible {
-  outline: 2px solid var(--school-accent);
+  outline: 2px solid var(--mu-focus);
   outline-offset: 4px;
   border-radius: 4px;
 }

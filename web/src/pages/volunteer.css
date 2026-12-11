@@ -310,8 +310,18 @@
   --mu-primary: var(--school-accent);
   --mu-primary-hover: light-dark(#404040, #ffffff);
   --mu-on-primary: light-dark(#ffffff, #1c1c1c);
-  --mu-focus: var(--school-accent);
+  --mu-focus: var(--school-navigation-selected);
   --school-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root:has(.school-shell, .school-auth) select option {
+  color: var(--mu-text);
+  background-color: var(--mu-surface);
+}
+
+:root:has(.school-shell, .school-auth) select option:checked {
+  color: var(--mu-on-primary);
+  background-color: var(--school-navigation-selected);
 }
 
 :root:has(.school-shell, .school-auth)
