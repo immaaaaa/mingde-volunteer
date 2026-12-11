@@ -24,7 +24,7 @@ const CARD_OPTICS: GlassOptics = {
   shadow: 0,
   dark: {
     tintColor: "#282828",
-    tint: 0.62,
+    tint: 0.47,
     borderColor: "#ffffff",
     borderAlpha: 0.45,
     outlineColor: "#000000",
@@ -38,5 +38,5 @@ const CARD_OPTICS: GlassOptics = {
  * `[data-glass-ready]` rules drop the host's fill, edge and shadow.
  */
 export function SchoolGlass({ live = false }: { live?: boolean }) {
-  return <GlassLayer material="clear" tint={0.85} blur={3} live={live} swell={false} optics={CARD_OPTICS} />;
+  return <GlassLayer material="clear" tint={0.7} blur={3} live={live} swell={false} optics={CARD_OPTICS} />;
 }
