@@ -3,6 +3,7 @@ import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassField } from "@/components/SchoolGlassField";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import VolunteerSelect from "@/components/VolunteerSelect";
@@ -189,19 +190,21 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
         </div>
         <div>
           <label htmlFor="volunteer-overview-search">搜索记录</label>
-          <Input
-            id="volunteer-overview-search"
-            type="search"
-            prefix={<Search className="mu-icon" aria-hidden="true" />}
-            placeholder="输入学号、姓名或活动名称"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
+          <SchoolGlassField>
+            <Input
+              id="volunteer-overview-search"
+              type="search"
+              prefix={<Search className="mu-icon" aria-hidden="true" />}
+              placeholder="输入学号、姓名或活动名称"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
 
-              setSelectedDate("");
-              setShowAll(false);
-            }}
-          />
+                setSelectedDate("");
+                setShowAll(false);
+              }}
+            />
+          </SchoolGlassField>
         </div>
       </div>
       <dl className="school-overview-summary">

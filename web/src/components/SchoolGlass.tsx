@@ -42,7 +42,18 @@ const CARD_OPTICS: GlassOptics = {
  * picture when the glass itself moves (a scroll, a resize, the pointer). Left still, the frost
  * would hold the first frame forever, so cards read the page again while the field runs.
  */
-export function SchoolGlass({ live = true }: { live?: boolean }) {
+export function SchoolGlass({
+  live = true,
+  tint = 0.55,
+  blur = 3,
+  optics,
+}: {
+  live?: boolean;
+  tint?: number;
+  blur?: number;
+  /** Yours over the card's own: a field adds a hairline so it reads on a card of the same glass. */
+  optics?: GlassOptics;
+}) {
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
@@ -53,5 +64,6 @@ export function SchoolGlass({ live = true }: { live?: boolean }) {
   }, []);
 
   // A still field makes a still picture right: no reason to repaint then.
-  return <GlassLayer material="clear" tint={0.55} blur={3} live={live && !reduced} swell={false} optics={CARD_OPTICS} />;
+  const glass: GlassOptics = optics ? { ...CARD_OPTICS, ...optics, dark: { ...CARD_OPTICS.dark, ...optics.dark } } : CARD_OPTICS;
+  return <GlassLayer material="clear" tint={tint} blur={blur} live={live && !reduced} swell={false} optics={glass} />;
 }

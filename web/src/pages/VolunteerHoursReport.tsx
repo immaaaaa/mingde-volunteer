@@ -2,6 +2,7 @@ import { Input } from "@usememos/ui";
 import { Search } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassField } from "@/components/SchoolGlassField";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
@@ -40,13 +41,15 @@ function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat
     <>
       <label className="school-report-filter">
         <span>搜索记录</span>
-        <Input
-          type="search"
-          prefix={<Search className="mu-icon" aria-hidden="true" />}
-          placeholder="任务、学生、学号、义工号、班级或教师"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <SchoolGlassField>
+          <Input
+            type="search"
+            prefix={<Search className="mu-icon" aria-hidden="true" />}
+            placeholder="任务、学生、学号、义工号、班级或教师"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </SchoolGlassField>
       </label>
       <div className="school-report-filter">
         <label htmlFor="volunteer-record-status">状态</label>
