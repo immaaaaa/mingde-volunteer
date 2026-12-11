@@ -1,5 +1,6 @@
 import { Input } from "@usememos/ui";
 import { type ReactNode, useState } from "react";
+import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -137,7 +138,7 @@ export default function VolunteerHoursReport({
   const [view, setView] = useState<"overview" | "all" | "approved" | "review">(initialView);
   return (
     <>
-      <nav className="school-nav school-report-nav" aria-label="义工时子栏">
+      <VolunteerGooeyNav aria-label="义工时子栏">
         <button type="button" aria-current={view === "overview" ? "page" : undefined} onClick={() => setView("overview")}>
           活动总览
         </button>
@@ -150,7 +151,7 @@ export default function VolunteerHoursReport({
         <button type="button" aria-current={view === "approved" ? "page" : undefined} onClick={() => setView("approved")}>
           已批准统计
         </button>
-      </nav>
+      </VolunteerGooeyNav>
       {view === "overview" && <VolunteerHoursOverview dateFormatter={dateFormatter} run={run} />}
       {view === "all" && <AllRecords dateFormatter={dateFormatter} run={run} />}
       {view === "approved" && <ApprovedRecords dateFormatter={dateFormatter} run={run} />}

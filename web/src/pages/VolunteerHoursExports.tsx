@@ -1,6 +1,7 @@
 import { Button, Field, Input } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { volunteerServiceClient as api } from "@/connect";
 import { useVolunteerHoursExports } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -68,7 +69,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
 
   return (
     <div className="school-report-sections">
-      <div className="school-actions" role="group" aria-label="归档视图">
+      <VolunteerGooeyNav aria-label="归档视图" selectionMode="toggle">
         <Button variant={showRecycle ? "neutral" : "primary"} aria-pressed={!showRecycle} onClick={() => setShowRecycle(false)}>
           导出批次
         </Button>
@@ -82,7 +83,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
         >
           回收站
         </Button>
-      </div>
+      </VolunteerGooeyNav>
       {!showRecycle && (
         <form className="school-card school-form" onSubmit={(event) => event.preventDefault()}>
           <h2 className="mu-label">月度义工时材料</h2>

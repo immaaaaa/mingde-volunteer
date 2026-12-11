@@ -1,0 +1,73 @@
+import { Children, Fragment, isValidElement, type MouseEvent, type ReactNode, useEffect, useState } from "react";
+import GooeyNav from "@/components/volunteer-effects/GooeyNav";
+import "./volunteer-effects/VolunteerGooeyNav.css";
+
+interface Choice {
+  children: ReactNode;
+  "aria-current"?: string;
+  "aria-pressed"?: boolean;
+  disabled?: boolean;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
+}
+
+/** Applies GooeyNav to existing adjacent choices without changing their selection handlers. */
+export default function VolunteerGooeyNav({
+  children,
+  "aria-label": label,
+  selectionMode = "navigation",
+}: {
+  children: ReactNode;
+  "aria-label": string;
+  selectionMode?: "navigation" | "toggle";
+}) {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+  const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const choices: Choice[] = [];
+  const collect = (nodes: ReactNode) => {
+    Children.forEach(nodes, (node) => {
+      if (!isValidElement<Choice>(node)) return;
+      if (node.type === Fragment) collect(node.props.children);
+      else choices.push(node.props);
+    });
+  };
+  collect(children);
+  const active = choices.findIndex((choice) => choice["aria-current"] === "page" || choice["aria-pressed"] === true);
+  if (active < 0) throw new Error("VolunteerGooeyNav requires an active choice.");
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateTheme = () => setDark(document.documentElement.dataset.theme === "dark");
+    const updateMotion = () => setReduced(motion.matches);
+    const observer = new MutationObserver(updateTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    motion.addEventListener("change", updateMotion);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", updateMotion);
+    };
+  }, []);
+
+  return (
+    <GooeyNav
+      key={reduced ? "still" : "motion"}
+      className="school-gooey-nav"
+      ariaLabel={label}
+      selectionMode={selectionMode}
+      items={choices.map((choice) => ({ label: choice.children, disabled: choice.disabled }))}
+      activeIndex={active}
+      theme={dark ? "dark" : "light"}
+      color={dark ? "#e5e5e5" : "#526b91"}
+      activeTextColor={dark ? "#1c1c1c" : "#ffffff"}
+      size="md"
+      frame
+      particleCount={reduced ? 0 : 8}
+      spread={12}
+      animationTime={280}
+      timeVariance={40}
+      gooeyness={0.65}
+      wobble={0.45}
+      hoverEffect={!reduced}
+      onChange={(index, _item, event) => choices[index].onClick?.(event as MouseEvent<HTMLButtonElement>)}
+    />
+  );
+}

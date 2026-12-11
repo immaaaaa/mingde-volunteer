@@ -1,0 +1,52 @@
+:root:has(.school-shell) .school-gooey-nav {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 16px;
+  isolation: isolate;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  border: 1px solid var(--mu-line);
+  border-radius: 16px;
+  background: var(--mu-surface);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root:has(.school-shell) .school-gooey-nav.gooey-nav .gooey-nav__list .gooey-nav__link {
+  position: relative;
+  min-height: 40px;
+  height: auto;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--mu-text);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-family: var(--mu-font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+:root:has(.school-shell) .school-gooey-nav.gooey-nav .gooey-nav__list--active .gooey-nav__link {
+  color: var(--gn-active-ink);
+}
+
+:root:has(.school-shell) .school-gooey-nav.gooey-nav .gooey-nav__list .gooey-nav__link:focus-visible {
+  border-color: var(--mu-focus);
+}
+
+.school-gooey-nav .gooey-nav__list--active .school-pending-badge {
+  color: var(--gn-active-ink);
+}
+
+@media (max-width: 849px), (pointer: coarse) {
+  :root:has(.school-shell) .school-gooey-nav.gooey-nav .gooey-nav__list .gooey-nav__link {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+}

@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { volunteerServiceClient as api } from "@/connect";
@@ -994,7 +995,7 @@ export default function VolunteerDashboard() {
             {tab === "records" && student && (
               <>
                 {
-                  <nav className="school-nav school-report-nav" aria-label="义工时子栏">
+                  <VolunteerGooeyNav aria-label="义工时子栏">
                     <button
                       type="button"
                       aria-current={studentHoursView === "mine" ? "page" : undefined}
@@ -1027,7 +1028,7 @@ export default function VolunteerDashboard() {
                         </button>
                       </>
                     )}
-                  </nav>
+                  </VolunteerGooeyNav>
                 }
                 {studentHoursView === "request" ? (
                   <VolunteerStudentRequest run={run} />

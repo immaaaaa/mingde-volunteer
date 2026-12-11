@@ -22,3 +22,10 @@ https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Micro/GlideSele
 The same `ReactBits-LICENSE.md` applies. Base UI supplies keyboard navigation,
 disabled items, required fields, form values, collision handling and portal placement.
 Existing school option labels and selection handlers are retained.
+
+`GooeyNav.tsx` and `GooeyNav.css` come from React Bits:
+https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Components/GooeyNav
+The same `ReactBits-LICENSE.md` applies. The school adapter retains the existing
+choice labels, counts and click callbacks, uses package Buttons, supports controlled
+selection and toggle groups, and follows live theme/reduced-motion changes. The
+selection animation settles within 400 ms; large backdrop blurs are removed.

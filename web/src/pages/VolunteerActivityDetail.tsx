@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
@@ -601,7 +602,7 @@ export default function VolunteerActivityDetail() {
             <div id="school-activity-entry">
               {adding && data.canAdd && (
                 <section className="school-activity-add">
-                  <div className="school-entry-tabs" role="group" aria-label="录入方式">
+                  <VolunteerGooeyNav aria-label="录入方式" selectionMode="toggle">
                     <Button
                       aria-pressed={mode === "direct"}
                       variant={mode === "direct" ? "primary" : "ghost"}
@@ -618,7 +619,7 @@ export default function VolunteerActivityDetail() {
                         其他人员 · 邀请填写
                       </Button>
                     )}
-                  </div>
+                  </VolunteerGooeyNav>
                   {mode === "invite" && data.activity.positionsEnabled && (
                     <p className="school-entry-note school-muted">该活动已开启岗位分配，邀请填写时需选择岗位；岗位名额满后不能提交。</p>
                   )}

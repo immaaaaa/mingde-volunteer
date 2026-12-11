@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { schoolFetch } from "@/lib/volunteer-http";
 import VolunteerActivityDetail from "@/pages/VolunteerActivityDetail";
 
@@ -77,6 +77,8 @@ function mount() {
   return client;
 }
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => Object.assign(new EventTarget(), { matches: false }));
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   management.role = "teacher";
   management.task.canEdit = true;
   management.task.hidden = false;
@@ -84,6 +86,11 @@ beforeEach(() => {
   delete (detail.activity as typeof detail.activity & { positionsEnabled?: boolean }).positionsEnabled;
   Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(schoolFetch).mockImplementation(async () => ({ json: async () => detail }) as Response);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("activity participants", () => {
