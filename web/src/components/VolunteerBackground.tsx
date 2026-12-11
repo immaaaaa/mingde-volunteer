@@ -8,18 +8,23 @@ import Antigravity from "@/components/volunteer-effects/Antigravity";
  */
 export default function VolunteerBackground() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 849px)").matches);
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
+    const viewport = window.matchMedia("(max-width: 849px)");
+    const updateViewport = () => setMobile(viewport.matches);
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const updateTheme = () => setDark(document.documentElement.dataset.theme === "dark");
     const updateMotion = () => setReduced(motion.matches);
     const observer = new MutationObserver(updateTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     motion.addEventListener("change", updateMotion);
+    viewport.addEventListener("change", updateViewport);
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", updateMotion);
+      viewport.removeEventListener("change", updateViewport);
     };
   }, []);
 
@@ -27,7 +32,7 @@ export default function VolunteerBackground() {
     <div className="school-particle-field" aria-hidden="true">
       <Antigravity
         colors={["#1d50a2", "#263243"]}
-        count={3600}
+        count={mobile ? 1000 : 3600}
         magnetRadius={6}
         ringRadius={14.5}
         particleSize={0.3}

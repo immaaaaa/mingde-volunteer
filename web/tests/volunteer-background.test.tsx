@@ -92,3 +92,19 @@ it.each(["signup", "setup"])("keeps the particle field on %s", (mode) => {
   );
   expect(screen.getByTestId("antigravity")).toBeInTheDocument();
 });
+
+it("updates particle count when the viewport crosses the mobile breakpoint", () => {
+  const viewport = Object.assign(new EventTarget(), { matches: true });
+  const motion = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", (query: string) => (query.includes("max-width") ? viewport : motion));
+  const remove = vi.spyOn(viewport, "removeEventListener");
+  const { unmount } = render(<VolunteerBackground />);
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "1000");
+  act(() => {
+    viewport.matches = false;
+    viewport.dispatchEvent(new Event("change"));
+  });
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "3600");
+  unmount();
+  expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+});
