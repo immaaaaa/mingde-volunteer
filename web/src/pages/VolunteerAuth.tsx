@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
+import VolunteerAuthBackground from "@/components/VolunteerAuthBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import { userServiceClient, volunteerServiceClient } from "@/connect";
@@ -102,6 +103,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
 
   return (
     <main className="school-auth">
+      {!signup && !setup && <VolunteerAuthBackground />}
       <aside className="school-auth-story" aria-label="志愿服务">
         <p className="school-eyebrow mu-label">明德书院 · 志愿服务</p>
         <h2>

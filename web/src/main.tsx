@@ -12,7 +12,6 @@ import "./pages/volunteer-controls.css";
 import "./pages/volunteer-glass.css";
 import { Toast, Tooltip } from "@usememos/ui";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import VolunteerBackground from "@/components/VolunteerBackground";
 import { refreshAccessToken } from "@/connect";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { InstanceProvider, useInstance } from "@/contexts/InstanceContext";
@@ -74,7 +73,6 @@ function Main() {
             <Tooltip.Provider>
               <AppInitializer>
                 <Toast.Provider toastManager={toast}>
-                  <VolunteerBackground />
                   <RouterProvider router={router} />
                   <ToastViewport />
                 </Toast.Provider>

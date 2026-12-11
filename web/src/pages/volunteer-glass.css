@@ -3,20 +3,6 @@
  * MIT notice: ../components/volunteer-effects/LeiBox-LICENSE.
  * Existing Base UI controls retain their semantics; no per-button WebGL renderer.
  */
-.school-particle-background {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--school-canvas);
-}
-
-.school-shell,
-.school-auth {
-  position: relative;
-  background: transparent;
-}
-
 :root:has(.school-shell, .school-auth) {
   --school-glass-fill: light-dark(rgb(255 255 255 / 65%), rgb(255 255 255 / 9%));
   --school-glass-rim: light-dark(rgb(255 255 255 / 95%), rgb(255 255 255 / 26%));
