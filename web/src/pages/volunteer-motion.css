@@ -109,6 +109,19 @@
   text-decoration: none;
 }
 
+.school-nav:is(.school-primary-nav, .school-report-nav) button {
+  --mu-row-font-size: 14px;
+  --mu-row-line-height: 20px;
+  font-family: var(--mu-font-sans);
+  font-size: var(--mu-row-font-size);
+  line-height: var(--mu-row-line-height);
+  font-weight: 500;
+}
+
+.school-nav:is(.school-primary-nav, .school-report-nav) button[aria-current="page"] {
+  font-weight: 600;
+}
+
 .school-primary-nav button {
   min-height: 48px;
   justify-content: flex-start;
@@ -137,8 +150,8 @@
 
 .school-report-nav button[aria-current="page"] {
   color: var(--mu-on-primary);
-  background: light-dark(#245ac4, var(--mu-primary));
-  border-color: light-dark(#245ac4, var(--mu-primary));
+  background: var(--school-navigation-selected);
+  border-color: var(--school-navigation-selected);
 }
 
 .school-card-title h3 a {
@@ -227,9 +240,11 @@
     background: var(--mu-surface);
     border-color: var(--mu-line);
   }
-  .school-nav.school-primary-nav button {
+  .school-nav:is(.school-primary-nav, .school-report-nav) button {
     --mu-row-font-size: 13px;
     --mu-row-line-height: 18px;
+  }
+  .school-nav.school-primary-nav button {
     flex-direction: column;
     justify-content: center;
     min-width: 0;
@@ -242,7 +257,7 @@
     flex-shrink: 0;
   }
   .school-nav.school-primary-nav button[aria-current="page"] {
-    background: var(--school-accent-soft);
+    background: var(--school-navigation-selected);
     box-shadow: none;
   }
   .school-nav .school-pending-badge {
