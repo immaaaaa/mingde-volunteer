@@ -1,0 +1,145 @@
+/* Standalone counterpart to React Bits GooeyNav. Geometry stays in volunteer-controls.css.
+ * Only transform and opacity animate; decorative droplets never receive pointer events.
+ */
+:root:has(.school-shell, .school-auth) {
+  --school-button-wash: light-dark(rgb(82 107 145 / 12%), rgb(255 255 255 / 10%));
+  --school-button-drop: light-dark(rgb(82 107 145 / 45%), rgb(229 229 229 / 45%));
+
+  :is(.school-shell, .school-auth, .mu-dialog-popup, .mu-menu-popup, .mu-select-popup, .mu-popover-popup, .mu-drawer-popup, .mu-toast) {
+    :is(
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        summary,
+        .school-auth-link,
+        .school-text-link,
+        .school-participant-link
+      ) {
+      position: relative;
+      isolation: isolate;
+      border-radius: 999px;
+      background-color: var(--mu-key);
+      background-image: none;
+      box-shadow: none;
+      transition:
+        transform 180ms cubic-bezier(0.34, 1.5, 0.55, 1),
+        opacity 160ms ease;
+    }
+
+    :is(button[aria-current="page"], button[aria-pressed="true"]) {
+      background-color: var(--school-navigation-selected);
+      color: var(--mu-on-primary);
+    }
+
+    button.mu-button-danger {
+      --school-button-wash: var(--mu-danger-soft);
+      --school-button-drop: var(--mu-danger);
+      background-color: var(--mu-danger-key);
+      color: var(--mu-danger);
+    }
+
+    :is(button, summary, a):focus-visible {
+      border-color: var(--mu-focus);
+    }
+
+    :is(
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        summary,
+        .school-auth-link,
+        .school-text-link,
+        .school-participant-link
+      )::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--school-button-wash);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.8, 0.7);
+    }
+
+    :is(
+        button:not([role="switch"], [role="checkbox"], [role="radio"], .gooey-nav__link),
+        .school-auth-link,
+        .school-text-link,
+        .school-participant-link
+      )::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: -1;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      color: var(--school-button-drop);
+      box-shadow:
+        -12px 0 currentColor,
+        12px 0 currentColor,
+        0 -12px currentColor,
+        0 12px currentColor,
+        -9px -9px currentColor,
+        9px -9px currentColor,
+        -9px 9px currentColor,
+        9px 9px currentColor;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(1.2);
+    }
+
+    :is(button, summary, a):is(:disabled, [data-disabled], [aria-disabled="true"], [data-loading]) {
+      box-shadow: none;
+      transform: none;
+    }
+
+    :is(button, summary, a):is(:disabled, [data-disabled], [aria-disabled="true"], [data-loading])::before,
+    :is(button, a):is(:disabled, [data-disabled], [aria-disabled="true"], [data-loading])::after {
+      content: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :is(button, summary, .school-auth-link, .school-text-link, .school-participant-link)::before,
+      :is(button, .school-auth-link, .school-text-link, .school-participant-link)::after {
+        transition:
+          transform 180ms cubic-bezier(0.34, 1.5, 0.55, 1),
+          opacity 160ms ease;
+      }
+
+      @media (hover: hover) {
+        :is(button, summary, .school-auth-link, .school-text-link, .school-participant-link):hover:not(
+            :disabled,
+            [data-disabled],
+            [aria-disabled="true"],
+            [data-loading]
+          ) {
+          transform: scale(1.015);
+        }
+
+        :is(button, summary, .school-auth-link, .school-text-link, .school-participant-link):hover::before {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      :is(button, summary, .school-auth-link, .school-text-link, .school-participant-link):active:not(
+          :disabled,
+          [data-disabled],
+          [aria-disabled="true"],
+          [data-loading]
+        ) {
+        transform: scale(0.97);
+        box-shadow: none;
+      }
+
+      :is(button, summary, .school-auth-link, .school-text-link, .school-participant-link):active::before {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      :is(button, .school-auth-link, .school-text-link, .school-participant-link):active::after {
+        opacity: 0.65;
+        transform: translate(-50%, -50%) scale(0.7);
+      }
+    }
+  }
+}

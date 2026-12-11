@@ -9,13 +9,6 @@ See `ReactBits-LICENSE.md` for MIT + Commons Clause terms. They are used as part
 reduced motion, and leaves the background outside the pointer hit area. The renderer pauses when hidden and
 releases its observers, listeners and GPU resources on unmount.
 
-`../../pages/volunteer-glass.css` adapts the clear/tinted fallback surface from LeiBox's
-`liquid-glass-button`, by Bilal Abdullah Gürşen:
-https://leibox.pantoria.cn/docs/animations/liquid-glass-button
-https://github.com/bilalgursen/liquid-glass
-See `LeiBox-LICENSE`. It retains Base UI controls and uses small local backdrop filters,
-without the upstream WebGL refraction renderer or UI SDK dependencies.
-
 `GlideSelect.css` and `../VolunteerSelect.tsx` adapt React Bits' Glide Select corner
 popup and translated highlight pill to the existing `@usememos/ui` Select:
 https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/Micro/GlideSelect
@@ -29,3 +22,8 @@ The same `ReactBits-LICENSE.md` applies. The school adapter retains the existing
 choice labels, counts and click callbacks, uses package Buttons, supports controlled
 selection and toggle groups, and follows live theme/reduced-motion changes. The
 selection animation settles within 400 ms; large backdrop blurs are removed.
+
+`../../pages/volunteer-buttons.css` applies the same flat pill, elastic hover and
+eight-droplet press vocabulary to standalone controls using pseudo-elements. It
+does not wrap or resize the controls, change their handlers, or allocate additional
+WebGL contexts. Existing navigation groups retain the full GooeyNav renderer.
