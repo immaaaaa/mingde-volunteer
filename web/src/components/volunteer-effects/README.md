@@ -27,3 +27,25 @@ selection animation settles within 400 ms; large backdrop blurs are removed.
 eight-droplet press vocabulary to standalone controls using pseudo-elements. It
 does not wrap or resize the controls, change their handlers, or allocate additional
 WebGL contexts. Existing navigation groups retain the full GooeyNav renderer.
+
+`SplitText.tsx` adapts React Bits' SplitText props to the Web Animations API:
+https://github.com/DavidHDev/react-bits/tree/main/src/ts-default/TextAnimations/SplitText
+The same `ReactBits-LICENSE.md` applies.
+
+It supports the React Bits surface this app uses — `effect` (`rise`, `fade`, `blur`,
+`scale`), `splitType` (`chars`, `words`, `lines`), `staggerFrom` (`start`, `center`,
+`end`, `random`), `trigger` (`view`, `mount`), `hoverEffect` (`lift`, `none`),
+`loop`/`loopDelay`, `mask`, `threshold`, `rootMargin`, `textAlign` and
+`onLetterAnimationComplete` — without adding GSAP. `delay` is the stagger in
+milliseconds and `duration` is seconds per unit, as in the upstream API.
+
+Details that keep it safe inside school headings: `\n` stays a real line break, the
+split copy is `aria-hidden` behind a `mu-visually-hidden` full-text label, the
+`random` order is seeded so a re-render never reshuffles, animations are cancelled
+on unmount and on every re-split, and reduced motion reveals the text immediately
+without transitioning. The mask wrapper uses `vertical-align: bottom` so the clip
+box is excluded from the line-box height; adding a mask never reflows the heading.
+
+Mounted on the auth-page promotional heading (`VolunteerAuth`) and on the
+dashboard page title (`VolunteerDashboard`), where a tab change re-splits and
+replays the entrance.

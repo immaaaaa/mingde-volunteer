@@ -8,6 +8,7 @@ import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
+import SplitText from "@/components/volunteer-effects/SplitText";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVolunteerActivityReviews, volunteerActivityReviewsKey } from "@/hooks/useVolunteerActivityReviews";
@@ -836,6 +837,7 @@ export default function VolunteerDashboard() {
   }
   const visibleTasks = data.tasks.filter((task) => !student || !task.hidden);
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
+  const pageTitle = tabs.find(([key]) => key === tab)?.[1] ?? "";
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
   tabs.push(["profile", "设置"]);
@@ -950,7 +952,23 @@ export default function VolunteerDashboard() {
           <div className="school-page-title">
             <div>
               <p className="school-eyebrow mu-label">明德书院 · {roleLabels[data.role]}</p>
-              <h1>{tabs.find(([key]) => key === tab)?.[1]}</h1>
+              <h1>
+                <SplitText
+                  // Re-splitting on the label keeps the entrance tied to the page the reader just opened.
+                  text={pageTitle}
+                  className="school-page-title-text"
+                  effect="rise"
+                  splitType="chars"
+                  delay={45}
+                  duration={0.9}
+                  staggerFrom="start"
+                  trigger="view"
+                  hoverEffect="lift"
+                  mask
+                  threshold={0}
+                  rootMargin="0px"
+                />
+              </h1>
               <p className="school-page-description mu-body">{pageDescriptions[tab]}</p>
             </div>
             {student && tab === "records" && studentHoursView === "mine" && (
