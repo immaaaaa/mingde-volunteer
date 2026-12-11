@@ -1,5 +1,9 @@
 @import "./volunteer-font.css";
 
+:root:has(.school-shell, .school-auth) {
+  scrollbar-gutter: stable;
+}
+
 .school-activity-page {
   width: min(100%, 1240px);
   margin-inline: auto;
