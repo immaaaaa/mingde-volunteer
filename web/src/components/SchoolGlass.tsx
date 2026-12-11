@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { GlassLayer, type GlassOptics } from "@/components/liquid-glass/glass-layer";
 
 // A school card's glass. The numbers are CARD_OPTICS and DARK in
@@ -36,7 +37,21 @@ const CARD_OPTICS: GlassOptics = {
  * The glass of a school card. Goes as the first child of an element marked `data-glass-host`;
  * the host keeps its own CSS surface until the first glass frame lands, then the engine's
  * `[data-glass-ready]` rules drop the host's fill, edge and shadow.
+ *
+ * `live`: the particle field behind the page moves on its own, and still glass only takes a new
+ * picture when the glass itself moves (a scroll, a resize, the pointer). Left still, the frost
+ * would hold the first frame forever, so cards read the page again while the field runs.
  */
-export function SchoolGlass({ live = false }: { live?: boolean }) {
-  return <GlassLayer material="clear" tint={0.7} blur={3} live={live} swell={false} optics={CARD_OPTICS} />;
+export function SchoolGlass({ live = true }: { live?: boolean }) {
+  const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(motion.matches);
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
+  }, []);
+
+  // A still field makes a still picture right: no reason to repaint then.
+  return <GlassLayer material="clear" tint={0.7} blur={3} live={live && !reduced} swell={false} optics={CARD_OPTICS} />;
 }
