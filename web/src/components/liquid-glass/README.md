@@ -13,3 +13,9 @@ engine draws every glass surface on the page, the card frosts and bends the page
 its rim pulls that picture towards its centre. Without WebGL2 the card keeps the CSS look
 `GlassCard` ships with, and the panel's own surface until the first frame lands
 (`[data-glass-ready]` drops the panel's fill, edge and shadow).
+
+`controls/` is the kit's second renderer, for the switch on the school shell: `Switch`'s drawing
+(`glass/{draw,physics,runtime,tokens}.ts`, `useGlassCanvas.ts`) is kept as published, and
+`components/SchoolGlassSwitch.tsx` holds the switch itself, whose behaviour is a plain
+`role="switch"` button instead of UI SDK's (this app does not carry `@ui-sdk/*`, so the kit's own
+`controls/Switch.tsx` is not vendored).

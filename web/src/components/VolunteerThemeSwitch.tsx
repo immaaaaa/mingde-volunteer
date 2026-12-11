@@ -1,6 +1,6 @@
-import { Switch } from "@usememos/ui";
 import { Moon } from "lucide-react";
 import { useEffect, useState } from "react";
+import SchoolGlassSwitch from "@/components/SchoolGlassSwitch";
 import { getInitialTheme, getSystemTheme, isDarkTheme, loadTheme, setupSystemThemeListener } from "@/utils/theme";
 
 export default function VolunteerThemeSwitch() {
@@ -17,18 +17,18 @@ export default function VolunteerThemeSwitch() {
   }, [preference]);
 
   return (
-    <label className="school-theme-switch mu-label inline-flex shrink-0 cursor-pointer items-center gap-2 text-mu-text-secondary">
+    <div className="school-theme-switch mu-label inline-flex shrink-0 items-center gap-2 text-mu-text-secondary">
       <Moon className="mu-icon" aria-hidden="true" />
       <span className="school-theme-label">深色模式</span>
-      <Switch
+      <SchoolGlassSwitch
         aria-label="深色模式"
         checked={dark}
-        onCheckedChange={(checked) => {
+        onChange={(checked) => {
           const next = checked ? "default-dark" : "default";
           loadTheme(next);
           setPreference(next);
         }}
       />
-    </label>
+    </div>
   );
 }
