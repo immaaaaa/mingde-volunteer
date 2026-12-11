@@ -811,6 +811,15 @@
   color: var(--mu-text);
   background: var(--mu-surface);
 }
+/* The row used a native select, which sized itself to its content. Its trigger is the selects'
+ * own full-width control (GlideSelect.css), so it took the whole row and pushed the button onto a
+ * line of its own; the trigger goes back to the width of what it says. The `:root:has()` prefix is
+ * the specificity the full-width rule carries. */
+:root:has(.school-shell) .school-registration-window .school-glass-select {
+  width: auto;
+  min-width: 5.5rem;
+  flex: 0 0 auto;
+}
 .school-registration-window-active {
   color: var(--school-accent-text);
 }
