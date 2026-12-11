@@ -116,3 +116,13 @@
 :root:has(.school-shell, .school-auth) .school-glass-popup .mu-select-item {
   border-radius: 16px;
 }
+
+/* A select matches its trigger's width, which is right for a filter row and wrong for the
+ * identity chip: at 90px the role names broke one character per line. */
+:root:has(.school-shell, .school-auth) .school-glass-popup {
+  min-width: 9.5rem;
+}
+
+:root:has(.school-shell, .school-auth) .mu-select-item {
+  white-space: nowrap;
+}

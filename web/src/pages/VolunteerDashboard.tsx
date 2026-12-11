@@ -5,7 +5,6 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassField } from "@/components/SchoolGlassField";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
@@ -869,7 +868,7 @@ export default function VolunteerDashboard() {
     exports: Download,
   };
 
-  // One click to the other identity: the account's own roles, in a segmented pill.
+  // The account's own roles, in one dropdown: pick one and the identity is switched.
   const roles = identity.data?.roles ?? [data.role];
 
   return (
@@ -879,27 +878,26 @@ export default function VolunteerDashboard() {
         <VolunteerBrand />
         <div className="school-actions">
           {roles.length > 1 && (
-            <div className="school-identity-switch" role="group" aria-label="切换身份">
-              <SchoolGlassField>
+            <div className="school-identity-switch" title={data.name}>
+              <VolunteerSelect
+                className="school-identity-select"
+                aria-label="切换身份"
+                value={data.role}
+                onValueChange={(selectedRole) => {
+                  if (selectedRole === data.role) return;
+                  void run(async () => {
+                    await schoolFetch("identity", { method: "PUT", body: JSON.stringify({ role: selectedRole }) });
+                    setTab("tasks");
+                    await queryClient.resetQueries();
+                  }, "身份已切换。");
+                }}
+              >
                 {roles.map((role) => (
-                  <button
-                    key={role}
-                    type="button"
-                    className="school-identity-option"
-                    aria-pressed={data.role === role}
-                    onClick={() => {
-                      if (role === data.role) return;
-                      void run(async () => {
-                        await schoolFetch("identity", { method: "PUT", body: JSON.stringify({ role }) });
-                        setTab("tasks");
-                        await queryClient.resetQueries();
-                      }, "身份已切换。");
-                    }}
-                  >
+                  <option key={role} value={role}>
                     {roleLabels[role]}
-                  </button>
+                  </option>
                 ))}
-              </SchoolGlassField>
+              </VolunteerSelect>
             </div>
           )}
           <VolunteerTodos onOpen={openTodo} />

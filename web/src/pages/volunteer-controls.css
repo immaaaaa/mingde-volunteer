@@ -226,49 +226,25 @@
   }
 }
 
-/* The identity switch: one click to the other role, so no menu and no second select. */
-:root:has(.school-shell) .school-identity-switch .school-glass-field {
-  gap: 2px;
-  height: 40px;
-  padding: 3px 4px;
+/* The identity dropdown: the account's name, then a select of its roles. */
+:root:has(.school-shell) .school-identity-switch {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  width: max-content;
+  min-width: 0;
 }
 
-:root:has(.school-shell) .school-identity-option {
-  position: relative;
-  z-index: 1;
-  height: 100%;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 999px;
-  background-color: transparent;
-  color: var(--mu-text-secondary);
-  font: inherit;
+:root:has(.school-shell) .school-identity-select {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding-inline: 0.85rem;
   font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color 180ms var(--school-control-ease),
-    color 180ms var(--school-control-ease);
-}
-
-:root:has(.school-shell) .school-identity-option:hover {
-  color: var(--mu-text);
-}
-
-:root:has(.school-shell) .school-identity-option[aria-pressed="true"] {
-  color: var(--mu-text);
-}
-
-/* The chosen half is a raised chip of its own glass, not the accent: the switch sits on the page,
- * not on a key-coloured button. */
-:root:has(.school-shell) .school-identity-option[aria-pressed="true"]:not(:hover) {
-  background-color: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 30%));
-  box-shadow: 0 1px 2px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 30%));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:has(.school-shell) .school-identity-option {
+  :root:has(.school-shell) .school-identity-select {
     transition: none;
   }
 }

@@ -17,6 +17,7 @@ interface VolunteerSelectProps {
   defaultValue?: string | number;
   onValueChange: (value: string) => void;
   id?: string;
+  className?: string;
   name?: string;
   required?: boolean;
   disabled?: boolean;
@@ -67,7 +68,7 @@ export default function VolunteerSelect({ children, value, defaultValue, onValue
         id={props.id}
         aria-label={props["aria-label"]}
         data-glass-host=""
-        className="mu-select-trigger school-glide-select school-glass-select"
+        className={`mu-select-trigger school-glide-select school-glass-select ${props.className ?? ""}`}
       >
         {/* The glass layer must be the host's first child. */}
         <GlassPopupAnchor popup={popup} />
