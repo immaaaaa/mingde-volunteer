@@ -1,6 +1,9 @@
-import { Select } from "@usememos/ui";
-import { Children, isValidElement, type ReactNode, useLayoutEffect, useRef } from "react";
+import { Select as BaseSelect } from "@base-ui/react/select";
+import { Check as CheckIcon, ChevronDown as ChevronDownIcon } from "lucide-react";
+import { Children, type CSSProperties, isValidElement, type ReactNode } from "react";
+import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "@/components/liquid-glass/glass-popup";
 import "./volunteer-effects/GlideSelect.css";
+import "./volunteer-effects/GlassSelect.css";
 
 interface OptionProps {
   value?: string | number;
@@ -26,54 +29,19 @@ interface SelectOption {
   disabled?: boolean;
 }
 
-function GlideOptions({ options }: { options: SelectOption[] }) {
-  const listRef = useRef<HTMLDivElement>(null);
-  const pillRef = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    const pill = pillRef.current;
-    if (!list || !pill) return;
-    const update = () => {
-      let row = list.querySelector<HTMLElement>("[data-highlighted]");
-      if (!row) row = list.querySelector<HTMLElement>("[data-selected]");
-      if (!row) {
-        pill.style.opacity = "0";
-        return;
-      }
-      pill.style.height = `${row.getBoundingClientRect().height}px`;
-      pill.style.transform = `translateY(${row.getBoundingClientRect().top - list.getBoundingClientRect().top}px)`;
-      pill.style.opacity = "1";
-    };
-    update();
-    const frame = requestAnimationFrame(() => {
-      pill.dataset.ready = "";
-    });
-    const observer = new MutationObserver(update);
-    observer.observe(list, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-highlighted", "data-selected"] });
-    const resize = new ResizeObserver(update);
-    resize.observe(list);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      resize.disconnect();
-    };
-  }, []);
-
-  return (
-    <div className="school-glide-list" ref={listRef}>
-      <span ref={pillRef} className="school-glide-pill" aria-hidden="true" />
-      {options.map((option) => (
-        <Select.Item key={option.value} value={option.value} label={option.label} disabled={option.disabled}>
-          {option.label}
-        </Select.Item>
-      ))}
-    </div>
-  );
-}
-
-/** Glide Select's moving pill, with Base UI handling selection, focus, forms and portals. */
+/**
+ * A select of liquid glass: the list swells out of the trigger as one body with it, holds on by a
+ * neck that thins and snaps, and its options arrive one after another (GlassPopup, the kit's own
+ * motion and shader). Base UI owns selection, focus, forms and the portal; the glass replaces the
+ * paint only.
+ *
+ * Base UI is composed here rather than through `@usememos/ui`'s Select, because that one wraps
+ * every child of `Popup` in its own list: the kit needs the popup element itself as the surface's
+ * host (it reads `data-open` on it and draws the trigger's half of the shape from it).
+ */
 export default function VolunteerSelect({ children, value, defaultValue, onValueChange, ...props }: VolunteerSelectProps) {
-  const options = Children.toArray(children).map((child) => {
+  const popup = useGlassPopup({ matchWidth: true });
+  const options: SelectOption[] = Children.toArray(children).map((child) => {
     if (!isValidElement<OptionProps>(child) || child.type !== "option") throw new Error("VolunteerSelect requires option children.");
     const label = Children.toArray(child.props.children).join("");
     return {
@@ -84,23 +52,54 @@ export default function VolunteerSelect({ children, value, defaultValue, onValue
   });
 
   return (
-    <Select.Root
+    <BaseSelect.Root
       items={options}
       value={value === undefined ? undefined : String(value)}
       defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
       onValueChange={(next) => {
-        if (next !== null) onValueChange(next);
+        if (next !== null) onValueChange(String(next));
       }}
       name={props.name}
       required={props.required}
       disabled={props.disabled}
     >
-      <Select.Trigger id={props.id} aria-label={props["aria-label"]} className="school-glide-select">
-        <Select.Value />
-      </Select.Trigger>
-      <Select.Popup className="school-glide-popup" align="start" alignItemWithTrigger={false}>
-        <GlideOptions options={options} />
-      </Select.Popup>
-    </Select.Root>
+      <BaseSelect.Trigger
+        id={props.id}
+        aria-label={props["aria-label"]}
+        data-glass-host=""
+        className="mu-select-trigger school-glide-select school-glass-select"
+      >
+        {/* The glass layer must be the host's first child. */}
+        <GlassPopupAnchor popup={popup} />
+        <BaseSelect.Value className="mu-select-value" />
+        <BaseSelect.Icon className="mu-select-icon">
+          <ChevronDownIcon aria-hidden="true" />
+        </BaseSelect.Icon>
+      </BaseSelect.Trigger>
+      <BaseSelect.Portal>
+        <BaseSelect.Positioner sideOffset={10} align="start" alignItemWithTrigger={false} className="mu-positioner mu-select-positioner">
+          <BaseSelect.Popup data-glass-popup="" data-glass-skip="" className="mu-popup school-glide-popup school-glass-popup">
+            <GlassPopupSurface popup={popup} />
+            <BaseSelect.List className="mu-select-list">
+              {options.map((option, index) => (
+                <BaseSelect.Item
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  disabled={option.disabled}
+                  style={{ "--glass-i": index } as CSSProperties}
+                  className="mu-select-item"
+                >
+                  <BaseSelect.ItemText className="mu-select-item-text">{option.label}</BaseSelect.ItemText>
+                  <span className="mu-select-indicator">
+                    <BaseSelect.ItemIndicator render={<CheckIcon aria-hidden="true" />} />
+                  </span>
+                </BaseSelect.Item>
+              ))}
+            </BaseSelect.List>
+          </BaseSelect.Popup>
+        </BaseSelect.Positioner>
+      </BaseSelect.Portal>
+    </BaseSelect.Root>
   );
 }

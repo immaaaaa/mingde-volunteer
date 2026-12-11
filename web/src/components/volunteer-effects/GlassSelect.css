@@ -1,0 +1,38 @@
+/* Liquid glass select: the trigger and the list are one body of glass (GlassPopup).
+ * The kit's own CSS (injected by <GlassPopupAnchor />) paints once the engine has drawn; these
+ * rules only keep the app's metrics and hide what the glass replaces.
+ */
+:root:has(.school-shell, .school-auth) .school-glass-select {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Before the glass draws (and without WebGL2) the trigger keeps a plain frosted look. */
+:root:has(.school-shell, .school-auth) .school-glass-select:not([data-glass-ready]) {
+  border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 14%));
+  background: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 8%));
+  backdrop-filter: blur(10px);
+}
+
+:root:has(.school-shell, .school-auth) .school-glass-popup {
+  padding: 6px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  box-shadow: none;
+  /* The gooey opening draws the shape: Base UI's own scale would double it. */
+  transform: none;
+}
+
+:root:has(.school-shell, .school-auth) .school-glass-popup:is([data-starting-style], [data-ending-style]) {
+  transform: none;
+}
+
+:root:has(.school-shell, .school-auth) .school-glass-popup .mu-select-list {
+  max-height: min(22rem, calc(var(--available-height) - 16px));
+  padding: 0;
+}
+
+:root:has(.school-shell, .school-auth) .school-glass-popup .mu-select-item {
+  border-radius: 16px;
+}

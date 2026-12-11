@@ -19,3 +19,9 @@ its rim pulls that picture towards its centre. Without WebGL2 the card keeps the
 `components/SchoolGlassSwitch.tsx` holds the switch itself, whose behaviour is a plain
 `role="switch"` button instead of UI SDK's (this app does not carry `@ui-sdk/*`, so the kit's own
 `controls/Switch.tsx` is not vendored).
+
+`glass-popup.tsx` is vendored unmodified too. Unlike the kit's Select (which needs `@ui-sdk/react`
+for behaviour), it only needs `data-*` attributes on the popup element — `data-glass-popup`,
+`data-open`, `data-starting-style`, `data-ending-style` — which Base UI already writes. So
+`components/VolunteerSelect.tsx` composes Base UI's own Select primitives and hands the popup to
+`GlassPopupSurface`, and the school's dropdowns get the kit's gooey opening without UI SDK.
