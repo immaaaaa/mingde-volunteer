@@ -294,7 +294,7 @@
   --school-accent: light-dark(#262626, #e5e5e5);
   --school-accent-text: var(--mu-text);
   --school-accent-soft: light-dark(#eaeaea, #383838);
-  --school-canvas: light-dark(#f5f5f5, #1c1c1c);
+  --school-canvas: light-dark(#f5f5f5, #0f0f0f);
   --school-surface: light-dark(#ffffff, #262626);
   --school-secondary: light-dark(#606060, #bdbdbd);
   --school-navigation-selected: light-dark(#526b91, #e5e5e5);
