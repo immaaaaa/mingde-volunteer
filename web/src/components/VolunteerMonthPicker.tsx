@@ -1,6 +1,7 @@
 import { Button, Popover } from "@usememos/ui";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState } from "react";
+import { SchoolGlassField } from "@/components/SchoolGlassField";
 import "./volunteer-effects/VolunteerMonthPicker.css";
 
 export default function VolunteerMonthPicker({
@@ -37,15 +38,17 @@ export default function VolunteerMonthPicker({
           setOpen(next);
         }}
       >
-        <Popover.Trigger
-          id={id}
-          className="school-month-trigger"
-          render={
-            <Button iconEnd={<CalendarDays />}>
-              {selectedYear}年{selectedMonth}月
-            </Button>
-          }
-        />
+        <SchoolGlassField className="school-month-field">
+          <Popover.Trigger
+            id={id}
+            className="school-month-trigger"
+            render={
+              <Button variant="ghost" iconEnd={<CalendarDays />}>
+                {selectedYear}年{selectedMonth}月
+              </Button>
+            }
+          />
+        </SchoolGlassField>
         <Popover.Popup className="school-month-popup" align="start">
           <header className="school-month-heading">
             <Button aria-label="上一年" disabled={year === 1} variant="ghost" icon={<ChevronLeft />} onClick={() => setYear(year - 1)} />

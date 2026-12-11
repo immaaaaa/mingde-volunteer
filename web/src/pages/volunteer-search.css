@@ -5,6 +5,8 @@
   display: flex;
   min-width: 0;
   border-radius: 999px;
+  /* The field is the row's unit: it fills its grid cell like the selects beside it. */
+  width: 100%;
 }
 
 :root:has(.school-shell) .school-shell .school-glass-field:focus-within {

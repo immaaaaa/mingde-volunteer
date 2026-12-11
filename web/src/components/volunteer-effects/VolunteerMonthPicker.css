@@ -1,7 +1,19 @@
 :root:has(.school-shell) .school-month-trigger {
   width: 100%;
+  min-height: 40px;
   justify-content: space-between;
   white-space: nowrap;
+}
+
+/* The pill around the trigger is the field's glass, as on every other control in the row. It has to
+ * outrank volunteer.css's ".mu-button-ghost gets --mu-key" rule, hence the extra .mu-button. */
+:root:has(.school-shell) .school-month-field .mu-button.school-month-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--mu-text);
 }
 
 :root:has(.school-shell) .school-month-popup {
