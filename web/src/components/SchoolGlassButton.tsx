@@ -12,8 +12,9 @@ import { cn } from "@/lib/utils";
  * inside it: the host is a span around the button, the layer is that span's first child, and the
  * button loses its own fill once the glass has drawn (volunteer-buttons.css).
  *
- * The one action a view exists for keeps its colour: its glass is tinted in it, as the kit's own
- * tinted buttons are, and reads white on it.
+ * The one action a view exists for keeps its colour, but as a tint in the same glass rather than a
+ * block of paint: it is the card's material with the accent mixed into it, so it still reads as the
+ * action of the view without punching a hole in the page.
  */
 export function SchoolGlassButton({ children, className, variant, ...rest }: ComponentProps<typeof Button>) {
   const strong = variant === "primary" || variant === "danger";
@@ -28,7 +29,7 @@ export function SchoolGlassButton({ children, className, variant, ...rest }: Com
       )}
       style={strong ? ({ "--glass-tint": tone } as CSSProperties) : undefined}
     >
-      <GlassLayer material="clear" tint={strong ? 0.9 : FIELD_TINT} optics={FIELD_OPTICS} />
+      <GlassLayer material="clear" tint={strong ? 0.34 : FIELD_TINT} optics={FIELD_OPTICS} />
       <Button variant={variant} {...rest}>
         {children}
       </Button>

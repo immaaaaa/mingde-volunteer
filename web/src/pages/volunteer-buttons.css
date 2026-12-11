@@ -161,5 +161,6 @@
 
 /* A primary or destructive button keeps its colour: the glass is tinted in it. */
 :root:has(.school-shell, .school-auth) .school-glass-button-strong[data-glass-ready] > .mu-button {
-  color: var(--mu-on-primary);
+  color: var(--mu-text);
+  font-weight: 600;
 }

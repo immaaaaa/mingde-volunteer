@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GlassLayer, type GlassOptics } from "@/components/liquid-glass/glass-layer";
+import { GLASS_TONE } from "@/components/school-glass-palette";
 
 // A school card's glass. The numbers are CARD_OPTICS and DARK in
 // components/liquid-glass/glass-card.tsx, repeated here because GlassCard renders a div and the
@@ -24,12 +25,12 @@ const CARD_OPTICS: GlassOptics = {
   cursorLight: false,
   shadow: 0,
   dark: {
-    tintColor: "#282828",
-    tint: 0.32,
-    borderColor: "#ffffff",
-    borderAlpha: 0.45,
+    tintColor: GLASS_TONE.dark.tintColor,
+    tint: GLASS_TONE.dark.cover,
+    borderColor: GLASS_TONE.dark.lineColor,
+    borderAlpha: GLASS_TONE.dark.lineAlpha,
     outlineColor: "#000000",
-    outlineAlpha: 0.17,
+    outlineAlpha: 0.12,
   },
 };
 
@@ -44,7 +45,7 @@ const CARD_OPTICS: GlassOptics = {
  */
 export function SchoolGlass({
   live = true,
-  tint = 0.55,
+  tint = GLASS_TONE.light.cover,
   blur = 3,
   optics,
 }: {

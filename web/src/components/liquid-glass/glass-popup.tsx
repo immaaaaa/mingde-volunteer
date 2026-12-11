@@ -65,8 +65,16 @@ import { GLOW, GLOW_SMALL, GOOEY, HANDED_ON, MENU, MORPH, MORPH_GLOW, MORPH_GLOW
 import { GlassStyles, whenSettled, type GlassOptics } from './glass-layer'
 
 const DESIGN_HEIGHT = 120
-/** The control is GlassButton's glass: its tint, no frost, its light and shadow. */
+/**
+ * Deviation from the kit: the school's glass is a lift off the page, not a hole in it. On its
+ * near-black dark page a black 60% tint read as a hole, so dark glass is white mixed in instead —
+ * see components/school-glass-palette.ts, which holds the numbers for the cards' and fields' glass.
+ */
 const TINT = 0.6
+/** The dark page's glass: a mid grey, not black, and more of it (see school-glass-palette.ts). */
+const DARK_FIELD = [0.24, 0.24, 0.24] as Rgb
+const TINT_DARK = 0.45
+const CARD_DARK_COVER = 0.5
 /**
  * The surface wears the glass of everything that opens over the page (a dialog's pane has the same
  * values, glass-dialog.tsx), from the moment it leaves the control. It is tuned over a page of
@@ -74,11 +82,11 @@ const TINT = 0.6
  * 11% of the sharp page through and is a little heavier at the rim, what shows through 1.5 times
  * as vivid, and a bend that stays close to the edge.
  */
-const CARD = { tint: 0.6, darkTint: 0.6, dark: [0, 0, 0] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
+const CARD = { tint: 0.58, darkTint: CARD_DARK_COVER, dark: [0.36, 0.36, 0.36] as Rgb, blur: 10.25, frostMix: 0.89, frostEdge: 1.15, saturation: 1.5, bendCurve: 12, bendDepth: 0.7 }
 /** Under a control painted in its own colour, the surface's tint covers this much. */
 const FILLED = 0.92
 /** The surface has no light of its own: this 0.3 px line draws its edge (black at 8% on light glass, white at 79% on dark), a soft CSS shadow lifts it. */
-const LINE = { alpha: 0.08, darkAlpha: 0.79, width: 0.3 }
+const LINE = { alpha: 0.07, darkAlpha: 0.2, width: 0.3 }
 /**
  * The same glass as a GlassCard's props, for a card that belongs to a surface and lies beside it
  * (a menu's submenu): `<GlassCard {...SURFACE_CARD} />`.
@@ -1027,8 +1035,8 @@ function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: Glas
     const s = engine.resolveColor(surfaceColorOf(host.parentElement))
     surface = [s[0], s[1], s[2]]
     let light = 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2] > 0.5
-    tint = light ? [1, 1, 1] : [0, 0, 0]
-    cover = TINT
+    tint = light ? [1, 1, 1] : DARK_FIELD
+    cover = light ? TINT : TINT_DARK
     cardCover = light ? CARD.tint : CARD.darkTint
     cardTint = light ? [1, 1, 1] : CARD.dark
     if ('glassFill' in host.dataset) {

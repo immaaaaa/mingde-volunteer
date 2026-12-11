@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import GlassCard from "@/components/liquid-glass/glass-card";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { GLASS_TONE } from "@/components/school-glass-palette";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -180,7 +181,20 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <span className="school-auth-footnote-en">Every hour you give becomes part of the college's story.</span>
         </p>
       </aside>
-      <GlassCard className="school-panel school-glass-panel" tint={0.55} optics={{ dark: { tint: 0.32 } }} live>
+      <GlassCard
+        className="school-panel school-glass-panel"
+        tint={GLASS_TONE.light.cover}
+        optics={{
+          borderAlpha: GLASS_TONE.light.lineAlpha,
+          dark: {
+            tintColor: GLASS_TONE.dark.tintColor,
+            tint: GLASS_TONE.dark.cover,
+            borderColor: GLASS_TONE.dark.lineColor,
+            borderAlpha: GLASS_TONE.dark.lineAlpha,
+          },
+        }}
+        live
+      >
         <div className="school-panel-heading">
           <VolunteerBrand />
           <VolunteerThemeSwitch />
