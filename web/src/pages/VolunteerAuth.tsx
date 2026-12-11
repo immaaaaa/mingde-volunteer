@@ -180,7 +180,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <span className="school-auth-footnote-en">Every hour you give becomes part of the college's story.</span>
         </p>
       </aside>
-      <GlassCard className="school-panel school-glass-panel" tint={0.7} optics={{ dark: { tint: 0.47 } }} live>
+      <GlassCard className="school-panel school-glass-panel" tint={0.55} optics={{ dark: { tint: 0.32 } }} live>
         <div className="school-panel-heading">
           <VolunteerBrand />
           <VolunteerThemeSwitch />

@@ -25,7 +25,7 @@ const CARD_OPTICS: GlassOptics = {
   shadow: 0,
   dark: {
     tintColor: "#282828",
-    tint: 0.47,
+    tint: 0.32,
     borderColor: "#ffffff",
     borderAlpha: 0.45,
     outlineColor: "#000000",
@@ -53,5 +53,5 @@ export function SchoolGlass({ live = true }: { live?: boolean }) {
   }, []);
 
   // A still field makes a still picture right: no reason to repaint then.
-  return <GlassLayer material="clear" tint={0.7} blur={3} live={live && !reduced} swell={false} optics={CARD_OPTICS} />;
+  return <GlassLayer material="clear" tint={0.55} blur={3} live={live && !reduced} swell={false} optics={CARD_OPTICS} />;
 }
