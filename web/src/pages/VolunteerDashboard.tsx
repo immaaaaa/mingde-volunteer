@@ -846,10 +846,11 @@ export default function VolunteerDashboard() {
   }
   const visibleTasks = data.tasks.filter((task) => !student || !task.hidden);
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
-  const pageTitle = tabs.find(([key]) => key === tab)?.[1] ?? "";
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
   tabs.push(["profile", "设置"]);
+  // The label of the tab being read, now that every tab is on the list.
+  const pageTitle = tabs.find(([key]) => key === tab)?.[1] ?? "";
   const pageDescriptions: Record<Tab, string> = {
     tasks: student ? "发现书院里的服务机会，从一次参与开始。" : "发布服务机会，让每一份热心找到去处。",
     records: "每一次参与，都在这里留下记录。",
@@ -965,6 +966,7 @@ export default function VolunteerDashboard() {
               <h1>
                 <SplitText
                   // Re-splitting on the label keeps the entrance tied to the page the reader just opened.
+                  key={pageTitle}
                   text={pageTitle}
                   tag="span"
                   effect="rise"
