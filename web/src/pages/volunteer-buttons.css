@@ -192,3 +192,21 @@
 :root:has(.school-shell, .school-auth) .school-glass-button > .mu-button:active:not(:disabled) {
   transform: none;
 }
+
+/* Password visibility belongs to the input surface, including its pressed state. */
+:root:has(.school-shell, .school-auth) .mu-input-root .mu-button.credential-password-visibility {
+  min-width: 44px;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--mu-text-secondary);
+}
+
+:root:has(.school-shell, .school-auth) .mu-input-root .mu-button.credential-password-visibility:not(:focus-visible) {
+  border-color: transparent;
+}
+
+:root:has(.school-shell, .school-auth) .mu-input-root .mu-button.credential-password-visibility::before,
+:root:has(.school-shell, .school-auth) .mu-input-root .mu-button.credential-password-visibility::after {
+  content: none;
+}

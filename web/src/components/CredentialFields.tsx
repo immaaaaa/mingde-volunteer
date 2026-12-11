@@ -65,6 +65,7 @@ const CredentialFields = ({
               <Tooltip.Trigger
                 render={
                   <Button
+                    className="credential-password-visibility"
                     variant="ghost"
                     size="xs"
                     icon={passwordVisible ? <EyeOffIcon /> : <EyeIcon />}
