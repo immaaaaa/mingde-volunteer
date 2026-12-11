@@ -1460,15 +1460,24 @@
 .school-task-time-grid .school-date-field {
   gap: 0.5rem;
 }
+/* The label row is one line of type; the button beside it is smaller than a field and must not
+ * stretch that row, or this column's input sits lower than the inputs either side of it. */
 .school-task-field-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 0.5rem;
+  height: 2rem;
   min-height: 2rem;
 }
+.school-task-field-heading .school-glass-button,
 .school-task-field-heading button {
   flex-shrink: 0;
+  height: 1.625rem;
+}
+.school-task-field-heading .school-glass-button > button {
+  height: 100%;
+  padding: 0 0.625rem;
 }
 .school-identity-switch {
   min-width: 0;
