@@ -50,10 +50,11 @@ milliseconds and `duration` is seconds per unit.
 
 Mounted on the auth-page promotional heading (`VolunteerAuth`, one instance per
 line so the two-line lockup survives whitespace collapsing) and on the dashboard
-page title (`VolunteerDashboard`), both with the playground preset the school
-copied (`effect="rise"`, `splitType="chars"`, `trigger="view"`,
-`hoverEffect="lift"`, `staggerFrom="start"`, 180 ms stagger, 1.25 s duration,
-no loop, no mask). The auth headline mounts its second line only after the first line
+page title (`VolunteerDashboard`), with `effect="rise"`, `splitType="chars"`,
+`hoverEffect="lift"`, `staggerFrom="start"`, no loop and no mask. The dashboard
+uses a 180 ms stagger and 1.25 s duration, playing once each time its page title
+is mounted. The auth heading runs 60% faster (112.5 ms stagger, 0.78125 s duration).
+The auth headline mounts its second line only after the first line
 completes, reserving the second line's space while it waits; reduced motion shows both
 without waiting for an animation. A tab change re-splits and replays the entrance. Pass
 `tag="span"` when the component sits inside a heading element.

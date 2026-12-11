@@ -123,8 +123,8 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             staggerFrom="start"
             trigger="view"
             hoverEffect="lift"
-            delay={180}
-            duration={1.25}
+            delay={112.5}
+            duration={0.78125}
             loop={false}
             mask={false}
           />
@@ -138,8 +138,8 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
               staggerFrom="start"
               trigger="load"
               hoverEffect="lift"
-              delay={180}
-              duration={1.25}
+              delay={112.5}
+              duration={0.78125}
               loop={false}
               mask={false}
             />

@@ -975,9 +975,7 @@ export default function VolunteerDashboard() {
                   hoverEffect="lift"
                   delay={180}
                   duration={1.25}
-                  loop
-                  loopMode="replay"
-                  loopDelay={5}
+                  loop={false}
                   mask={false}
                 />
               </h1>
