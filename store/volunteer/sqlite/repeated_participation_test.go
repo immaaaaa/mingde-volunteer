@@ -12,19 +12,21 @@ import (
 func repeatedActivity(t *testing.T) (*Store, school.Actor, school.Actor, school.Actor, int32) {
 	t.Helper()
 	s, _, admin, teacher, student := schoolChangesFixture(t)
-	task := school.Task{Title: "每周值班", Description: "值班安排", Location: "书院", StartsAt: "2099-11-01T01:00:00Z", Deadline: "2099-12-31T10:00:00Z", Capacity: 1, EstimatedMinutes: 60, AllowRepeat: true, ParticipationStart: "2099-11-01", ParticipationEnd: "2099-12-31"}
+	task := school.Task{Title: "每周值班", Description: "值班安排", Location: "书院", Deadline: "2099-12-31T10:00:00Z", Capacity: 1, EstimatedMinutes: 60, AllowRepeat: true, ParticipationStart: "2099-11-01", ParticipationEnd: "2099-12-31"}
 	_, err := s.SaveTask(t.Context(), teacher, task, nil, nil)
 	require.NoError(t, err)
 	tasks, err := s.Tasks(t.Context(), admin)
 	require.NoError(t, err)
 	require.Len(t, tasks, 1)
 	require.True(t, tasks[0].AllowRepeat)
+	require.Equal(t, "2099-10-31T16:00:00Z", tasks[0].StartsAt)
 	return s, admin, teacher, student, tasks[0].ID
 }
 
 func TestRepeatedClaimsAllowAdjacentSameDayAndRejectOverlap(t *testing.T) {
 	s, admin, teacher, student, id := repeatedActivity(t)
 	ctx := t.Context()
+	require.ErrorIs(t, s.Claim(ctx, student, id, nil), school.ErrInvalid)
 	require.NoError(t, s.Claim(ctx, student, id, []byte("signature-one"), "2099-11-05T01:00:00Z", "2099-11-05T03:00:00Z"))
 	require.NoError(t, s.Claim(ctx, student, id, []byte("signature-two"), "2099-11-05T03:00:00Z", "2099-11-05T04:30:00Z"))
 	require.ErrorIs(t, s.Claim(ctx, student, id, nil, "2099-11-05T02:00:00Z", "2099-11-05T03:00:00Z"), school.ErrInvalid)
@@ -52,6 +54,35 @@ func TestRepeatedClaimsAllowAdjacentSameDayAndRejectOverlap(t *testing.T) {
 	var signatures int
 	require.NoError(t, s.db.QueryRowContext(ctx, "SELECT COUNT(DISTINCT signature) FROM school_enrollment WHERE task_id=?", id).Scan(&signatures))
 	require.Equal(t, 2, signatures)
+}
+
+func TestRepeatRangeEditKeepsActualAttendance(t *testing.T) {
+	s, admin, teacher, student, id := repeatedActivity(t)
+	ctx := t.Context()
+	require.NoError(t, s.Claim(ctx, student, id, []byte("signature"), "2099-11-05T01:00:00Z", "2099-11-05T02:00:00Z"))
+	entries, err := s.Enrollments(ctx, student, false)
+	require.NoError(t, err)
+	_, err = s.Submit(ctx, student, entries[0].ID, "完成服务", nil)
+	require.NoError(t, err)
+	require.NoError(t, s.Review(ctx, teacher, entries[0].ID, true, 60, ""))
+	before, err := s.HoursRecords(ctx, admin, true)
+	require.NoError(t, err)
+	tasks, err := s.Tasks(ctx, teacher)
+	require.NoError(t, err)
+	task := tasks[0]
+	task.StartsAt = ""
+	task.ParticipationStart = "2099-11-02"
+	_, err = s.SaveTask(ctx, teacher, task, nil, nil)
+	require.NoError(t, err)
+	after, err := s.HoursRecords(ctx, admin, true)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	zone := time.FixedZone("Asia/Shanghai", 8*60*60)
+	november := time.Date(2099, 11, 1, 0, 0, 0, 0, zone)
+	attendance, err := s.MonthlyAttendance(ctx, teacher, november, november.AddDate(0, 1, 0))
+	require.NoError(t, err)
+	require.Len(t, attendance, 1)
+	require.Equal(t, "2099-11-05T01:00:00Z", attendance[0].CheckIn)
 }
 
 func TestRepeatedRequestsAndDirectEntriesExportByOccurrenceMonth(t *testing.T) {

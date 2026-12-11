@@ -6,7 +6,8 @@ export interface ParticipationTimes {
   hours: string;
 }
 
-export function participationDefaults(startsAt: string, minutes: number): ParticipationTimes {
+export function participationDefaults(startsAt: string, minutes: number, requiresActualTimes = false): ParticipationTimes {
+  if (requiresActualTimes) return { checkIn: "", checkOut: "", hours: String(minutes / 60) };
   const checkIn = localVolunteerTime(startsAt);
   const hours = String(minutes / 60);
   return { checkIn, hours, checkOut: volunteerCheckout(checkIn, hours) };

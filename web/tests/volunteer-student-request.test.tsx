@@ -21,6 +21,12 @@ vi.mock("@/hooks/useVolunteerDashboard", () => ({
 vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: vi.fn().mockResolvedValue({}) }));
 
 describe("student hour requests", () => {
+  it("requires actual times for repeat activities instead of copying the activity opening", () => {
+    render(<VolunteerStudentRequest run={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("活动"), { target: { value: "3" } });
+    expect(screen.getByLabelText("开始时间")).toHaveValue("");
+    expect(screen.getByLabelText("结束时间")).toHaveValue("");
+  });
   it("links duration to attendance and submits one personal pending application", async () => {
     render(
       <VolunteerStudentRequest

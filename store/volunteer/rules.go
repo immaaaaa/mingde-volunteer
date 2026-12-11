@@ -45,6 +45,18 @@ func ApprovedMinutes(estimate, minutes int32, reason string) (int32, error) {
 
 // NormalizeTask validates an activity and canonicalizes its date values.
 func NormalizeTask(task *Task) error {
+	if task.AllowRepeat {
+		first, firstErr := time.Parse(time.DateOnly, task.ParticipationStart)
+		last, lastErr := time.Parse(time.DateOnly, task.ParticipationEnd)
+		if firstErr != nil || lastErr != nil || last.Before(first) || first.Year() < 1900 || last.Year() >= 9999 {
+			return InvalidInput("请填写有效的可参与起止日期")
+		}
+		if !task.PositionsEnabled {
+			// Keep the stored start as the range opening; each visit supplies its own actual times.
+			zone := time.FixedZone("Asia/Shanghai", 8*60*60)
+			task.StartsAt = time.Date(first.Year(), first.Month(), first.Day(), 0, 0, 0, 0, zone).UTC().Format(time.RFC3339)
+		}
+	}
 	if err := normalizePositions(task); err != nil {
 		return err
 	}
@@ -58,17 +70,6 @@ func NormalizeTask(task *Task) error {
 		return InvalidInput("请输入有效的报名截止时间")
 	}
 	task.Deadline = deadline.UTC().Format(time.RFC3339)
-	if task.AllowRepeat {
-		first, firstErr := time.Parse(time.DateOnly, task.ParticipationStart)
-		last, lastErr := time.Parse(time.DateOnly, task.ParticipationEnd)
-		if firstErr != nil || lastErr != nil || last.Before(first) || first.Year() < 1900 || last.Year() >= 9999 {
-			return InvalidInput("请填写有效的可参与起止日期")
-		}
-		zone := time.FixedZone("Asia/Shanghai", 8*60*60)
-		if start.In(zone).Format(time.DateOnly) < task.ParticipationStart || start.In(zone).Format(time.DateOnly) > task.ParticipationEnd {
-			return InvalidInput("活动时间须在可参与日期范围内")
-		}
-	}
 	if !validHourMinutes(task.EstimatedMinutes) {
 		return invalidHours
 	}

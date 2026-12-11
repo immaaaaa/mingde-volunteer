@@ -57,6 +57,32 @@ func TestNormalizeTaskAllowsDeadlineOutsideRepeatRange(t *testing.T) {
 	}
 }
 
+func TestNormalizeRepeatTaskUsesParticipationRange(t *testing.T) {
+	for _, start := range []string{"", "invalid", "2020-01-01T00:00:00Z"} {
+		t.Run(start, func(t *testing.T) {
+			task := validTask(time.Now(), time.Now())
+			task.StartsAt = start
+			task.AllowRepeat = true
+			task.ParticipationStart = "2030-05-01"
+			task.ParticipationEnd = "2030-05-31"
+			if err := NormalizeTask(&task); err != nil {
+				t.Fatalf("repeat activity required a fixed start: %v", err)
+			}
+			if task.StartsAt != "2030-04-30T16:00:00Z" {
+				t.Fatalf("expected the range opening in Beijing time, got %q", task.StartsAt)
+			}
+		})
+	}
+}
+
+func TestNormalizeTaskStillRequiresOrdinaryStart(t *testing.T) {
+	task := validTask(time.Now(), time.Now())
+	task.StartsAt = ""
+	if err := NormalizeTask(&task); err == nil {
+		t.Fatal("ordinary activity accepted a missing start")
+	}
+}
+
 func positionTask() Task {
 	start := time.Date(2030, 5, 1, 9, 0, 0, 0, time.FixedZone("CST", 8*3600))
 	task := validTask(start, start.Add(-time.Hour))

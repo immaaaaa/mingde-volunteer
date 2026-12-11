@@ -5,6 +5,7 @@ import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCa
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
+import { participationDefaults } from "./VolunteerParticipationTimes";
 
 type Row = { id: number; hours: string; checkIn: string; checkOut: string; choice: "" | "skip" | "replace" };
 const conflictStatuses: Record<string, string> = {
@@ -44,11 +45,10 @@ export default function VolunteerDirectHours({
   const task = dashboard?.tasks.find((entry) => String(entry.id) === taskId);
   useEffect(() => {
     if (fixedTaskId === undefined || !task) return;
-    const start = localVolunteerTime(task.startsAt);
-    const hours = String(task.estimatedMinutes / 60);
-    setBulkCheckIn(start);
-    setBulkHours(hours);
-    setBulkCheckOut(volunteerCheckout(start, hours));
+    const times = participationDefaults(task.startsAt, task.estimatedMinutes, task.allowRepeat && !task.positionsEnabled);
+    setBulkCheckIn(times.checkIn);
+    setBulkHours(times.hours);
+    setBulkCheckOut(times.checkOut);
   }, [fixedTaskId, task]);
   const existing = (id: number) =>
     !task?.allowRepeat ? records?.records.find((record) => record.taskId === Number(taskId) && record.studentId === id) : undefined;
@@ -148,11 +148,14 @@ export default function VolunteerDirectHours({
             setFailures([]);
             const selected = dashboard?.tasks.find((item) => String(item.id) === event.target.value);
             if (selected) {
-              const start = localVolunteerTime(selected.startsAt);
-              const hours = String(selected.estimatedMinutes / 60);
-              setBulkCheckIn(start);
-              setBulkHours(hours);
-              setBulkCheckOut(volunteerCheckout(start, hours));
+              const times = participationDefaults(
+                selected.startsAt,
+                selected.estimatedMinutes,
+                selected.allowRepeat && !selected.positionsEnabled,
+              );
+              setBulkCheckIn(times.checkIn);
+              setBulkHours(times.hours);
+              setBulkCheckOut(times.checkOut);
             }
           }}
         >
@@ -303,7 +306,10 @@ export default function VolunteerDirectHours({
                     continue;
                   }
                   const hours = bulkHours || String(task ? task.estimatedMinutes / 60 : Number(estimate));
-                  const checkIn = bulkCheckIn || (task ? localVolunteerTime(task.startsAt) : startsAt);
+                  const checkIn =
+                    task?.allowRepeat && !task.positionsEnabled
+                      ? bulkCheckIn
+                      : bulkCheckIn || (task ? localVolunteerTime(task.startsAt) : startsAt);
                   selected.push({ id: matches[0].studentId, hours, checkIn, checkOut: volunteerCheckout(checkIn, hours), choice: "" });
                 }
                 setRows(selected);

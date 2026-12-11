@@ -408,17 +408,19 @@ export default function VolunteerActivityDetail() {
               {data.activity.description && <p className="school-activity-description">{data.activity.description}</p>}
               <div className="school-activity-meta-columns">
                 <dl className="school-meta school-activity-meta">
+                  {(!data.activity.allowRepeat || data.activity.positionsEnabled) && (
+                    <div>
+                      <dt>
+                        <CalendarDays className="mu-icon-sm" aria-hidden="true" />
+                        {data.activity.positionsEnabled ? "最早岗位" : "活动时间"}
+                      </dt>
+                      <dd>{time(earliestActivityStart(data.activity))}</dd>
+                    </div>
+                  )}
                   <div>
                     <dt>
                       <CalendarDays className="mu-icon-sm" aria-hidden="true" />
-                      {data.activity.positionsEnabled ? "最早岗位" : "活动时间"}
-                    </dt>
-                    <dd>{time(earliestActivityStart(data.activity))}</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <CalendarDays className="mu-icon-sm" aria-hidden="true" />
-                      报名截止
+                      {data.activity.allowRepeat && !data.activity.positionsEnabled ? "登记截止" : "报名截止"}
                     </dt>
                     <dd>{data.activity.deadline ? time(data.activity.deadline) : "未填写"}</dd>
                   </div>
@@ -445,7 +447,7 @@ export default function VolunteerActivityDetail() {
                   <div>
                     <dt>
                       <Clock3 className="mu-icon-sm" aria-hidden="true" />
-                      预计工时
+                      {data.activity.allowRepeat && !data.activity.positionsEnabled ? "每次参考工时" : "预计工时"}
                     </dt>
                     <dd>{activityDuration(data.activity)}</dd>
                   </div>

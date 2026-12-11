@@ -30,7 +30,13 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
   const [phone, setPhone] = useState("");
   const [studentNumber, setStudentNumber] = useState("");
   const [volunteerNumber, setVolunteerNumber] = useState("");
-  const [times, setTimes] = useState(() => participationDefaults(form.activity.startsAt, form.activity.estimatedMinutes));
+  const [times, setTimes] = useState(() =>
+    participationDefaults(
+      form.activity.startsAt,
+      form.activity.estimatedMinutes,
+      form.activity.allowRepeat && !form.activity.positionsEnabled,
+    ),
+  );
   const [positionId, setPositionId] = useState(0);
   const [signing, setSigning] = useState(false);
   const [busy, setBusy] = useState(false);

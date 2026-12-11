@@ -53,7 +53,7 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
             setTaskId(value);
             const task = data?.tasks.find((item) => String(item.id) === value);
             if (task) {
-              const time = localVolunteerTime(task.startsAt);
+              const time = task.allowRepeat && !task.positionsEnabled ? "" : localVolunteerTime(task.startsAt);
               const amount = String(task.estimatedMinutes / 60);
               setStart(time);
               setHours(amount);

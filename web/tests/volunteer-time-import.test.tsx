@@ -10,7 +10,12 @@ const { request, records } = vi.hoisted(() => ({
 vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: request }));
 vi.mock("@/hooks/useVolunteerDashboard", () => ({
   useVolunteerDashboard: () => ({
-    data: { tasks: [{ id: 1, title: "活动", startsAt: "2099-01-02T00:00:00Z", estimatedMinutes: 60, reviewerStudentId: 2 }] },
+    data: {
+      tasks: [
+        { id: 1, title: "活动", startsAt: "2099-01-02T00:00:00Z", estimatedMinutes: 60, reviewerStudentId: 2 },
+        { id: 2, title: "长期活动", startsAt: "2099-01-01T00:00:00Z", estimatedMinutes: 60, allowRepeat: true },
+      ],
+    },
   }),
   useVolunteerReviewerCandidates: () => ({
     data: {
@@ -30,6 +35,16 @@ beforeEach(() => {
 });
 
 describe("工时时间联动", () => {
+  it("does not prefill the opening date into repeat participation or pasted student rows", async () => {
+    render(<VolunteerDirectHours fixedTaskId={2} run={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText("批准工时（小时）")).toHaveValue(1));
+    expect(screen.getByLabelText("签到时间")).toHaveValue("");
+    expect(screen.getByLabelText("签退时间")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("粘贴学生姓名（每行一个）"), { target: { value: "张三" } });
+    const times = [...document.querySelectorAll<HTMLInputElement>('input[type="datetime-local"]')];
+    expect(times.length).toBeGreaterThan(2);
+    expect(times.every((input) => input.value === "")).toBe(true);
+  });
   it("允许确认调整已有获批记录并带上原版本号", async () => {
     records.push({ taskId: 1, studentId: 1, studentName: "张三", status: "approved", reviewRevision: 7 });
     request.mockResolvedValue({ json: async () => ({ taskId: 1, imported: [1], failed: {} }) });

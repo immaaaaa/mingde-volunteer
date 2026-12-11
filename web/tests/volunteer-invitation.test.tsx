@@ -54,10 +54,13 @@ describe("public activity participation", () => {
     const client = mount();
     await screen.findByRole("heading", { name: "填写参与信息" });
     for (const label of ["姓名", "手机号", "学号", "义工号"]) expect(screen.getByLabelText(label)).toBeRequired();
+    expect(screen.getByLabelText("签到时间（北京时间）")).toHaveValue("");
+    expect(screen.getByLabelText("签退时间（北京时间）")).toHaveValue("");
     fireEvent.change(screen.getByLabelText("姓名"), { target: { value: "测试学生" } });
     fireEvent.change(screen.getByLabelText("手机号"), { target: { value: "13800138000" } });
     fireEvent.change(screen.getByLabelText("学号"), { target: { value: "0000000001" } });
     fireEvent.change(screen.getByLabelText("义工号"), { target: { value: "0000000002" } });
+    fireEvent.change(screen.getByLabelText("签到时间（北京时间）"), { target: { value: "2099-01-02T23:00" } });
     fireEvent.change(screen.getByLabelText("签退时间（北京时间）"), { target: { value: "2099-01-03T01:05" } });
     expect(Number((screen.getByLabelText("申请时长（小时）") as HTMLInputElement).value) * 60).toBeCloseTo(125);
     fireEvent.click(screen.getByRole("button", { name: "签名并提交" }));

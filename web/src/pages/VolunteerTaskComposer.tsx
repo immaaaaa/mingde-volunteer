@@ -147,7 +147,7 @@ export default function VolunteerTaskComposer({
       : new Date(unchangedStart ? task.startsAt : `${startValue}+08:00`);
     const deadline = new Date(unchangedDeadline ? task.deadline : `${deadlineValue}+08:00`);
     const errors: typeof dateErrors = {};
-    if (!positionsEnabled && Number.isNaN(startsAt.getTime())) {
+    if (!positionsEnabled && !allowRepeat && Number.isNaN(startsAt.getTime())) {
       errors.startsAt = "请输入有效的活动时间。";
     }
     if (Number.isNaN(deadline.getTime())) {
@@ -166,7 +166,7 @@ export default function VolunteerTaskComposer({
         title: String(values.get("title")),
         description: String(values.get("description")),
         location,
-        startsAt: startsAt.toISOString(),
+        startsAt: allowRepeat && !positionsEnabled ? "" : startsAt.toISOString(),
         deadline: deadline.toISOString(),
         capacity: positionsEnabled ? readyPositions.reduce((sum, position) => sum + position.capacity, 0) : Number(values.get("capacity")),
         estimatedMinutes: positionsEnabled
@@ -466,7 +466,7 @@ export default function VolunteerTaskComposer({
           </div>
         )}
         <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-task-time-grid-single" : ""}`}>
-          {!positionsEnabled && (
+          {!positionsEnabled && !allowRepeat && (
             <div className="school-date-field">
               <label>
                 活动时间（北京时间）
@@ -494,7 +494,9 @@ export default function VolunteerTaskComposer({
           )}
           <div className="school-date-field">
             <div className="school-task-field-heading">
-              <label htmlFor={`${detailsId}-deadline`}>报名截止（北京时间）</label>
+              <label htmlFor={`${detailsId}-deadline`}>
+                {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
+              </label>
               <Button
                 type="button"
                 size="sm"
@@ -530,8 +532,11 @@ export default function VolunteerTaskComposer({
                 {dateErrors.deadline}
               </span>
             )}
+            {allowRepeat && !positionsEnabled && (
+              <p className="school-muted">可参与日期限定实际服务日期；登记截止决定何时停止接受新登记，可单独修改。</p>
+            )}
           </div>
-          {!positionsEnabled && (
+          {!positionsEnabled && !allowRepeat && (
             <label>
               签退时间（北京时间）
               <input
@@ -566,7 +571,7 @@ export default function VolunteerTaskComposer({
           )}
           {!positionsEnabled && (
             <label>
-              预计工时（小时）
+              {allowRepeat ? "每次参考工时（小时）" : "预计工时（小时）"}
               <input
                 name="estimatedHours"
                 type="number"

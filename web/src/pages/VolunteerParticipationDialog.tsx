@@ -2,7 +2,7 @@ import { Button, Dialog } from "@usememos/ui";
 import { useState } from "react";
 import { volunteerServiceClient } from "@/connect";
 import type { VolunteerAction } from "@/lib/volunteer-http";
-import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
+import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
 
@@ -15,9 +15,14 @@ export default function VolunteerParticipationDialog({
   run: VolunteerAction;
   onClose: () => void;
 }) {
-  const [start, setStart] = useState(localVolunteerTime(task.startsAt));
+  const [date, setDate] = useState(() => {
+    const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+    return today >= task.participationStart && today <= task.participationEnd ? today : "";
+  });
+  const [clock, setClock] = useState("");
+  const start = date && clock ? `${date}T${clock}` : "";
   const [hours, setHours] = useState(String(task.estimatedMinutes / 60));
-  const [end, setEnd] = useState(volunteerCheckout(start, hours));
+  const [end, setEnd] = useState("");
   const [signing, setSigning] = useState(false);
   const [error, setError] = useState("");
   if (signing)
@@ -67,17 +72,29 @@ export default function VolunteerParticipationDialog({
         >
           <div className="school-review-time-grid">
             <label>
+              参与日期（北京时间）
+              <input
+                required
+                type="date"
+                min={task.participationStart}
+                max={task.participationEnd}
+                value={date}
+                onChange={(event) => {
+                  setDate(event.target.value);
+                  setEnd(volunteerCheckout(event.target.value && clock ? `${event.target.value}T${clock}` : "", hours));
+                }}
+              />
+            </label>
+            <label>
               签到时间
               <input
                 required
-                type="datetime-local"
-                min={`${task.participationStart}T00:00`}
-                max={`${task.participationEnd}T23:59`}
+                type="time"
                 step={volunteerTimeStep(start)}
-                value={start}
+                value={clock}
                 onChange={(event) => {
-                  setStart(event.target.value);
-                  setEnd(volunteerCheckout(event.target.value, hours));
+                  setClock(event.target.value);
+                  setEnd(volunteerCheckout(date && event.target.value ? `${date}T${event.target.value}` : "", hours));
                 }}
               />
             </label>

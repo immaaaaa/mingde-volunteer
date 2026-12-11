@@ -145,24 +145,26 @@ function TaskCard({
             <dd>{task.location}</dd>
           </div>
         )}
+        {(!task.allowRepeat || task.positionsEnabled) && (
+          <div>
+            <dt>
+              <CalendarDays className="mu-icon-sm" aria-hidden="true" />
+              活动时间
+            </dt>
+            <dd>{dateFormatter.format(new Date(earliestPosition ? earliestPosition.startsAt : task.startsAt))}</dd>
+          </div>
+        )}
         <div>
           <dt>
             <CalendarDays className="mu-icon-sm" aria-hidden="true" />
-            活动时间
-          </dt>
-          <dd>{dateFormatter.format(new Date(earliestPosition ? earliestPosition.startsAt : task.startsAt))}</dd>
-        </div>
-        <div>
-          <dt>
-            <CalendarDays className="mu-icon-sm" aria-hidden="true" />
-            报名截止
+            {task.allowRepeat && !task.positionsEnabled ? "登记截止" : "报名截止"}
           </dt>
           <dd>{dateFormatter.format(new Date(task.deadline))}</dd>
         </div>
         <div>
           <dt>
             <Clock3 className="mu-icon-sm" aria-hidden="true" />
-            预计工时
+            {task.allowRepeat && !task.positionsEnabled ? "每次参考工时" : "预计工时"}
           </dt>
           <dd>{taskDurationLabel(task)}</dd>
         </div>
