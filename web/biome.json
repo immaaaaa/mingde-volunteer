@@ -9,7 +9,8 @@
 		"includes": [
 			"**",
 			"!!**/dist",
-			"!src/types/proto"
+			"!src/types/proto",
+			"!src/components/liquid-glass"
 		],
 		"ignoreUnknown": true
 	},

@@ -5,6 +5,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import GlassCard from "@/components/liquid-glass/glass-card";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import SplitText from "@/components/volunteer-effects/SplitText";
 import { userServiceClient, volunteerServiceClient } from "@/connect";
@@ -179,7 +180,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <span className="school-auth-footnote-en">Every hour you give becomes part of the college's story.</span>
         </p>
       </aside>
-      <section className="school-panel">
+      <GlassCard className="school-panel school-glass-panel">
         <div className="school-panel-heading">
           <VolunteerBrand />
           <VolunteerThemeSwitch />
@@ -218,7 +219,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             {signup ? "返回登录" : "学生注册"}
           </Link>
         )}
-      </section>
+      </GlassCard>
     </main>
   );
 }

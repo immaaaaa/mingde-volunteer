@@ -155,6 +155,13 @@
   view-transition-name: school-main;
 }
 
+/* The login card is liquid glass (components/liquid-glass/glass-card): it draws its own
+   surface, so the panel's fill, edge and shadow stand aside once the glass is on, and the
+   card does not slide in on a transform that would leave the glass behind it. */
+.school-glass-panel {
+  animation: none;
+}
+
 .school-auth:not(:has(.school-auth-story)) {
   grid-template-columns: minmax(0, 29rem);
   justify-content: center;
