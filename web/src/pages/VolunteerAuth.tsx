@@ -70,6 +70,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
   const [notice, setNotice] = useState(searchParams.get("restored") === "1" ? "数据已恢复，请使用备份中的账号和密码重新登录。" : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [headlineFirstLineComplete, setHeadlineFirstLineComplete] = useState(false);
   const setup = profile.needsSetup;
   if (currentUser) return <Navigate to="/" replace />;
 
@@ -116,6 +117,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <SplitText
             tag="span"
             text="Every hour of care"
+            onLetterAnimationComplete={() => setHeadlineFirstLineComplete(true)}
             effect="rise"
             splitType="chars"
             staggerFrom="start"
@@ -127,19 +129,23 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             mask={false}
           />
           <br />
-          <SplitText
-            tag="span"
-            text="leaves a trace."
-            effect="rise"
-            splitType="chars"
-            staggerFrom="start"
-            trigger="view"
-            hoverEffect="lift"
-            delay={180}
-            duration={1.25}
-            loop={false}
-            mask={false}
-          />
+          {headlineFirstLineComplete ? (
+            <SplitText
+              tag="span"
+              text="leaves a trace."
+              effect="rise"
+              splitType="chars"
+              staggerFrom="start"
+              trigger="load"
+              hoverEffect="lift"
+              delay={180}
+              duration={1.25}
+              loop={false}
+              mask={false}
+            />
+          ) : (
+            <span className="invisible inline-block">leaves a trace.</span>
+          )}
         </h2>
         <p className="school-auth-headline-cn">让每一份热心，都有迹可循。</p>
         <p className="school-auth-intro-en mu-body">One sign-up, one record, one more hour given to something that matters.</p>
@@ -152,7 +158,6 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             <div>
               <strong>发现活动</strong>
               <em className="school-journey-en">Discover</em>
-              <p>找到适合自己的服务机会</p>
             </div>
           </li>
           <li>
@@ -162,7 +167,6 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             <div>
               <strong>参与服务</strong>
               <em className="school-journey-en">Serve</em>
-              <p>完成活动，留下参与记录</p>
             </div>
           </li>
           <li>
@@ -172,7 +176,6 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             <div>
               <strong>积累时光</strong>
               <em className="school-journey-en">Keep the hours</em>
-              <p>查看审核后的义工时</p>
             </div>
           </li>
         </ol>
@@ -200,14 +203,14 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
           <VolunteerThemeSwitch />
         </div>
         <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
-        <p className="school-panel-eyebrow">{setup ? "Set up the first admin" : signup ? "Create your student account" : "Sign in"}</p>
-        <p className="school-muted school-auth-description mu-body">
-          {setup
-            ? "创建首个管理员账号，开始管理书院服务。"
-            : signup
-              ? "填写个人信息，加入书院志愿服务。"
-              : "欢迎回来，继续你的志愿服务旅程。"}
-        </p>
+        {(setup || signup) && (
+          <>
+            <p className="school-panel-eyebrow">{setup ? "Set up the first admin" : "Create your student account"}</p>
+            <p className="school-muted school-auth-description mu-body">
+              {setup ? "创建首个管理员账号，开始管理书院服务。" : "填写个人信息，加入书院志愿服务。"}
+            </p>
+          </>
+        )}
         {notice && (
           <p className="school-success" role="status">
             {notice}
