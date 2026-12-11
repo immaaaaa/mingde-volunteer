@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog } from "@usememos/ui";
+import { Dialog } from "@usememos/ui";
 import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
@@ -193,7 +194,7 @@ function TaskCard({
       </dl>
       {canExport && (
         <div className="school-actions">
-          <Button
+          <SchoolGlassButton
             variant="ghost"
             onClick={() =>
               void run(
@@ -203,15 +204,15 @@ function TaskCard({
             }
           >
             {task.hidden ? "显示到广场" : "在广场隐藏"}
-          </Button>
+          </SchoolGlassButton>
           {task.canEdit && (
             <>
-              <Button variant="ghost" onClick={() => setEditing(true)}>
+              <SchoolGlassButton variant="ghost" onClick={() => setEditing(true)}>
                 修改任务
-              </Button>
-              <Button variant="ghost" onClick={() => setDeleting(true)}>
+              </SchoolGlassButton>
+              <SchoolGlassButton variant="ghost" onClick={() => setDeleting(true)}>
                 删除任务
-              </Button>
+              </SchoolGlassButton>
             </>
           )}
         </div>
@@ -230,9 +231,9 @@ function TaskCard({
       )}
       {student && enrollment?.status === "claimed" && (
         <div className="school-actions">
-          <Button type="button" variant="neutral" onClick={() => setCanceling(true)}>
+          <SchoolGlassButton type="button" variant="neutral" onClick={() => setCanceling(true)}>
             取消领取
-          </Button>
+          </SchoolGlassButton>
         </div>
       )}
       {canceling && (
@@ -252,7 +253,7 @@ function TaskCard({
         />
       )}
       {student && (!enrollment || task.allowRepeat) && (
-        <Button
+        <SchoolGlassButton
           variant="primary"
           disabled={!task.canClaim || (task.positionsEnabled && openPositions.length === 0)}
           onClick={() => {
@@ -265,7 +266,7 @@ function TaskCard({
           }}
         >
           {task.canClaim ? (task.positionsEnabled ? "选择岗位报名" : task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
-        </Button>
+        </SchoolGlassButton>
       )}
       {choosingPosition && (
         <Dialog.Root
@@ -302,10 +303,10 @@ function TaskCard({
               })}
             </div>
             <Dialog.Footer>
-              <Button type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
+              <SchoolGlassButton type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
                 取消
-              </Button>
-              <Button
+              </SchoolGlassButton>
+              <SchoolGlassButton
                 type="button"
                 disabled={!positionId}
                 onClick={() => {
@@ -314,7 +315,7 @@ function TaskCard({
                 }}
               >
                 下一步
-              </Button>
+              </SchoolGlassButton>
             </Dialog.Footer>
           </Dialog.Popup>
         </Dialog.Root>
@@ -368,7 +369,7 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
   }, [open, id]);
   return (
     <div>
-      <Button
+      <SchoolGlassButton
         variant="neutral"
         onClick={() => {
           setURL("");
@@ -377,7 +378,7 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
         }}
       >
         {open ? "收起" : "查看"}证明 {number}
-      </Button>
+      </SchoolGlassButton>
       {open &&
         (failed ? (
           <p role="alert">无法读取照片。</p>
@@ -466,9 +467,9 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       {item.description && <p className="school-description">{item.description}</p>}
       {item.awardedMinutes > 0 && <p className="school-credit">已计入 {formatVolunteerMinutes(item.awardedMinutes)}</p>}
       {student && item.needsSignature && (
-        <Button type="button" variant="neutral" onClick={() => setSigning(true)}>
+        <SchoolGlassButton type="button" variant="neutral" onClick={() => setSigning(true)}>
           补签签到表
-        </Button>
+        </SchoolGlassButton>
       )}
       {signing && (
         <VolunteerSignatureDialog
@@ -503,9 +504,9 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             活动照片（可选，最多 3 张，每张不超过 10 MB）
             <input type="file" name="proof" multiple accept={images} />
           </label>
-          <Button type="submit" variant="primary">
+          <SchoolGlassButton type="submit" variant="primary">
             提交审核
-          </Button>
+          </SchoolGlassButton>
         </form>
       )}
       {canReview && (
@@ -557,7 +558,7 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             <textarea name="reason" maxLength={600} />
           </label>
           <div className="school-actions">
-            <Button
+            <SchoolGlassButton
               type="submit"
               name="decision"
               value="approve"
@@ -565,10 +566,10 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
               disabled={!reviewTimes.data || !volunteerDuration(reviewStart, reviewEnd)}
             >
               批准工时
-            </Button>
-            <Button type="submit" name="decision" value="return" variant="neutral">
+            </SchoolGlassButton>
+            <SchoolGlassButton type="submit" name="decision" value="return" variant="neutral">
               退回补交
-            </Button>
+            </SchoolGlassButton>
           </div>
         </form>
       )}
@@ -613,9 +614,9 @@ function EnrollmentList({
               <span className="school-tag">待审核 {group.length} 条</span>
             </div>
             <div className="school-actions">
-              <Button type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
+              <SchoolGlassButton type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
                 按预计工时一键批准
-              </Button>
+              </SchoolGlassButton>
             </div>
             <div className="school-grid">
               {group.map((item) => (
@@ -650,9 +651,9 @@ function StudentVolunteerNumber({ number, run }: { number: string; run: Action }
       <SchoolGlass />
       <h3>义工号</h3>
       <VolunteerNumberField defaultValue={number} />
-      <Button className="school-settings-save" type="submit" variant="primary">
+      <SchoolGlassButton className="school-settings-save" type="submit" variant="primary">
         保存义工号
-      </Button>
+      </SchoolGlassButton>
     </form>
   );
 }
@@ -761,9 +762,9 @@ export default function VolunteerDashboard() {
           <SchoolGlass />
           {dashboard.isError ? <p role="alert">{getErrorMessage(dashboard.error)}</p> : <p>正在读取任务…</p>}
           {dashboard.isError && (
-            <Button variant="neutral" onClick={() => void logout()}>
+            <SchoolGlassButton variant="neutral" onClick={() => void logout()}>
               退出登录
-            </Button>
+            </SchoolGlassButton>
           )}
         </section>
       </main>
@@ -791,11 +792,11 @@ export default function VolunteerDashboard() {
               <input name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="1[0-9]{10}" required />
             </label>
             {notice && <p role={notice.error ? "alert" : "status"}>{notice.message}</p>}
-            <Button type="submit" variant="primary" disabled={busy}>
+            <SchoolGlassButton type="submit" variant="primary" disabled={busy}>
               保存并继续
-            </Button>
+            </SchoolGlassButton>
             {identity.data?.roles.includes("admin") && (
-              <Button
+              <SchoolGlassButton
                 type="button"
                 variant="neutral"
                 onClick={() =>
@@ -806,11 +807,11 @@ export default function VolunteerDashboard() {
                 }
               >
                 切回管理员
-              </Button>
+              </SchoolGlassButton>
             )}
-            <Button type="button" variant="ghost" onClick={() => void logout()}>
+            <SchoolGlassButton type="button" variant="ghost" onClick={() => void logout()}>
               退出登录
-            </Button>
+            </SchoolGlassButton>
           </form>
         </section>
       </main>
@@ -902,9 +903,9 @@ export default function VolunteerDashboard() {
           )}
           <VolunteerTodos onOpen={openTodo} />
           <VolunteerThemeSwitch />
-          <Button className="school-header-logout" variant="neutral" onClick={() => void logout()}>
+          <SchoolGlassButton className="school-header-logout" variant="neutral" onClick={() => void logout()}>
             退出
-          </Button>
+          </SchoolGlassButton>
         </div>
       </header>
       <div className="school-workspace">
@@ -912,7 +913,7 @@ export default function VolunteerDashboard() {
           {tabs.map(([key, label]) => {
             const Icon = tabIcons[key];
             return (
-              <Button
+              <SchoolGlassButton
                 key={key}
                 variant="ghost"
                 icon={<Icon className="mu-icon" aria-hidden="true" />}
@@ -953,7 +954,7 @@ export default function VolunteerDashboard() {
                       : (student ? data.delegatedReviews : data.enrollments).filter((item) => item.status === "submitted").length}
                   </span>
                 )}
-              </Button>
+              </SchoolGlassButton>
             );
           })}
         </nav>
@@ -1122,9 +1123,9 @@ export default function VolunteerDashboard() {
                       <SchoolGlass />
                       <h3>创建教师账号</h3>
                       <AccountFields />
-                      <Button type="submit" variant="primary">
+                      <SchoolGlassButton type="submit" variant="primary">
                         创建账号
-                      </Button>
+                      </SchoolGlassButton>
                     </form>
                   )}
                   <section className="school-card" data-glass-host>
@@ -1135,7 +1136,7 @@ export default function VolunteerDashboard() {
                     </div>
                     {data.registrations.length > 0 && (
                       <div className="school-actions">
-                        <Button
+                        <SchoolGlassButton
                           type="button"
                           variant="primary"
                           disabled={busy}
@@ -1149,7 +1150,7 @@ export default function VolunteerDashboard() {
                           }
                         >
                           一键批准全部注册
-                        </Button>
+                        </SchoolGlassButton>
                       </div>
                     )}
                     {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
@@ -1174,18 +1175,18 @@ export default function VolunteerDashboard() {
                         >
                           {!r.volunteerNumber && <VolunteerNumberField />}
                           <div className="school-actions">
-                            <Button type="submit" variant="primary">
+                            <SchoolGlassButton type="submit" variant="primary">
                               批准
-                            </Button>
+                            </SchoolGlassButton>
                             {admin && (
-                              <Button
+                              <SchoolGlassButton
                                 variant="neutral"
                                 onClick={() =>
                                   void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
                                 }
                               >
                                 驳回
-                              </Button>
+                              </SchoolGlassButton>
                             )}
                           </div>
                         </form>
@@ -1223,9 +1224,9 @@ export default function VolunteerDashboard() {
                         required
                       />
                     </label>
-                    <Button className="school-settings-save" type="submit" variant="primary">
+                    <SchoolGlassButton className="school-settings-save" type="submit" variant="primary">
                       保存手机号
-                    </Button>
+                    </SchoolGlassButton>
                   </form>
                 )}
                 <VolunteerPasswordForm />

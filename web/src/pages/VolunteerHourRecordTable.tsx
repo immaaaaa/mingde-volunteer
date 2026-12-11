@@ -1,6 +1,6 @@
-import { Button } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
@@ -76,12 +76,12 @@ export default function VolunteerHourRecordTable({
             <input name="checkOut" type="datetime-local" step={300} defaultValue={beijingTime(selectedRecords[0].checkOut)} required />
           </label>
           <div className="school-actions">
-            <Button type="submit" variant="primary">
+            <SchoolGlassButton type="submit" variant="primary">
               保存已选学生
-            </Button>
-            <Button type="button" variant="ghost" onClick={() => setSelected([])}>
+            </SchoolGlassButton>
+            <SchoolGlassButton type="button" variant="ghost" onClick={() => setSelected([])}>
               取消选择
-            </Button>
+            </SchoolGlassButton>
           </div>
         </form>
       )}
@@ -129,9 +129,14 @@ export default function VolunteerHourRecordTable({
                 <th scope="row">{record.taskTitle}</th>
                 <td>
                   {onStudentSelect ? (
-                    <Button variant="ghost" size="sm" onClick={() => onStudentSelect(record)} className="text-[var(--school-blue-text)]">
+                    <SchoolGlassButton
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onStudentSelect(record)}
+                      className="text-[var(--school-blue-text)]"
+                    >
                       {record.studentName}
-                    </Button>
+                    </SchoolGlassButton>
                   ) : (
                     record.studentName
                   )}

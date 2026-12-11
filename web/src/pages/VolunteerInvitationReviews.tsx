@@ -1,6 +1,7 @@
-import { Button, Table } from "@usememos/ui";
+import { Table } from "@usememos/ui";
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { getErrorMessage } from "@/lib/error";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime } from "@/lib/volunteer-time";
@@ -46,7 +47,7 @@ export default function VolunteerInvitationReviews({
                   <Table.Cell>{(record.minutes / 60).toFixed(1)} 小时</Table.Cell>
                   <Table.Cell>{record.phone}</Table.Cell>
                   <Table.Cell>
-                    <Button onClick={() => setReviewing({ activityId: activity.id, record })}>审核记录</Button>
+                    <SchoolGlassButton onClick={() => setReviewing({ activityId: activity.id, record })}>审核记录</SchoolGlassButton>
                   </Table.Cell>
                 </Table.Row>
               ))}

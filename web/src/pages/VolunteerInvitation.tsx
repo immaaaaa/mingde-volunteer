@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@usememos/ui";
+
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import { getErrorMessage } from "@/lib/error";
@@ -208,9 +209,9 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary" disabled={busy}>
+      <SchoolGlassButton type="submit" variant="primary" disabled={busy}>
         {busy ? "正在提交…" : "签名并提交"}
-      </Button>
+      </SchoolGlassButton>
       {signing && (
         <VolunteerSignatureDialog
           title="确认本次活动签名"

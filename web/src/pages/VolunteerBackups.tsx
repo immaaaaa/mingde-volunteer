@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog } from "@usememos/ui";
+import { Dialog } from "@usememos/ui";
 import { useEffect, useRef, useState } from "react";
 import { clearAccessToken } from "@/auth-state";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
@@ -146,10 +147,10 @@ export default function VolunteerBackups() {
         </div>
         <p className="school-muted">手动备份、更新前和恢复前的安全备份不自动删除。</p>
         <div className="school-actions">
-          <Button type="submit" variant="neutral" disabled={busy || !data}>
+          <SchoolGlassButton type="submit" variant="neutral" disabled={busy || !data}>
             保存备份设置
-          </Button>
-          <Button
+          </SchoolGlassButton>
+          <SchoolGlassButton
             type="button"
             variant="primary"
             disabled={busy}
@@ -160,15 +161,15 @@ export default function VolunteerBackups() {
             }
           >
             立即备份
-          </Button>
+          </SchoolGlassButton>
         </div>
       </form>
       <p className="school-muted">仅支持此处生成的数据备份 ZIP，源码压缩包和更新包不能用于恢复。</p>
       <div>
         <p>上传备份包并校验</p>
-        <Button type="button" variant="neutral" disabled={busy} onClick={() => uploadInput.current?.click()}>
+        <SchoolGlassButton type="button" variant="neutral" disabled={busy} onClick={() => uploadInput.current?.click()}>
           选择文件
-        </Button>
+        </SchoolGlassButton>
         <input
           ref={uploadInput}
           hidden
@@ -219,7 +220,7 @@ export default function VolunteerBackups() {
               <code>{entry.sha256}</code>
             </details>
             <div className="school-actions">
-              <Button
+              <SchoolGlassButton
                 variant="neutral"
                 size="sm"
                 disabled={busy}
@@ -230,8 +231,8 @@ export default function VolunteerBackups() {
                 }
               >
                 下载备份
-              </Button>
-              <Button
+              </SchoolGlassButton>
+              <SchoolGlassButton
                 variant="neutral"
                 size="sm"
                 disabled={busy}
@@ -242,10 +243,10 @@ export default function VolunteerBackups() {
                 }
               >
                 校验并恢复
-              </Button>
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDeleting(entry)}>
+              </SchoolGlassButton>
+              <SchoolGlassButton variant="ghost" size="sm" disabled={busy} onClick={() => setDeleting(entry)}>
                 删除备份
-              </Button>
+              </SchoolGlassButton>
             </div>
           </article>
         ))}
@@ -346,7 +347,7 @@ export default function VolunteerBackups() {
                 )}
                 {busy && <p role="status">正在恢复数据，请勿关闭页面…</p>}
                 <Dialog.Footer>
-                  <Button
+                  <SchoolGlassButton
                     type="button"
                     variant="ghost"
                     disabled={busy}
@@ -356,10 +357,10 @@ export default function VolunteerBackups() {
                     }}
                   >
                     取消
-                  </Button>
-                  <Button type="submit" variant="danger" disabled={busy || confirmation !== "恢复" || !password}>
+                  </SchoolGlassButton>
+                  <SchoolGlassButton type="submit" variant="danger" disabled={busy || confirmation !== "恢复" || !password}>
                     备份当前数据并恢复
-                  </Button>
+                  </SchoolGlassButton>
                 </Dialog.Footer>
               </form>
             </>

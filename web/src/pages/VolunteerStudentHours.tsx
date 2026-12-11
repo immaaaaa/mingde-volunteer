@@ -1,6 +1,6 @@
-import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -40,9 +40,9 @@ export default function VolunteerStudentHours({
   const maximum = Math.max(1, ...monthly);
   return (
     <section className="school-report-sections">
-      <Button variant="neutral" className="justify-self-start" onClick={onBack}>
+      <SchoolGlassButton variant="neutral" className="justify-self-start" onClick={onBack}>
         返回活动总览
-      </Button>
+      </SchoolGlassButton>
       <div className="school-card" data-glass-host>
         <SchoolGlass />
         <h2 className="mu-heading">{student.studentName}</h2>

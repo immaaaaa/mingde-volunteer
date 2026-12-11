@@ -1,8 +1,9 @@
-import { Button, Input } from "@usememos/ui";
+import { Input } from "@usememos/ui";
 import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { SchoolGlassField } from "@/components/SchoolGlassField";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
@@ -259,7 +260,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                 const level = scale.findIndex((limit) => count <= limit) as ActivityLevel;
                 const value = metric === "hours" ? formatHourTenths(count) : `${count} ${metric === "activities" ? "项" : "人"}`;
                 return (
-                  <Button
+                  <SchoolGlassButton
                     key={key}
                     type="button"
                     variant="neutral"
@@ -277,7 +278,7 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                         {metric === "hours" ? (Math.round(count) / 10).toFixed(1) : value}
                       </span>
                     </span>
-                  </Button>
+                  </SchoolGlassButton>
                 );
               })}
             </div>
@@ -335,9 +336,9 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                       <p className="mu-body">
                         {tasks} 项获批活动 · {formatHourTenths(hours)}
                       </p>
-                      <Button variant="neutral" size="sm" className="justify-self-start" onClick={() => setStudentView(record)}>
+                      <SchoolGlassButton variant="neutral" size="sm" className="justify-self-start" onClick={() => setStudentView(record)}>
                         查看学生档案
-                      </Button>
+                      </SchoolGlassButton>
                     </div>
                   ))}
                 </div>
@@ -350,9 +351,9 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
             <div className="school-overview-heading">
               <h2 className="mu-label">{selectedDate ? `${selectedDate} 活动记录` : "获批工时明细"}</h2>
               {selectedDate && (
-                <Button variant="ghost" type="button" onClick={() => setSelectedDate("")}>
+                <SchoolGlassButton variant="ghost" type="button" onClick={() => setSelectedDate("")}>
                   清除日期
-                </Button>
+                </SchoolGlassButton>
               )}
             </div>
             {dateActivities.length > 0 && (
@@ -374,9 +375,9 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
               onStudentSelect={setStudentView}
             />
             {details.length > 12 && !showAll && (
-              <Button variant="neutral" type="button" className="justify-self-start" onClick={() => setShowAll(true)}>
+              <SchoolGlassButton variant="neutral" type="button" className="justify-self-start" onClick={() => setShowAll(true)}>
                 查看全部 {details.length} 条
-              </Button>
+              </SchoolGlassButton>
             )}
           </section>
         </div>

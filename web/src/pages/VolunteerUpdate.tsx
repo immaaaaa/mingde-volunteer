@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@usememos/ui";
+
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch } from "@/lib/volunteer-http";
 
@@ -72,9 +73,9 @@ export default function VolunteerUpdate() {
           onChange={(event) => setFile(event.target.files?.[0])}
         />
       </label>
-      <Button type="submit" variant="primary" disabled={busy || !file || !availability?.supported}>
+      <SchoolGlassButton type="submit" variant="primary" disabled={busy || !file || !availability?.supported}>
         {busy ? "正在更新" : "导入并自动更新"}
-      </Button>
+      </SchoolGlassButton>
       {message && <p role={failed ? "alert" : "status"}>{message}</p>}
     </form>
   );

@@ -1,8 +1,9 @@
-import { Button, Dialog, Input } from "@usememos/ui";
+import { Dialog, Input } from "@usememos/ui";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { SchoolGlassField } from "@/components/SchoolGlassField";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -61,12 +62,12 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                     ) : (
                       <div className="school-actions">
                         {account.role !== "admin" && (
-                          <Button variant="neutral" onClick={() => setAction({ ...account, promote: true })}>
+                          <SchoolGlassButton variant="neutral" onClick={() => setAction({ ...account, promote: true })}>
                             设为管理员
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                         {!account.owner && (
-                          <Button
+                          <SchoolGlassButton
                             variant="neutral"
                             onClick={() => {
                               setRoleAccount(account);
@@ -74,10 +75,10 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                             }}
                           >
                             调整角色
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                         {account.canDemote && (
-                          <Button
+                          <SchoolGlassButton
                             variant="neutral"
                             onClick={() =>
                               void run(
@@ -91,10 +92,10 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                             }
                           >
                             撤销管理员权限
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                         {!account.owner && (
-                          <Button
+                          <SchoolGlassButton
                             variant="neutral"
                             onClick={() =>
                               void run(
@@ -104,12 +105,12 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
                             }
                           >
                             重置密码
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                         {!account.owner && (
-                          <Button variant="danger" onClick={() => setAction({ ...account, promote: false })}>
+                          <SchoolGlassButton variant="danger" onClick={() => setAction({ ...account, promote: false })}>
                             删除账号
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                       </div>
                     )}
@@ -137,10 +138,10 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
             </VolunteerSelect>
           </label>
           <Dialog.Footer>
-            <Button variant="ghost" onClick={() => setRoleAccount(undefined)}>
+            <SchoolGlassButton variant="ghost" onClick={() => setRoleAccount(undefined)}>
               取消
-            </Button>
-            <Button
+            </SchoolGlassButton>
+            <SchoolGlassButton
               variant="primary"
               onClick={() => {
                 if (roleAccount)
@@ -151,7 +152,7 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
               }}
             >
               保存角色
-            </Button>
+            </SchoolGlassButton>
           </Dialog.Footer>
         </Dialog.Popup>
       </Dialog.Root>

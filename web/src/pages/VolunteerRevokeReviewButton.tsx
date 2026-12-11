@@ -1,6 +1,6 @@
-import { Button } from "@usememos/ui";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { volunteerServiceClient as api } from "@/connect";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 
@@ -20,9 +20,9 @@ export default function VolunteerRevokeReviewButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="neutral" size="sm" onClick={() => setOpen(true)} aria-label={`撤回审批 · ${task} · ${student}`}>
+      <SchoolGlassButton variant="neutral" size="sm" onClick={() => setOpen(true)} aria-label={`撤回审批 · ${task} · ${student}`}>
         撤回审批
-      </Button>
+      </SchoolGlassButton>
       {open && (
         <ConfirmDialog
           open

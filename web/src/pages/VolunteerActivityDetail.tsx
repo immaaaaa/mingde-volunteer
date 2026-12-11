@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog, Table } from "@usememos/ui";
+import { Dialog, Table } from "@usememos/ui";
 import copy from "copy-to-clipboard";
 import { CalendarDays, Clock3, MapPin, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
@@ -122,15 +123,15 @@ export function VolunteerActivityReview({
             </label>
           )}
           <Dialog.Footer>
-            <Button type="button" variant="ghost" disabled={busy} onClick={onClose}>
+            <SchoolGlassButton type="button" variant="ghost" disabled={busy} onClick={onClose}>
               取消
-            </Button>
-            <Button type="button" variant="neutral" disabled={busy} onClick={() => review(false)}>
+            </SchoolGlassButton>
+            <SchoolGlassButton type="button" variant="neutral" disabled={busy} onClick={() => review(false)}>
               退回
-            </Button>
-            <Button type="submit" disabled={busy || record.identityConflict || (!!record.match && !confirmed)}>
+            </SchoolGlassButton>
+            <SchoolGlassButton type="submit" disabled={busy || record.identityConflict || (!!record.match && !confirmed)}>
               批准
-            </Button>
+            </SchoolGlassButton>
           </Dialog.Footer>
         </form>
       </Dialog.Popup>
@@ -172,7 +173,7 @@ function Signature({ activityId, record, onClose }: { activityId: number; record
         {url && <img className="school-signature-preview" src={url} alt={`${record.name}的手写签名`} />}
         {error && <p role="alert">{error}</p>}
         <Dialog.Footer>
-          <Button onClick={onClose}>关闭</Button>
+          <SchoolGlassButton onClick={onClose}>关闭</SchoolGlassButton>
         </Dialog.Footer>
       </Dialog.Popup>
     </Dialog.Root>
@@ -245,12 +246,12 @@ function EditTimes({
             </p>
           )}
           <Dialog.Footer>
-            <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            <SchoolGlassButton type="button" variant="ghost" onClick={onClose} disabled={busy}>
               取消
-            </Button>
-            <Button type="submit" disabled={busy}>
+            </SchoolGlassButton>
+            <SchoolGlassButton type="submit" disabled={busy}>
               保存修改
-            </Button>
+            </SchoolGlassButton>
           </Dialog.Footer>
         </form>
       </Dialog.Popup>
@@ -384,7 +385,7 @@ export default function VolunteerActivityDetail() {
                 <h2>活动信息</h2>
                 {task && canManageVisibility && (
                   <div className="school-activity-management">
-                    <Button
+                    <SchoolGlassButton
                       variant="ghost"
                       disabled={busy}
                       onClick={() =>
@@ -396,15 +397,15 @@ export default function VolunteerActivityDetail() {
                       }
                     >
                       {task.hidden ? "显示" : "隐藏"}
-                    </Button>
+                    </SchoolGlassButton>
                     {task.canEdit && (
                       <>
-                        <Button variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
+                        <SchoolGlassButton variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
                           修改
-                        </Button>
-                        <Button variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
+                        </SchoolGlassButton>
+                        <SchoolGlassButton variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
                           删除
-                        </Button>
+                        </SchoolGlassButton>
                       </>
                     )}
                   </div>
@@ -508,12 +509,12 @@ export default function VolunteerActivityDetail() {
               </div>
               <div className="school-actions">
                 {pending.length > 0 && (
-                  <Button disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
+                  <SchoolGlassButton disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
                     一键批准
-                  </Button>
+                  </SchoolGlassButton>
                 )}
                 {data.canAdd && (
-                  <Button
+                  <SchoolGlassButton
                     variant={adding ? "ghost" : "neutral"}
                     aria-expanded={adding}
                     onClick={() => {
@@ -522,7 +523,7 @@ export default function VolunteerActivityDetail() {
                     }}
                   >
                     {adding ? "收起" : "直接录入"}
-                  </Button>
+                  </SchoolGlassButton>
                 )}
               </div>
             </div>
@@ -579,22 +580,27 @@ export default function VolunteerActivityDetail() {
                             <div className="school-inline-actions">
                               {row.canEdit && (
                                 <>
-                                  <Button variant="neutral" onClick={() => setEditing(row)}>
+                                  <SchoolGlassButton variant="neutral" onClick={() => setEditing(row)}>
                                     编辑
-                                  </Button>
-                                  <Button variant="ghost" aria-label="删除参与记录" disabled={busy} onClick={() => setDeletingRecord(row)}>
+                                  </SchoolGlassButton>
+                                  <SchoolGlassButton
+                                    variant="ghost"
+                                    aria-label="删除参与记录"
+                                    disabled={busy}
+                                    onClick={() => setDeletingRecord(row)}
+                                  >
                                     删除
-                                  </Button>
+                                  </SchoolGlassButton>
                                 </>
                               )}
                               {row.hasSignature ? (
-                                <Button variant="ghost" onClick={() => setSignature(row)}>
+                                <SchoolGlassButton variant="ghost" onClick={() => setSignature(row)}>
                                   查看签名
-                                </Button>
+                                </SchoolGlassButton>
                               ) : (
                                 <span className="school-muted">待补签</span>
                               )}
-                              {row.canReview && <Button onClick={() => setReviewing(row)}>审核记录</Button>}
+                              {row.canReview && <SchoolGlassButton onClick={() => setReviewing(row)}>审核记录</SchoolGlassButton>}
                             </div>
                           </Table.Cell>
                         </Table.Row>
@@ -608,21 +614,21 @@ export default function VolunteerActivityDetail() {
               {adding && data.canAdd && (
                 <section className="school-activity-add">
                   <VolunteerGooeyNav aria-label="录入方式" selectionMode="toggle">
-                    <Button
+                    <SchoolGlassButton
                       aria-pressed={mode === "direct"}
                       variant={mode === "direct" ? "primary" : "ghost"}
                       onClick={() => setMode("direct")}
                     >
                       直接录入系统内学生
-                    </Button>
+                    </SchoolGlassButton>
                     {data.canInvite && (
-                      <Button
+                      <SchoolGlassButton
                         aria-pressed={mode === "invite"}
                         variant={mode === "invite" ? "primary" : "ghost"}
                         onClick={() => setMode("invite")}
                       >
                         其他人员 · 邀请填写
-                      </Button>
+                      </SchoolGlassButton>
                     )}
                   </VolunteerGooeyNav>
                   {mode === "invite" && data.activity.positionsEnabled && (
@@ -656,11 +662,11 @@ export default function VolunteerActivityDetail() {
                         <p>当前链接有效至 {time(data.invitation.expiresAt)}。重新生成会使旧链接失效，已提交的记录保留。</p>
                       )}
                       <div className="school-entry-actions">
-                        <Button type="submit" disabled={busy}>
+                        <SchoolGlassButton type="submit" disabled={busy}>
                           {data.invitation ? "重新生成链接" : "生成邀请链接"}
-                        </Button>
+                        </SchoolGlassButton>
                         {data.invitation && (
-                          <Button
+                          <SchoolGlassButton
                             type="button"
                             variant="neutral"
                             disabled={busy}
@@ -672,20 +678,20 @@ export default function VolunteerActivityDetail() {
                             }
                           >
                             关闭邀请
-                          </Button>
+                          </SchoolGlassButton>
                         )}
                       </div>
                       {link && (
                         <label>
                           邀请链接
                           <input readOnly value={link} onFocus={(event) => event.target.select()} />
-                          <Button
+                          <SchoolGlassButton
                             type="button"
                             variant="neutral"
                             onClick={async () => setNotice((await copy(link)) ? "邀请链接已复制。" : "请选中链接后手动复制。")}
                           >
                             复制链接
-                          </Button>
+                          </SchoolGlassButton>
                         </label>
                       )}
                     </form>

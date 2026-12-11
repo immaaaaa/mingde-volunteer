@@ -1,7 +1,8 @@
-import { Button, Dialog } from "@usememos/ui";
+import { Dialog } from "@usememos/ui";
 import copy from "copy-to-clipboard";
 import { type FormEvent, useEffect, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -266,7 +267,7 @@ export default function VolunteerDirectHours({
               </label>
             </div>
             <div className="school-entry-bulk-actions">
-              <Button
+              <SchoolGlassButton
                 type="button"
                 variant="neutral"
                 disabled={!rows.length}
@@ -282,7 +283,7 @@ export default function VolunteerDirectHours({
                 }}
               >
                 应用到已选学生
-              </Button>
+              </SchoolGlassButton>
             </div>
           </fieldset>
           <label>
@@ -399,9 +400,9 @@ export default function VolunteerDirectHours({
         </p>
       )}
       <div className="school-entry-actions">
-        <Button type="submit" variant="primary">
+        <SchoolGlassButton type="submit" variant="primary">
           录入工时
-        </Button>
+        </SchoolGlassButton>
       </div>
       <Dialog.Root open={reportOpen} onOpenChange={setReportOpen}>
         <Dialog.Popup className="school-location-dialog">
@@ -409,7 +410,7 @@ export default function VolunteerDirectHours({
           <Dialog.Description>请核对失败名单后重新录入，成功记录无需重复导入。</Dialog.Description>
           <textarea aria-label="导入失败名单" readOnly rows={8} value={failures.join("\n")} />
           <Dialog.Footer>
-            <Button
+            <SchoolGlassButton
               type="button"
               variant="neutral"
               onClick={() => {
@@ -417,10 +418,10 @@ export default function VolunteerDirectHours({
               }}
             >
               复制失败名单
-            </Button>
-            <Button type="button" variant="primary" onClick={() => setReportOpen(false)}>
+            </SchoolGlassButton>
+            <SchoolGlassButton type="button" variant="primary" onClick={() => setReportOpen(false)}>
               关闭
-            </Button>
+            </SchoolGlassButton>
           </Dialog.Footer>
         </Dialog.Popup>
       </Dialog.Root>
@@ -466,12 +467,12 @@ export default function VolunteerDirectHours({
               </p>
             )}
             <Dialog.Footer>
-              <Button type="button" variant="ghost" onClick={() => setConflictsOpen(false)}>
+              <SchoolGlassButton type="button" variant="ghost" onClick={() => setConflictsOpen(false)}>
                 返回
-              </Button>
-              <Button type="button" variant="primary" disabled={conflicts.some((row) => !row.choice)} onClick={save}>
+              </SchoolGlassButton>
+              <SchoolGlassButton type="button" variant="primary" disabled={conflicts.some((row) => !row.choice)} onClick={save}>
                 确认录入
-              </Button>
+              </SchoolGlassButton>
             </Dialog.Footer>
           </Dialog.Popup>
         </Dialog.Root>

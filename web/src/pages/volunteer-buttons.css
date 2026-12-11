@@ -143,3 +143,23 @@
     }
   }
 }
+
+/* A school button's glass: the span around the design system's button is the host, and the button
+ * inside it gives up its own fill, its ring and its washing droplets once the glass has drawn. */
+:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--mu-text);
+}
+
+:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button::before,
+:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button::after {
+  content: none;
+}
+
+/* A primary or destructive button keeps its colour: the glass is tinted in it. */
+:root:has(.school-shell, .school-auth) .school-glass-button-strong[data-glass-ready] > .mu-button {
+  color: var(--mu-on-primary);
+}

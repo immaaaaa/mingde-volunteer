@@ -1,7 +1,7 @@
-import { Button } from "@usememos/ui";
 import { ImagePlus, PenLine } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -246,9 +246,9 @@ export default function VolunteerTaskComposer({
           <textarea name="description" defaultValue={task?.description} required maxLength={3000} />
         </label>
         <div className="school-actions">
-          <Button type="button" variant="neutral" icon={<ImagePlus />} onClick={() => imageInput.current?.click()}>
+          <SchoolGlassButton type="button" variant="neutral" icon={<ImagePlus />} onClick={() => imageInput.current?.click()}>
             添加图片
-          </Button>
+          </SchoolGlassButton>
           <input
             ref={imageInput}
             type="file"
@@ -289,22 +289,27 @@ export default function VolunteerTaskComposer({
             {savedFiles.map((file) => (
               <li key={file.id}>
                 <TaskFilePreview file={file} />
-                <Button
+                <SchoolGlassButton
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setSavedFiles(savedFiles.filter((item) => item.id !== file.id))}
                 >
                   移除 {file.name}
-                </Button>
+                </SchoolGlassButton>
               </li>
             ))}
             {images.map((file, index) => (
               <li key={`${file.name}-${index}`}>
                 <TaskFilePreview file={{ id: String(index), name: file.name, mime: file.type }} draft={file} />
-                <Button type="button" variant="ghost" size="sm" onClick={() => setImages(images.filter((_, item) => item !== index))}>
+                <SchoolGlassButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setImages(images.filter((_, item) => item !== index))}
+                >
                   移除 {file.name}
-                </Button>
+                </SchoolGlassButton>
               </li>
             ))}
           </ul>
@@ -438,7 +443,7 @@ export default function VolunteerTaskComposer({
                       }
                     />
                   </label>
-                  <Button
+                  <SchoolGlassButton
                     type="button"
                     variant="ghost"
                     disabled={positions.length <= 1}
@@ -446,19 +451,19 @@ export default function VolunteerTaskComposer({
                     onClick={() => setPositions(positions.filter((_, i) => i !== index))}
                   >
                     删除
-                  </Button>
+                  </SchoolGlassButton>
                 </div>
               );
             })}
             <div className="school-actions">
-              <Button
+              <SchoolGlassButton
                 type="button"
                 variant="neutral"
                 disabled={positions.length >= 20}
                 onClick={() => setPositions([...positions, newPosition(positions.length)])}
               >
                 添加岗位
-              </Button>
+              </SchoolGlassButton>
               <span className="school-muted">共 {positions.length} 个岗位</span>
             </div>
             {positionsError && (
@@ -500,7 +505,7 @@ export default function VolunteerTaskComposer({
               <label htmlFor={`${detailsId}-deadline`}>
                 {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
               </label>
-              <Button
+              <SchoolGlassButton
                 type="button"
                 size="sm"
                 variant="ghost"
@@ -513,7 +518,7 @@ export default function VolunteerTaskComposer({
                 }}
               >
                 {positionsEnabled ? "延用最早岗位开始时间" : allowRepeat ? "跟随可参与结束日期" : "延用活动时间"}
-              </Button>
+              </SchoolGlassButton>
             </div>
             <input
               id={`${detailsId}-deadline`}
@@ -617,7 +622,7 @@ export default function VolunteerTaskComposer({
       </div>
       <div className="school-compose-actions">
         {expanded && (
-          <Button
+          <SchoolGlassButton
             type="button"
             variant="ghost"
             onClick={() => {
@@ -629,9 +634,9 @@ export default function VolunteerTaskComposer({
             }}
           >
             {task ? "取消修改" : "收起"}
-          </Button>
+          </SchoolGlassButton>
         )}
-        <Button
+        <SchoolGlassButton
           ref={publishButton}
           type={expanded ? "submit" : "button"}
           variant="primary"
@@ -640,7 +645,7 @@ export default function VolunteerTaskComposer({
           onClick={expanded ? undefined : () => titleInput.current?.focus()}
         >
           {task ? "保存修改" : "发布任务"}
-        </Button>
+        </SchoolGlassButton>
       </div>
     </form>
   );

@@ -1686,7 +1686,9 @@ void main() {
 function createEngine(): GlassEngine | null {
   const glCanvas = document.createElement('canvas')
   const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
-  if (!gl) return null
+  // (School: a headless DOM (jsdom) hands back a context-shaped object with no GL calls on it. The
+  // kit's `if (!gl) return null` does not catch that, so a page of glass would throw in a test.)
+  if (!gl || typeof gl.createShader !== 'function') return null
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
     if (!s) return null

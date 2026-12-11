@@ -1,7 +1,8 @@
-import { Button, Field } from "@usememos/ui";
+import { Field } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import { volunteerServiceClient as api } from "@/connect";
@@ -72,10 +73,10 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
   return (
     <div className="school-report-sections">
       <VolunteerGooeyNav aria-label="归档视图" selectionMode="toggle">
-        <Button variant={showRecycle ? "neutral" : "primary"} aria-pressed={!showRecycle} onClick={() => setShowRecycle(false)}>
+        <SchoolGlassButton variant={showRecycle ? "neutral" : "primary"} aria-pressed={!showRecycle} onClick={() => setShowRecycle(false)}>
           导出批次
-        </Button>
-        <Button
+        </SchoolGlassButton>
+        <SchoolGlassButton
           variant={showRecycle ? "primary" : "neutral"}
           aria-pressed={showRecycle}
           onClick={() => {
@@ -84,7 +85,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
           }}
         >
           回收站
-        </Button>
+        </SchoolGlassButton>
       </VolunteerGooeyNav>
       {!showRecycle && (
         <form className="school-card school-form" onSubmit={(event) => event.preventDefault()} data-glass-host>
@@ -110,7 +111,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
               ["application", "导出活动申请表"],
               ["package", "一键导出三份资料"],
             ].map(([kind, label]) => (
-              <Button
+              <SchoolGlassButton
                 key={kind}
                 type="button"
                 variant={kind === "package" ? "primary" : "neutral"}
@@ -120,7 +121,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                 }}
               >
                 {label}
-              </Button>
+              </SchoolGlassButton>
             ))}
           </div>
         </form>
@@ -170,30 +171,30 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                   )}
                   <div className="school-actions">
                     {!(batch.state === "restored" && batch.invalidatedAt) && (
-                      <Button
+                      <SchoolGlassButton
                         variant="neutral"
                         onClick={() => void download(batch).catch((error) => showErrorToast(getErrorMessage(error)))}
                       >
                         {batch.invalidatedAt ? "下载原始 Excel" : "下载 Excel"}
-                      </Button>
+                      </SchoolGlassButton>
                     )}
                     {batch.month && !(batch.state === "restored" && batch.invalidatedAt) && (
-                      <Button
+                      <SchoolGlassButton
                         variant="neutral"
                         onClick={() => void preparePackage(batch).catch((error) => showErrorToast(getErrorMessage(error)))}
                       >
                         下载三份材料
-                      </Button>
+                      </SchoolGlassButton>
                     )}
                     {batch.state === "pending" && (
-                      <Button variant="primary" onClick={() => setConfirmation({ batch, archive: true })}>
+                      <SchoolGlassButton variant="primary" onClick={() => setConfirmation({ batch, archive: true })}>
                         确认已导入并归档
-                      </Button>
+                      </SchoolGlassButton>
                     )}
                     {(batch.state === "pending" || (showRecycle && canRestore(batch))) && (
-                      <Button variant="ghost" onClick={() => setConfirmation({ batch, archive: false })}>
+                      <SchoolGlassButton variant="ghost" onClick={() => setConfirmation({ batch, archive: false })}>
                         {batch.state === "pending" ? "取消批次" : "恢复工时"}
-                      </Button>
+                      </SchoolGlassButton>
                     )}
                   </div>
                 </div>

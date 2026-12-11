@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Input } from "@usememos/ui";
+import { Input } from "@usememos/ui";
 import { useEffect, useState } from "react";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { volunteerDashboardKey } from "@/hooks/useVolunteerDashboard";
 import { volunteerTodosKey } from "@/hooks/useVolunteerTodos";
@@ -99,9 +100,9 @@ export default function VolunteerRegistrationWindow() {
             </VolunteerSelect>
           </>
         )}
-        <Button type="submit" variant={active ? "neutral" : "primary"} disabled={busy || !data}>
+        <SchoolGlassButton type="submit" variant={active ? "neutral" : "primary"} disabled={busy || !data}>
           {active ? "取消" : "开启免审核"}
-        </Button>
+        </SchoolGlassButton>
       </div>
       {active && data && (
         <p className="school-muted school-registration-window-note">

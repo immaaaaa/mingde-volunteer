@@ -1,6 +1,6 @@
-import { Button } from "@usememos/ui";
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
@@ -127,9 +127,9 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
           {error}
         </p>
       )}
-      <Button type="submit" variant="primary">
+      <SchoolGlassButton type="submit" variant="primary">
         提交申请
-      </Button>
+      </SchoolGlassButton>
     </form>
   );
 }

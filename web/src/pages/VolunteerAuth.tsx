@@ -1,9 +1,9 @@
-import { Button } from "@usememos/ui";
 import { CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import GlassCard from "@/components/liquid-glass/glass-card";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
+import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -207,9 +207,9 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
         {setup || signup ? (
           <form className="school-form" onSubmit={register}>
             <AccountFields student={!setup} />
-            <Button type="submit" variant="primary" disabled={busy}>
+            <SchoolGlassButton type="submit" variant="primary" disabled={busy}>
               {setup ? "创建管理员" : "提交注册申请"}
-            </Button>
+            </SchoolGlassButton>
           </form>
         ) : (
           <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />
