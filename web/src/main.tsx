@@ -8,6 +8,7 @@ import "./i18n";
 import "./index.css";
 import "./pages/volunteer.css";
 import "./pages/volunteer-motion.css";
+import "./pages/volunteer-controls.css";
 import { Toast, Tooltip } from "@usememos/ui";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { refreshAccessToken } from "@/connect";

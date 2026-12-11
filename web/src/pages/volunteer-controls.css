@@ -1,0 +1,206 @@
+/*!
+ * Tactile Push Button surface adaptation from LeiBox.
+ * Original HTML/CSS submitted by 少荃 (Douyin: 宝龙体育优品小铺), adapted for the LeiBox demo.
+ * https://leibox.pantoria.cn/docs/animations/tactile-push-button
+ * Catalog notice: community submission; no separate license was supplied.
+ * Existing Base UI controls keep their semantics. Motion uses transform and opacity only.
+ */
+:root:has(.school-shell, .school-auth) {
+  --button-press-scale: 0.96;
+  --button-hover-text-scale: 0.985;
+  --school-control-duration: 160ms;
+  --school-control-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --school-control-glint: light-dark(rgb(255 255 255 / 65%), rgb(255 255 255 / 8%));
+  --school-control-depth: light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 45%));
+  --school-control-shadow: light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 20%));
+
+  :is(.school-shell, .school-auth, .mu-dialog-popup, .mu-menu-popup, .mu-select-popup, .mu-popover-popup, .mu-drawer-popup, .mu-toast) {
+    :where(
+        button:not([role="switch"], [role="checkbox"], [role="radio"]),
+        select,
+        summary,
+        .school-auth-link,
+        .school-text-link,
+        .school-participant-link
+      ) {
+      background-image: linear-gradient(160deg, var(--school-control-glint), transparent 55%);
+      box-shadow:
+        inset 0 1px 0 var(--school-control-glint),
+        0 2px 0 var(--school-control-depth),
+        0 4px 8px var(--school-control-shadow);
+      border-radius: 0.7rem;
+      min-width: 24px;
+      min-height: 24px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        transform var(--school-control-duration) var(--school-control-ease),
+        opacity var(--school-control-duration) ease;
+    }
+
+    :where(.school-auth-link, .school-text-link, .school-participant-link) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 32px;
+      padding: 0.35rem 0.7rem;
+      border: 1px solid var(--mu-edge);
+      background-color: var(--mu-key);
+      color: var(--mu-text);
+      text-decoration: none;
+    }
+
+    :where(summary) {
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--mu-edge);
+      background-color: var(--mu-key);
+    }
+
+    :where(.mu-button-label, button > .lucide) {
+      transition:
+        transform var(--school-control-duration) var(--school-control-ease),
+        opacity var(--school-control-duration) ease;
+    }
+
+    :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="hidden"]), textarea) {
+      box-shadow: inset 0 1px 3px var(--school-control-shadow);
+    }
+
+    :where(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+      accent-color: var(--school-navigation-selected);
+    }
+
+    :where(.mu-checkbox, .mu-radio, input[type="checkbox"], input[type="radio"]) {
+      transition:
+        transform var(--school-control-duration) var(--school-control-ease),
+        opacity var(--school-control-duration) ease;
+    }
+
+    :where(.mu-switch) {
+      box-shadow: inset 0 1px 3px var(--school-control-shadow);
+    }
+
+    .mu-switch-thumb {
+      translate: none;
+      transform: translateX(0);
+      box-shadow: 0 1px 3px var(--school-control-depth);
+      transition: transform var(--school-control-duration) var(--school-control-ease);
+    }
+
+    .mu-switch-thumb[data-checked] {
+      translate: none;
+      transform: translateX(calc(var(--switch-w) - var(--switch-h)));
+    }
+
+    :where(button, select, summary, a, input, textarea):is(:disabled, [data-disabled], [aria-disabled="true"]) {
+      background-image: none;
+      box-shadow: none;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .mu-button[data-loading] {
+      background-image: none;
+      box-shadow: inset 0 1px 3px var(--school-control-shadow);
+      cursor: progress;
+      transform: none;
+    }
+
+    :where(.mu-menu-item, .mu-select-item) {
+      transition:
+        transform var(--school-control-duration) var(--school-control-ease),
+        opacity var(--school-control-duration) ease;
+    }
+
+    .school-identity-menu > summary {
+      gap: 0.65rem;
+    }
+
+    .school-identity-menu > summary::after {
+      content: "";
+      flex: 0 0 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform var(--school-control-duration) var(--school-control-ease);
+    }
+
+    .school-identity-menu[open] > summary::after {
+      transform: rotate(225deg);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      @media (hover: hover) {
+        :where(button, select, summary, .school-auth-link, .school-text-link, .school-participant-link):hover:not(
+            :disabled,
+            [data-disabled],
+            [aria-disabled="true"],
+            [data-loading]
+          ) {
+          transform: translateY(1px);
+        }
+
+        .mu-button:hover:not(:disabled, [data-disabled], [aria-disabled="true"], [data-loading]) > .mu-button-label {
+          transform: scale(var(--button-hover-text-scale));
+        }
+      }
+
+      :where(button, select, summary, .school-auth-link, .school-text-link, .school-participant-link):active:not(
+          :disabled,
+          [data-disabled],
+          [aria-disabled="true"],
+          [data-loading]
+        ) {
+        transform: translateY(2px) scale(var(--button-press-scale));
+        box-shadow:
+          inset 0 2px 4px var(--school-control-shadow),
+          0 1px 0 var(--school-control-depth);
+      }
+
+      :where(.mu-checkbox, .mu-radio, input[type="checkbox"], input[type="radio"]):active:not(:disabled, [data-disabled]) {
+        transform: scale(0.9);
+      }
+
+      :where(.mu-menu-item, .mu-select-item):active:not([data-disabled], [aria-disabled="true"]) {
+        transform: scale(0.98);
+      }
+    }
+
+    @media (max-width: 849px), (pointer: coarse) {
+      :where(button, select, .school-auth-link, .school-text-link, .school-participant-link, summary, .mu-menu-item, .mu-select-item) {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :where(button, select, summary, .school-auth-link, .school-text-link, .school-participant-link) {
+        transform: none !important;
+      }
+
+      :where(
+          button,
+          select,
+          summary,
+          input,
+          textarea,
+          .mu-button-label,
+          .mu-switch-thumb,
+          .mu-checkbox,
+          .mu-radio,
+          .mu-spinner,
+          .mu-menu-item,
+          .mu-select-item
+        ) {
+        animation: none !important;
+        transition: none !important;
+      }
+
+      .school-identity-menu > summary::after {
+        transition: none;
+      }
+    }
+  }
+}
