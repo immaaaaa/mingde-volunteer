@@ -8,11 +8,6 @@
   align-items: center;
   border-color: transparent;
   background: transparent;
-  transition: filter 240ms ease;
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-select:not(:disabled):hover {
-  filter: brightness(1.08) saturate(1.05);
 }
 
 /* The value takes the room; the chevron keeps to the right edge, on the padding. */
@@ -35,60 +30,18 @@
     opacity 220ms ease;
 }
 
-/* Hover: the chevron dips, and a light runs across the glass. */
-:root:has(.school-shell, .school-auth) .school-glass-select:not(:disabled):hover .mu-select-icon {
-  transform: translateY(2px) scale(1.06);
-}
-
 :root:has(.school-shell, .school-auth) .school-glass-select[aria-expanded="true"] .mu-select-icon {
   transform: rotate(180deg);
 }
 
-.school-glass-sheen {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(120% 120% at 50% -20%, light-dark(rgb(255 255 255 / 66%), rgb(255 255 255 / 20%)), transparent 72%);
-  opacity: 0;
-  transition: opacity 240ms ease;
-}
-
-/* The light that runs across the glass once the pointer arrives. */
-.school-glass-sheen::after {
-  content: "";
-  position: absolute;
-  inset: -20% -30%;
-  background: linear-gradient(100deg, transparent 30%, light-dark(rgb(255 255 255 / 80%), rgb(255 255 255 / 30%)) 48%, transparent 66%);
-  transform: translateX(-140%);
-  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-select:not(:disabled):hover .school-glass-sheen {
-  opacity: 1;
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-select:not(:disabled):hover .school-glass-sheen::after {
-  transform: translateX(140%);
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-select[aria-expanded="true"] .school-glass-sheen {
-  opacity: 0.65;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  :root:has(.school-shell, .school-auth) .school-glass-select,
-  :root:has(.school-shell, .school-auth) .school-glass-select .mu-select-icon,
-  .school-glass-sheen,
-  .school-glass-sheen::after {
+  :root:has(.school-shell, .school-auth) .school-glass-select .mu-select-icon {
     transition: none;
   }
 }
 
 /* Before the glass draws (and without WebGL2) the trigger keeps a plain frosted look. */
-:root:has(.school-shell, .school-auth) .school-glass-select:not([data-glass-ready]) {
+:root:has(.school-shell, .school-auth) button.mu-select-trigger.school-glass-select:not([data-glass-ready]) {
   border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 14%));
   background: light-dark(rgb(255 255 255 / 62%), rgb(255 255 255 / 8%));
   backdrop-filter: blur(10px);

@@ -1,7 +1,9 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check as CheckIcon, ChevronDown as ChevronDownIcon } from "lucide-react";
-import { Children, type CSSProperties, isValidElement, type ReactNode } from "react";
+import { Children, type CSSProperties, isValidElement, type ReactNode, useState } from "react";
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from "@/components/liquid-glass/glass-popup";
+import { SchoolGlass } from "@/components/SchoolGlass";
+import { FIELD_OPTICS, FIELD_TINT } from "@/components/school-field-glass";
 import "./volunteer-effects/GlideSelect.css";
 import "./volunteer-effects/GlassSelect.css";
 
@@ -42,6 +44,7 @@ interface SelectOption {
  */
 export default function VolunteerSelect({ children, value, defaultValue, onValueChange, ...props }: VolunteerSelectProps) {
   const popup = useGlassPopup({ matchWidth: true });
+  const [popupActive, setPopupActive] = useState(false);
   const options: SelectOption[] = Children.toArray(children).map((child) => {
     if (!isValidElement<OptionProps>(child) || child.type !== "option") throw new Error("VolunteerSelect requires option children.");
     const label = Children.toArray(child.props.children).join("");
@@ -55,6 +58,12 @@ export default function VolunteerSelect({ children, value, defaultValue, onValue
   return (
     <BaseSelect.Root
       items={options}
+      onOpenChange={(open) => {
+        if (open) setPopupActive(true);
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) setPopupActive(false);
+      }}
       value={value === undefined ? undefined : String(value)}
       defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
       onValueChange={(next) => {
@@ -70,9 +79,8 @@ export default function VolunteerSelect({ children, value, defaultValue, onValue
         data-glass-host=""
         className={`mu-select-trigger school-glide-select school-glass-select ${props.className ?? ""}`}
       >
-        {/* The glass layer must be the host's first child. */}
-        <GlassPopupAnchor popup={popup} />
-        <span className="school-glass-sheen" data-glass-skip="" aria-hidden="true" />
+        {/* Keep the shared popup lens until its closing animation finishes. */}
+        {popupActive ? <GlassPopupAnchor popup={popup} /> : <SchoolGlass tint={FIELD_TINT} optics={FIELD_OPTICS} />}
         <BaseSelect.Value className="mu-select-value" />
         <BaseSelect.Icon className="mu-select-icon">
           <ChevronDownIcon aria-hidden="true" />
