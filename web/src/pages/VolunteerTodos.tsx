@@ -63,7 +63,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
           setOpen(true);
         }}
       >
-        <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none">
+        <svg key={open ? "open" : "idle"} data-open={open} aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none">
           <g className="school-bell" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
             <path transform="translate(15.241 14.145)" d="M10 7.5H-10a3 3 0 0 0 3-3v-5a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3Z" />
             <path className="school-bell-clapper" d="M16.971 25.644a2 2 0 0 1-3.46 0" />
