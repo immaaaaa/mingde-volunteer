@@ -134,18 +134,6 @@
     }
 
     @media (prefers-reduced-motion: no-preference) {
-      .school-theme-switch .mu-switch-thumb {
-        transition: transform 190ms cubic-bezier(0.34, 1.65, 0.55, 1);
-      }
-
-      .school-theme-switch .mu-switch:active:not(:disabled, [data-disabled]) .mu-switch-thumb {
-        transform: translateX(0) scale(1.12, 0.88);
-      }
-
-      .school-theme-switch .mu-switch:active:not(:disabled, [data-disabled]) .mu-switch-thumb[data-checked] {
-        transform: translateX(calc(var(--switch-w) - var(--switch-h))) scale(1.12, 0.88);
-      }
-
       @media (hover: hover) {
         :where(button, select, summary, .school-auth-link, .school-text-link, .school-participant-link):hover:not(
             :disabled,
@@ -265,5 +253,82 @@
 
   &:has(> .mu-dialog-x):not(:has([data-school-cancel])) > .mu-dialog-title {
     padding-inline-end: 40px;
+  }
+}
+
+:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch),
+:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch) > button.mu-button {
+  flex: none;
+  min-width: 44px;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+:is(.school-todo-trigger, .school-theme-switch) svg {
+  width: 32px;
+  height: 32px;
+}
+
+.school-theme-switch svg {
+  stroke-width: 2;
+}
+
+/* Key poses from sun.json and moon.json, centered in their 32px view boxes. */
+@media (prefers-reduced-motion: no-preference) {
+  .school-theme-switch svg[data-animate="true"] {
+    > * {
+      transform-origin: center;
+      animation: 400ms ease-in-out;
+    }
+    .school-moon {
+      animation-name: school-moon-swing;
+    }
+    .school-sun-rays {
+      animation-name: school-sun-turn;
+    }
+    circle {
+      animation-name: school-sun-pulse;
+    }
+  }
+}
+
+@keyframes school-moon-swing {
+  20% {
+    transform: rotate(-14deg) scale(1.04);
+  }
+  40% {
+    transform: rotate(7.7deg) scale(0.98);
+  }
+  60% {
+    transform: rotate(-4.24deg);
+  }
+  80% {
+    transform: rotate(2.33deg);
+  }
+}
+
+@keyframes school-sun-turn {
+  15.38% {
+    transform: rotate(-3.15deg);
+  }
+  76.92% {
+    transform: rotate(47.25deg);
+  }
+  to {
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes school-sun-pulse {
+  15.38% {
+    transform: scale(0.88);
+  }
+  46.15% {
+    transform: scale(1.1);
+  }
+  76.92% {
+    transform: scale(0.98);
   }
 }
