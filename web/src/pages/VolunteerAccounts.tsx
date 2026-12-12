@@ -137,7 +137,7 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
               <option value="student">学生</option>
             </VolunteerSelect>
           </label>
-          <Dialog.Footer>
+          <Dialog.Footer data-school-cancel="">
             <SchoolGlassButton variant="ghost" onClick={() => setRoleAccount(undefined)}>
               取消
             </SchoolGlassButton>

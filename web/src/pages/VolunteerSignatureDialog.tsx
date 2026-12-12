@@ -66,7 +66,7 @@ export default function VolunteerSignatureDialog({
             {error}
           </p>
         )}
-        <Dialog.Footer>
+        <Dialog.Footer data-school-cancel="">
           <SchoolGlassButton
             type="button"
             variant="ghost"

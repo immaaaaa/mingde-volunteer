@@ -122,7 +122,7 @@ export function VolunteerActivityReview({
               <input value={reason} onChange={(event) => setReason(event.target.value)} />
             </label>
           )}
-          <Dialog.Footer>
+          <Dialog.Footer data-school-cancel="">
             <SchoolGlassButton type="button" variant="ghost" disabled={busy} onClick={onClose}>
               取消
             </SchoolGlassButton>
@@ -245,7 +245,7 @@ function EditTimes({
               {error}
             </p>
           )}
-          <Dialog.Footer>
+          <Dialog.Footer data-school-cancel="">
             <SchoolGlassButton type="button" variant="ghost" onClick={onClose} disabled={busy}>
               取消
             </SchoolGlassButton>

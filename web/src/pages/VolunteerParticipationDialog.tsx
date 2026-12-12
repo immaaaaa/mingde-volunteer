@@ -134,7 +134,7 @@ export default function VolunteerParticipationDialog({
               {error}
             </p>
           )}
-          <Dialog.Footer>
+          <Dialog.Footer data-school-cancel="">
             <SchoolGlassButton type="button" variant="ghost" onClick={onClose}>
               取消
             </SchoolGlassButton>

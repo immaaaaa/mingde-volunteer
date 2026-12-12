@@ -102,7 +102,7 @@ export default function VolunteerAttendanceButton({ record, run }: { record: Vol
                   required
                 />
               </label>
-              <Dialog.Footer>
+              <Dialog.Footer data-school-cancel="">
                 <SchoolGlassButton type="button" variant="ghost" onClick={() => setOpen(false)}>
                   取消
                 </SchoolGlassButton>

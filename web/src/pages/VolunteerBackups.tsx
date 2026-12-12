@@ -346,7 +346,7 @@ export default function VolunteerBackups() {
                   </p>
                 )}
                 {busy && <p role="status">正在恢复数据，请勿关闭页面…</p>}
-                <Dialog.Footer>
+                <Dialog.Footer data-school-cancel="">
                   <SchoolGlassButton
                     type="button"
                     variant="ghost"

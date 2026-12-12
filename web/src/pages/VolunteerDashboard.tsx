@@ -303,7 +303,7 @@ function TaskCard({
                 );
               })}
             </div>
-            <Dialog.Footer>
+            <Dialog.Footer data-school-cancel="">
               <SchoolGlassButton type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
                 取消
               </SchoolGlassButton>

@@ -110,7 +110,7 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
                   {error}
                 </p>
               )}
-              <Dialog.Footer>
+              <Dialog.Footer data-school-cancel="">
                 <SchoolGlassButton type="button" variant="ghost" onClick={() => setOpen(false)}>
                   取消
                 </SchoolGlassButton>
