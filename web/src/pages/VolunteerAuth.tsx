@@ -118,7 +118,7 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
             tag="span"
             text="Every hour of care"
             onAnimationProgress={(progress) => {
-              if (progress >= 0.88) setHeadlineSecondLineReady(true);
+              if (progress >= 0.81) setHeadlineSecondLineReady(true);
             }}
             effect="rise"
             splitType="chars"
