@@ -596,7 +596,9 @@
 }
 
 .school-grid > .school-card-wide {
+  order: -1;
   grid-column: 1 / -1;
+  scroll-margin-top: 1rem;
 }
 
 .school-card {

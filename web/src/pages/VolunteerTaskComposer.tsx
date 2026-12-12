@@ -95,6 +95,11 @@ export default function VolunteerTaskComposer({
     .sort()[0];
 
   useEffect(() => {
+    const form = titleInput.current?.form;
+    if (wide && form && form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: "start" });
+  }, [wide]);
+
+  useEffect(() => {
     if (positionsEnabled && followStart && earliestPosition) setDeadline(earliestPosition);
   }, [positionsEnabled, followStart, earliestPosition]);
 
