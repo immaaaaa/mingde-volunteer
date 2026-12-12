@@ -17,16 +17,18 @@ describe("VolunteerCopyButton", () => {
       fireEvent.click(screen.getByRole("button", { name: "复制链接" }));
     });
     expect(copy).toHaveBeenCalledWith(link);
-    expect(screen.getByRole("status")).toHaveTextContent("已复制到剪贴板");
+    expect(screen.getByRole("status")).toHaveTextContent("已复制");
+    expect(screen.queryByText("已复制到剪贴板")).toBeNull();
+    expect(document.querySelector(".school-copy-tip")).toBeNull();
     act(() => vi.advanceTimersByTime(1600));
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
-  it("shows manual instructions if copying the list fails", async () => {
+  it("shows a failure inside the button when copying the list fails", async () => {
     vi.mocked(copy).mockResolvedValueOnce(false);
     render(<VolunteerCopyButton text={"张三\n李四"} label="复制失败名单" />);
     fireEvent.click(screen.getByRole("button", { name: "复制失败名单" }));
-    expect(await screen.findByText("复制失败，请手动复制")).toBeInTheDocument();
+    expect(await screen.findByText("复制失败")).toBeInTheDocument();
     expect(copy).toHaveBeenCalledWith("张三\n李四");
     expect(screen.queryByText("已复制到剪贴板")).toBeNull();
   });
