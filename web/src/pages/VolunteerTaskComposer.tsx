@@ -515,6 +515,24 @@ export default function VolunteerTaskComposer({
               )}
             </div>
           )}
+          {!positionsEnabled && !allowRepeat && (
+            <label>
+              签退时间（北京时间）
+              <VolunteerDateInput
+                type="datetime-local"
+                step={volunteerTimeStep(volunteerCheckout(startsAt, hours))}
+                value={volunteerCheckout(startsAt, hours)}
+                required
+                onValueChange={(nextValue) => {
+                  const value = volunteerDuration(startsAt, nextValue);
+                  if (value) {
+                    setHours(value);
+                    setDateErrors({});
+                  } else setDateErrors({ startsAt: "签退须晚于签到且总时长不超过 24 小时。" });
+                }}
+              />
+            </label>
+          )}
           <div className="school-date-field">
             <div className="school-task-field-heading">
               <label htmlFor={`${detailsId}-deadline`}>
@@ -542,24 +560,6 @@ export default function VolunteerTaskComposer({
               </span>
             )}
           </div>
-          {!positionsEnabled && !allowRepeat && (
-            <label>
-              签退时间（北京时间）
-              <VolunteerDateInput
-                type="datetime-local"
-                step={volunteerTimeStep(volunteerCheckout(startsAt, hours))}
-                value={volunteerCheckout(startsAt, hours)}
-                required
-                onValueChange={(nextValue) => {
-                  const value = volunteerDuration(startsAt, nextValue);
-                  if (value) {
-                    setHours(value);
-                    setDateErrors({});
-                  } else setDateErrors({ startsAt: "签退须晚于签到且总时长不超过 24 小时。" });
-                }}
-              />
-            </label>
-          )}
         </div>
         <div className="school-task-capacity-grid school-task-details-grid">
           {!positionsEnabled && (
