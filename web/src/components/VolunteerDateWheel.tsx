@@ -86,11 +86,9 @@ export default function VolunteerDateWheel({ unit, value, min, max, step, option
       if (event.ctrlKey) return;
       event.preventDefault();
       carry += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 240 : 1);
-      const by = Math.sign(carry) * Math.round(Math.abs(carry) / 60);
-      if (by) {
-        carry = 0;
-        land(index + by);
-      }
+      if (Math.abs(carry) < 30) return;
+      land(index + Math.sign(carry));
+      carry = 0;
     }
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);

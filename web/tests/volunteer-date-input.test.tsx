@@ -33,7 +33,12 @@ it("rolls minutes on a five-minute grid without changing the hour", async () => 
   const change = vi.fn();
   render(<VolunteerDateInput type="time" aria-label="备份" value="23:55" step={300} onValueChange={change} />);
   fireEvent.click(screen.getByLabelText("备份"));
-  fireEvent.wheel(await screen.findByRole("spinbutton", { name: "分" }), { deltaY: 60 });
+  const minutes = await screen.findByRole("spinbutton", { name: "分" });
+  fireEvent.wheel(minutes, { deltaY: 120 });
+  expect(minutes).toHaveAttribute("aria-valuenow", "0");
+  fireEvent.wheel(minutes, { deltaY: -100 });
+  expect(minutes).toHaveAttribute("aria-valuenow", "55");
+  fireEvent.wheel(minutes, { deltaY: 30 });
   fireEvent.click(screen.getByRole("button", { name: "确定" }));
   expect(change).toHaveBeenCalledWith("23:00");
 });
