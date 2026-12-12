@@ -1,4 +1,4 @@
-import { ImagePlus, PenLine } from "lucide-react";
+import { ImagePlus, PenLine, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
@@ -404,7 +404,7 @@ export default function VolunteerTaskComposer({
               const duration = volunteerDuration(position.startsAt, position.endsAt);
               return (
                 <div className="school-position-editor-row" key={position.key}>
-                  <label>
+                  <label className="school-position-name">
                     <span className="school-position-label">岗位名称</span>
                     <input
                       value={position.name}
@@ -416,7 +416,7 @@ export default function VolunteerTaskComposer({
                       }
                     />
                   </label>
-                  <label>
+                  <label className="school-position-start">
                     <span className="school-position-label">开始时间</span>
                     <VolunteerDateInput
                       type="datetime-local"
@@ -428,7 +428,7 @@ export default function VolunteerTaskComposer({
                       }
                     />
                   </label>
-                  <label>
+                  <label className="school-position-end">
                     <span className="school-position-label">结束时间</span>
                     <VolunteerDateInput
                       type="datetime-local"
@@ -444,7 +444,7 @@ export default function VolunteerTaskComposer({
                     <span className="school-position-label">时长</span>
                     {duration ? `${Number(duration).toFixed(1)} 小时` : "—"}
                   </span>
-                  <label>
+                  <label className="school-position-capacity">
                     <span className="school-position-label">名额</span>
                     <input
                       type="number"
@@ -460,15 +460,25 @@ export default function VolunteerTaskComposer({
                   <SchoolGlassButton
                     type="button"
                     variant="ghost"
+                    aria-label={`删除岗位 ${index + 1}`}
                     disabled={positions.length <= 1}
                     title={positions.length <= 1 ? "至少保留一个岗位" : "删除岗位"}
                     onClick={() => setPositions(positions.filter((_, i) => i !== index))}
                   >
-                    删除
+                    <Trash2 className="mu-icon" aria-hidden="true" />
                   </SchoolGlassButton>
                 </div>
               );
             })}
+            {positionsError && (
+              <p role="alert" className="school-field-error">
+                {positionsError}
+              </p>
+            )}
+          </div>
+        )}
+        <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-position-footer" : ""}`}>
+          {positionsEnabled && (
             <div className="school-actions">
               <SchoolGlassButton
                 type="button"
@@ -480,14 +490,7 @@ export default function VolunteerTaskComposer({
               </SchoolGlassButton>
               <span className="school-muted">共 {positions.length} 个岗位</span>
             </div>
-            {positionsError && (
-              <p role="alert" className="school-field-error">
-                {positionsError}
-              </p>
-            )}
-          </div>
-        )}
-        <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-task-time-grid-single" : ""}`}>
+          )}
           {!positionsEnabled && participationDates}
           {!positionsEnabled && !allowRepeat && (
             <div className="school-date-field">
