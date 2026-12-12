@@ -13,6 +13,7 @@ import {
 } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import GooeyNav from "@/components/volunteer-effects/GooeyNav";
+import { useStaticGlass } from "@/contexts/StaticGlass";
 import "./volunteer-effects/VolunteerGooeyNav.css";
 
 interface Choice {
@@ -63,6 +64,7 @@ export default function VolunteerGooeyNav({
     };
   }, []);
 
+  const lightweight = useStaticGlass();
   const sidebar = variant === "sidebar";
   const indicator = useRef<HTMLSpanElement>(null);
   const previousActive = useRef(active);
@@ -70,17 +72,17 @@ export default function VolunteerGooeyNav({
     const changed = previousActive.current !== active;
     previousActive.current = active;
     if (!changed || reduced) return;
-    const animation = indicator.current?.animate?.([{ opacity: 0.58 }, { opacity: 1 }], {
-      duration: 310,
+    const animation = indicator.current?.animate?.([{ opacity: lightweight ? 0.75 : 0.58 }, { opacity: 1 }], {
+      duration: lightweight ? 260 : 310,
       easing: "ease-out",
     });
     return () => animation?.cancel();
-  }, [active, reduced]);
+  }, [active, reduced, lightweight]);
 
   if (sidebar) {
     return (
       <div className="school-primary-nav-glass" data-glass-host>
-        <SchoolGlass keepLiquid />
+        <SchoolGlass />
         <nav
           className="school-glass-menu"
           aria-label={label}

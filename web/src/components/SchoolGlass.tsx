@@ -46,13 +46,11 @@ const CARD_OPTICS: GlassOptics = {
  * would hold the first frame forever, so cards read the page again while the field runs.
  */
 export function SchoolGlass({
-  keepLiquid = false,
   live = true,
   tint = GLASS_TONE.light.cover,
   blur = 3,
   optics,
 }: {
-  keepLiquid?: boolean;
   live?: boolean;
   tint?: number;
   blur?: number;
@@ -69,7 +67,7 @@ export function SchoolGlass({
     return () => motion.removeEventListener("change", update);
   }, []);
 
-  if (lightweight && !keepLiquid) return null;
+  if (lightweight) return null;
 
   // A still field makes a still picture right: no reason to repaint then.
   const glass: GlassOptics = optics ? { ...CARD_OPTICS, ...optics, dark: { ...CARD_OPTICS.dark, ...optics.dark } } : CARD_OPTICS;

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog } from "@usememos/ui";
 import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
@@ -14,6 +14,7 @@ import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
 import SplitText from "@/components/volunteer-effects/SplitText";
 import { volunteerServiceClient as api } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStaticGlass } from "@/contexts/StaticGlass";
 import { useVolunteerActivityReviews, volunteerActivityReviewsKey } from "@/hooks/useVolunteerActivityReviews";
 import {
   useVolunteerDashboard,
@@ -667,7 +668,10 @@ export default function VolunteerDashboard() {
     queryKey: ["volunteer-identity"],
     queryFn: async () => (await schoolFetch("identity")).json() as Promise<{ id: number; roles: string[]; owner: boolean }>,
   });
-  const [tab, setTab] = useState<Tab>("tasks");
+  const lightweight = useStaticGlass();
+  const [selectedTab, setTab] = useState<Tab>("tasks");
+  const deferredTab = useDeferredValue(selectedTab);
+  const tab = lightweight ? deferredTab : selectedTab;
   const todoSequence = useRef(0);
   const [todoTarget, setTodoTarget] = useState<{
     kind: VolunteerTodo["kind"];
@@ -676,7 +680,7 @@ export default function VolunteerDashboard() {
     request: number;
   }>();
   useEffect(() => {
-    if (!todoTarget) return;
+    if (!todoTarget || tab !== selectedTab) return;
     const frame = requestAnimationFrame(() => {
       let element: HTMLElement | null = null;
       if (todoTarget.enrollmentId) element = document.getElementById(`school-enrollment-${todoTarget.enrollmentId}`);
@@ -692,7 +696,7 @@ export default function VolunteerDashboard() {
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [todoTarget, tab, dashboard.data]);
+  }, [todoTarget, tab, selectedTab, dashboard.data]);
   const [studentHoursView, setStudentHoursView] = useState<"mine" | "review" | "history" | "request">("mine");
   const [notice, setNotice] = useState<{ message: string; error: boolean }>();
   const [busy, setBusy] = useState(false);
@@ -918,15 +922,15 @@ export default function VolunteerDashboard() {
                 variant="ghost"
                 icon={<Icon className="mu-icon" aria-hidden="true" />}
                 type="button"
-                aria-current={key === tab ? "page" : undefined}
+                aria-current={key === selectedTab ? "page" : undefined}
                 onClick={() => {
                   const changePage = () => {
                     setTab(key);
                     setTodoTarget(undefined);
                     setNotice(undefined);
                   };
-                  if (key === tab) return;
-                  if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                  if (key === selectedTab) return;
+                  if (!lightweight && document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                     document.startViewTransition(() => flushSync(changePage));
                   } else {
                     changePage();
