@@ -221,6 +221,33 @@ export default function VolunteerTaskComposer({
     );
   }
 
+  const participationDates = allowRepeat && (
+    <>
+      <label>
+        <span className="school-task-field-heading">可参与开始日期</span>
+        <VolunteerDateInput
+          type="date"
+          required
+          value={participationStart}
+          onValueChange={(nextValue) => setParticipationStart(nextValue)}
+        />
+      </label>
+      <label>
+        <span className="school-task-field-heading">可参与结束日期</span>
+        <VolunteerDateInput
+          type="date"
+          required
+          min={participationStart}
+          value={participationEnd}
+          onValueChange={(nextValue) => {
+            setParticipationEnd(nextValue);
+            if (followStart && nextValue) setDeadline(`${nextValue}T23:59`);
+          }}
+        />
+      </label>
+    </>
+  );
+
   return (
     <form
       className={`school-card school-quick-publish${wide ? " school-card-wide" : ""}`}
@@ -359,30 +386,7 @@ export default function VolunteerTaskComposer({
               同一学生可登记多次，每次独立签名和审批，参与时段不能重叠。招募人数按学生人数计算。
               {positionsEnabled ? "开启岗位分配后，同一岗位限报一次，岗位时间须落在可参与日期内。" : ""}
             </p>
-            <div className="school-task-capacity-grid">
-              <label>
-                可参与开始日期
-                <VolunteerDateInput
-                  type="date"
-                  required
-                  value={participationStart}
-                  onValueChange={(nextValue) => setParticipationStart(nextValue)}
-                />
-              </label>
-              <label>
-                可参与结束日期
-                <VolunteerDateInput
-                  type="date"
-                  required
-                  min={participationStart}
-                  value={participationEnd}
-                  onValueChange={(nextValue) => {
-                    setParticipationEnd(nextValue);
-                    if (followStart && nextValue) setDeadline(`${nextValue}T23:59`);
-                  }}
-                />
-              </label>
-            </div>
+            {positionsEnabled && <div className="school-task-capacity-grid">{participationDates}</div>}
           </>
         )}
         {positionsEnabled && (
@@ -484,6 +488,7 @@ export default function VolunteerTaskComposer({
           </div>
         )}
         <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-task-time-grid-single" : ""}`}>
+          {!positionsEnabled && participationDates}
           {!positionsEnabled && !allowRepeat && (
             <div className="school-date-field">
               <label>
