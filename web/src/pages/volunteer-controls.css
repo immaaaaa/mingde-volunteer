@@ -331,3 +331,31 @@
     transform: scale(0.98);
   }
 }
+
+.school-claim-actions {
+  display: contents;
+}
+
+@media (max-width: 849px) {
+  .school-claim-actions:not(:empty) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .school-claim-actions .school-glass-button > button.mu-button {
+    min-height: 44px;
+    padding-inline: clamp(8px, 3vw, 16px);
+    white-space: nowrap;
+  }
+
+  .school-claim-dialog {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+  }
+
+  .school-claim-dialog .mu-dialog-footer {
+    flex-wrap: wrap;
+  }
+}

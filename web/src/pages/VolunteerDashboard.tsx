@@ -230,11 +230,29 @@ function TaskCard({
           onConfirm={() => run(() => schoolFetch(`tasks/${task.id}`, { method: "DELETE" }), "任务已删除。")}
         />
       )}
-      {student && enrollment?.status === "claimed" && (
-        <div className="school-actions">
-          <SchoolGlassButton type="button" variant="neutral" onClick={() => setCanceling(true)}>
-            取消领取
-          </SchoolGlassButton>
+      {student && (
+        <div className="school-claim-actions">
+          {enrollment?.status === "claimed" && (
+            <SchoolGlassButton type="button" variant="neutral" onClick={() => setCanceling(true)}>
+              取消领取
+            </SchoolGlassButton>
+          )}
+          {(!enrollment || task.allowRepeat) && (
+            <SchoolGlassButton
+              variant="primary"
+              disabled={!task.canClaim || (task.positionsEnabled && openPositions.length === 0)}
+              onClick={() => {
+                if (task.positionsEnabled) {
+                  setPositionId(0);
+                  setChoosingPosition(true);
+                  return;
+                }
+                setSigning(true);
+              }}
+            >
+              {task.canClaim ? (task.positionsEnabled ? "选择岗位报名" : task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
+            </SchoolGlassButton>
+          )}
         </div>
       )}
       {canceling && (
@@ -253,22 +271,6 @@ function TaskCard({
           }
         />
       )}
-      {student && (!enrollment || task.allowRepeat) && (
-        <SchoolGlassButton
-          variant="primary"
-          disabled={!task.canClaim || (task.positionsEnabled && openPositions.length === 0)}
-          onClick={() => {
-            if (task.positionsEnabled) {
-              setPositionId(0);
-              setChoosingPosition(true);
-              return;
-            }
-            setSigning(true);
-          }}
-        >
-          {task.canClaim ? (task.positionsEnabled ? "选择岗位报名" : task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
-        </SchoolGlassButton>
-      )}
       {choosingPosition && (
         <Dialog.Root
           open
@@ -276,7 +278,7 @@ function TaskCard({
             if (!open) setChoosingPosition(false);
           }}
         >
-          <Dialog.Popup className="school-location-dialog">
+          <Dialog.Popup sheet={false} className="school-location-dialog school-claim-dialog">
             <Dialog.Title>选择岗位</Dialog.Title>
             <Dialog.Description>每个岗位的时间和名额不同，请选择要报名的岗位。</Dialog.Description>
             <div className="school-position-choices" role="radiogroup" aria-label="岗位">

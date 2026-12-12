@@ -50,7 +50,7 @@ export default function VolunteerParticipationDialog({
         if (!open) onClose();
       }}
     >
-      <Dialog.Popup className="school-location-dialog school-participation-dialog">
+      <Dialog.Popup sheet={false} className="school-location-dialog school-claim-dialog school-participation-dialog">
         <Dialog.Title>登记本次参与</Dialog.Title>
         <Dialog.Description>
           {task.title} · {task.participationStart} 至 {task.participationEnd}，每次参与单独签名、审批。

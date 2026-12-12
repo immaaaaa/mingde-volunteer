@@ -57,7 +57,7 @@ export default function VolunteerSignatureDialog({
         if (!open) onClose();
       }}
     >
-      <Dialog.Popup className="school-location-dialog">
+      <Dialog.Popup sheet={supplemental} className="school-location-dialog school-claim-dialog">
         <Dialog.Title>{title ?? (supplemental ? "为工时记录补签" : "签名领取任务")}</Dialog.Title>
         <Dialog.Description>请在下方手写签名，签名将用于该活动的签到表。</Dialog.Description>
         <canvas ref={setCanvas} className="school-signature" aria-label="手写签名区域" />
