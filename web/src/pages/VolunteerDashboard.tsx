@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog } from "@usememos/ui";
-import { CalendarDays, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
+import { CalendarDays, CalendarRange, Clock3, Download, LayoutGrid, MapPin, Settings2, UserRound, Users } from "lucide-react";
 import { type FormEvent, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -138,11 +138,6 @@ function TaskCard({
         </h3>
         {task.hidden && <span className="school-tag">已隐藏</span>}
         <div className="school-task-badges">
-          {task.allowRepeat && (
-            <span className="school-tag">
-              长期活动 · {task.participationStart} 至 {task.participationEnd}
-            </span>
-          )}
           <a className="school-tag school-participant-link" href={`/activities/${task.id}`} aria-label={`查看${task.title}参与人员`}>
             {task.claimed} / {task.capacity} 人
           </a>
@@ -156,6 +151,17 @@ function TaskCard({
               地点
             </dt>
             <dd>{task.location}</dd>
+          </div>
+        )}
+        {task.allowRepeat && (
+          <div>
+            <dt>
+              <CalendarRange className="mu-icon-sm" aria-hidden="true" />
+              参与范围
+            </dt>
+            <dd>
+              {task.participationStart} 至 {task.participationEnd}
+            </dd>
           </div>
         )}
         {(!task.allowRepeat || task.positionsEnabled) && (
