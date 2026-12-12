@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { getInitialTheme, getSystemTheme, isDarkTheme, loadTheme, setupSystemThemeListener } from "@/utils/theme";
 
@@ -28,36 +27,27 @@ export default function VolunteerThemeSwitch() {
       aria-label={label}
       title={label}
       onClick={(event) => {
-        const root = document.documentElement;
-        if (root.hasAttribute("data-school-reveal")) return;
-        const apply = () => {
-          const next = dark ? "default" : "default-dark";
-          loadTheme(next);
-          setPreference(next);
-          setClicked(true);
-        };
-        if (
-          !document.startViewTransition ||
-          !("registerProperty" in CSS) ||
-          window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ) {
-          apply();
-          return;
+        const page = event.currentTarget.closest<HTMLElement>(".school-shell, .school-auth");
+        if (page && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          page.querySelector(".school-theme-reveal")?.remove();
+          const rect = event.currentTarget.getBoundingClientRect();
+          const x = event.detail ? event.clientX : rect.left + rect.width / 2;
+          const y = event.detail ? event.clientY : rect.top + rect.height / 2;
+          const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+          const layer = document.createElement("div");
+          layer.className = "school-theme-reveal";
+          layer.setAttribute("aria-hidden", "true");
+          layer.style.backgroundColor = getComputedStyle(page).backgroundColor;
+          layer.style.setProperty("--school-origin", x + "px " + y + "px");
+          layer.style.setProperty("--school-reach", radius + "px");
+          page.appendChild(layer);
+          layer.addEventListener("animationend", () => layer.remove(), { once: true });
+          layer.addEventListener("animationcancel", () => layer.remove(), { once: true });
         }
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const x = event.detail ? event.clientX : rect.left + rect.width / 2;
-        const y = event.detail ? event.clientY : rect.top + rect.height / 2;
-        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-        root.style.setProperty("--school-origin", x + "px " + y + "px");
-        root.style.setProperty("--school-reach", radius + "px");
-        root.setAttribute("data-school-reveal", "");
-        const transition = document.startViewTransition(() => flushSync(apply));
-        void transition.finished.finally(() => {
-          root.removeAttribute("data-school-reveal");
-          root.style.removeProperty("--school-origin");
-          root.style.removeProperty("--school-reach");
-        });
+        const next = dark ? "default" : "default-dark";
+        loadTheme(next);
+        setPreference(next);
+        setClicked(true);
       }}
     >
       <svg

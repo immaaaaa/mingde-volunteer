@@ -5,27 +5,36 @@
   initial-value: 0px;
 }
 
-:root[data-school-reveal] :is(.school-main, .school-auth .school-panel) {
-  view-transition-name: none;
-}
-
-:root[data-school-reveal]::view-transition-old(root),
-:root[data-school-reveal]::view-transition-new(root) {
-  mix-blend-mode: normal;
-}
-
-:root[data-school-reveal]::view-transition-new(root) {
+.school-theme-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
   --feather: 260px;
   mask-image: radial-gradient(
     circle at var(--school-origin),
-    black calc(var(--school-radius) - var(--feather)),
-    transparent var(--school-radius)
+    transparent calc(var(--school-radius) - var(--feather)),
+    black var(--school-radius)
   );
   animation: school-reveal 800ms cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 
+.school-particle-field {
+  transition: opacity 400ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .school-particle-field {
+    transition: none;
+  }
+}
+
 @keyframes school-reveal {
+  from {
+    opacity: 0.24;
+  }
   to {
+    opacity: 0;
     --school-radius: calc(var(--school-reach) + var(--feather));
   }
 }
