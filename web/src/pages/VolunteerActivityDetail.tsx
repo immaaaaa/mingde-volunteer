@@ -8,6 +8,7 @@ import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerCopyButton from "@/components/VolunteerCopyButton";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
@@ -113,7 +114,7 @@ export function VolunteerActivityReview({
           )}
           {record.match && !record.identityConflict && (
             <label className="school-checkbox">
-              <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
+              <VolunteerCheckbox checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
               确认关联已有档案：{record.match.name} · {record.match.studentNumber} · {record.match.volunteerNumber}
             </label>
           )}

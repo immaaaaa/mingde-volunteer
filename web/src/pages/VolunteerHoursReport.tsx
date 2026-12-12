@@ -128,7 +128,6 @@ function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeF
               <thead>
                 <tr>
                   <th scope="col">学生</th>
-                  <th scope="col">班级</th>
                   <th scope="col">已批准条目</th>
                   <th scope="col">累计批准工时</th>
                 </tr>
@@ -137,7 +136,6 @@ function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeF
                 {data.students.map((student) => (
                   <tr key={student.studentId}>
                     <th scope="row">{student.studentName}</th>
-                    <td>{student.className || "—"}</td>
                     <td>{student.approvedCount}</td>
                     <td>{formatHourTenths(student.approvedHourTenths)}</td>
                   </tr>

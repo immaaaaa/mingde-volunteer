@@ -214,6 +214,98 @@
   }
 }
 
+.school-record-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.school-report-table .school-record-actions {
+  width: max-content;
+  overflow: visible;
+}
+
+/* Frame and check segments from check-box.json. */
+.school-check {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  vertical-align: middle;
+  width: 32px;
+  height: 32px;
+
+  input[type="checkbox"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  svg {
+    pointer-events: none;
+    width: 32px;
+    height: 32px;
+    stroke-width: 2;
+  }
+  input:focus-visible + svg {
+    outline: 2px solid var(--mu-focus);
+    border-radius: 6px;
+  }
+  input:disabled {
+    cursor: not-allowed;
+  }
+  input:disabled + svg {
+    opacity: 0.5;
+  }
+  .school-check-short {
+    transform-origin: 13px 15px;
+  }
+  .school-check-long {
+    transform-origin: 16px 18px;
+  }
+  input:not(:checked) + svg :is(.school-check-short, .school-check-long) {
+    transform: scale(0);
+  }
+  input:checked + svg .school-check-corner {
+    opacity: 0;
+  }
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    input:checked + svg {
+      animation: school-check-press 70ms ease-in-out;
+    }
+    .school-check-corner {
+      transition: opacity 60ms ease 65ms;
+    }
+    .school-check-short {
+      transition: transform 25ms linear 75ms;
+    }
+    .school-check-long {
+      transition: transform 75ms ease-out;
+    }
+    input:checked + svg .school-check-short {
+      transition-delay: 100ms;
+    }
+    input:checked + svg .school-check-long {
+      transition-delay: 125ms;
+    }
+  }
+}
+
+@keyframes school-check-press {
+  50% {
+    transform: scale(0.9);
+  }
+}
+
 /* The identity dropdown: the account's name, then a select of its roles. */
 :root:has(.school-shell) .school-identity-switch {
   display: flex;

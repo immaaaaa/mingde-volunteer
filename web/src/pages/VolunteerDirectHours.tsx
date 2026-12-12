@@ -2,6 +2,7 @@ import { Dialog } from "@usememos/ui";
 import { type FormEvent, useEffect, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerCopyButton from "@/components/VolunteerCopyButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
@@ -331,8 +332,7 @@ export default function VolunteerDirectHours({
                   <div key={student.studentId} className="school-card" data-glass-host>
                     <SchoolGlass />
                     <label className="school-choice">
-                      <input
-                        type="checkbox"
+                      <VolunteerCheckbox
                         checked={Boolean(row)}
                         disabled={current?.status === "approved"}
                         onChange={(event) => {

@@ -2,6 +2,7 @@ import { ImagePlus, PenLine } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -321,8 +322,7 @@ export default function VolunteerTaskComposer({
         )}
         <div className="school-choice-row">
           <label className="school-choice">
-            <input
-              type="checkbox"
+            <VolunteerCheckbox
               checked={allowRepeat}
               onChange={(event) => {
                 setAllowRepeat(event.target.checked);
@@ -338,8 +338,7 @@ export default function VolunteerTaskComposer({
             允许重复参与（长期活动）
           </label>
           <label className="school-choice">
-            <input
-              type="checkbox"
+            <VolunteerCheckbox
               checked={positionsEnabled}
               onChange={(event) => {
                 const enabled = event.target.checked;

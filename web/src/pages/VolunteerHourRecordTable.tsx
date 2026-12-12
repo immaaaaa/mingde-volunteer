@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
@@ -75,7 +76,7 @@ export default function VolunteerHourRecordTable({
             签退时间（北京时间）
             <input name="checkOut" type="datetime-local" step={300} defaultValue={beijingTime(selectedRecords[0].checkOut)} required />
           </label>
-          <div className="school-actions">
+          <div className="school-record-actions">
             <SchoolGlassButton type="submit" variant="primary">
               保存已选学生
             </SchoolGlassButton>
@@ -95,14 +96,13 @@ export default function VolunteerHourRecordTable({
               {run && <th scope="col">选择</th>}
               <th scope="col">任务</th>
               <th scope="col">学生</th>
-              <th scope="col">{studentDetails ? "学号" : "班级"}</th>
+              {studentDetails && <th scope="col">学号</th>}
               <th scope="col">发布老师</th>
               <th scope="col">活动时间</th>
               {!approved && <th scope="col">状态</th>}
               {!approved && <th scope="col">预计工时</th>}
               <th scope="col">批准工时</th>
               {approved && <th scope="col">批准时间</th>}
-              <th scope="col">归档状态</th>
               {run && <th scope="col">操作</th>}
             </tr>
           </thead>
@@ -112,8 +112,7 @@ export default function VolunteerHourRecordTable({
                 {run && (
                   <td>
                     {record.status === "approved" && (
-                      <input
-                        type="checkbox"
+                      <VolunteerCheckbox
                         aria-label={`选择 ${record.studentName} ${record.taskTitle}`}
                         checked={selected.includes(record.enrollmentId)}
                         disabled={taskId !== undefined && taskId !== record.taskId}
@@ -141,7 +140,7 @@ export default function VolunteerHourRecordTable({
                     record.studentName
                   )}
                 </td>
-                <td>{(studentDetails ? record.studentUsername : record.className) || "—"}</td>
+                {studentDetails && <td>{record.studentUsername || "—"}</td>}
                 <td>{record.teacherName}</td>
                 <td title={dateFormatter.format(new Date(record.startsAt))}>
                   {(approved ? compactDate : dateFormatter).format(new Date(record.startsAt))}
@@ -154,20 +153,21 @@ export default function VolunteerHourRecordTable({
                     {record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}
                   </td>
                 )}
-                <td>{record.exportState === "archived" ? "已归档" : record.exportState === "pending" ? "待确认导入" : "—"}</td>
                 {run && (
                   <td>
-                    {record.status === "approved" && <VolunteerAttendanceButton record={record} run={run} />}
-                    {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
-                    {record.canRevokeReview && (
-                      <VolunteerRevokeReviewButton
-                        enrollmentId={record.enrollmentId}
-                        reviewRevision={record.reviewRevision}
-                        task={record.taskTitle}
-                        student={record.studentName}
-                        run={run}
-                      />
-                    )}
+                    <div className="school-record-actions">
+                      {record.status === "approved" && <VolunteerAttendanceButton record={record} run={run} />}
+                      {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
+                      {record.canRevokeReview && (
+                        <VolunteerRevokeReviewButton
+                          enrollmentId={record.enrollmentId}
+                          reviewRevision={record.reviewRevision}
+                          task={record.taskTitle}
+                          student={record.studentName}
+                          run={run}
+                        />
+                      )}
+                    </div>
                   </td>
                 )}
               </tr>

@@ -5,6 +5,7 @@ import { clearAccessToken } from "@/auth-state";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
@@ -124,7 +125,7 @@ export default function VolunteerBackups() {
         }}
       >
         <label className="school-choice">
-          <input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => setEnabled(event.target.checked)} />
+          <VolunteerCheckbox checked={enabled} disabled={busy} onChange={(event) => setEnabled(event.target.checked)} />
           每天自动备份
         </label>
         <div className="school-task-capacity-grid">
