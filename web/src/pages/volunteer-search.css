@@ -25,7 +25,7 @@
 }
 
 /* Before the glass draws (first paint, and without WebGL2) the field keeps a plain frosted look. */
-:root:has(.school-shell) .school-shell .school-glass-field:not([data-glass-ready]) .mu-input-root {
+:root:has(.school-shell) .school-shell .school-glass-field:not([data-glass-ready]) :is(.mu-input-root, .school-month-trigger) {
   border: 1px solid light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 14%));
   background: light-dark(rgb(255 255 255 / 55%), rgb(255 255 255 / 6%));
   backdrop-filter: blur(10px);
@@ -42,7 +42,7 @@
 }
 
 @media (max-width: 849px), (pointer: coarse) {
-  :root:has(.school-shell) .school-shell .school-glass-field .mu-input-root {
+  :root:has(.school-shell) .school-shell .school-glass-field :is(.mu-input-root, .school-month-trigger) {
     min-height: 44px;
   }
 

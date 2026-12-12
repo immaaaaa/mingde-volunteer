@@ -10,6 +10,7 @@
 :root:has(.school-shell) .school-month-field .mu-button.school-month-trigger {
   flex: 1 1 auto;
   min-width: 0;
+  border-radius: inherit;
   border-color: transparent;
   background-color: transparent;
   box-shadow: none;
