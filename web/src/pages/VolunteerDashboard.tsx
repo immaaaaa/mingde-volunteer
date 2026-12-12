@@ -8,6 +8,7 @@ import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -543,25 +544,25 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             </label>
             <label>
               签到时间
-              <input
+              <VolunteerDateInput
                 type="datetime-local"
                 step={volunteerTimeStep(reviewStart)}
                 value={reviewStart}
-                onChange={(event) => {
-                  setReviewStart(event.target.value);
-                  setReviewEnd(volunteerCheckout(event.target.value, reviewHours));
+                onValueChange={(nextValue) => {
+                  setReviewStart(nextValue);
+                  setReviewEnd(volunteerCheckout(nextValue, reviewHours));
                 }}
               />
             </label>
             <label>
               签退时间
-              <input
+              <VolunteerDateInput
                 type="datetime-local"
                 step={volunteerTimeStep(reviewEnd)}
                 value={reviewEnd}
-                onChange={(event) => {
-                  setReviewEnd(event.target.value);
-                  const value = volunteerDuration(reviewStart, event.target.value);
+                onValueChange={(nextValue) => {
+                  setReviewEnd(nextValue);
+                  const value = volunteerDuration(reviewStart, nextValue);
                   if (value) setReviewHours(value);
                 }}
               />

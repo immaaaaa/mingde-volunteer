@@ -4,6 +4,7 @@ import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerCopyButton from "@/components/VolunteerCopyButton";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -191,16 +192,16 @@ export default function VolunteerDirectHours({
           </label>
           <label>
             活动开始时间（北京时间）
-            <input
+            <VolunteerDateInput
               required
               type="datetime-local"
               step={300}
               value={startsAt}
-              onChange={(event) => {
-                setStartsAt(event.target.value);
-                setBulkCheckIn(event.target.value);
+              onValueChange={(nextValue) => {
+                setStartsAt(nextValue);
+                setBulkCheckIn(nextValue);
                 setBulkHours(estimate);
-                setBulkCheckOut(volunteerCheckout(event.target.value, estimate));
+                setBulkCheckOut(volunteerCheckout(nextValue, estimate));
               }}
             />
           </label>
@@ -243,25 +244,25 @@ export default function VolunteerDirectHours({
               </label>
               <label>
                 签到时间
-                <input
+                <VolunteerDateInput
                   type="datetime-local"
                   step={volunteerTimeStep(bulkCheckIn)}
                   value={bulkCheckIn}
-                  onChange={(event) => {
-                    setBulkCheckIn(event.target.value);
-                    setBulkCheckOut(volunteerCheckout(event.target.value, bulkHours));
+                  onValueChange={(nextValue) => {
+                    setBulkCheckIn(nextValue);
+                    setBulkCheckOut(volunteerCheckout(nextValue, bulkHours));
                   }}
                 />
               </label>
               <label>
                 签退时间
-                <input
+                <VolunteerDateInput
                   type="datetime-local"
                   step={volunteerTimeStep(bulkCheckOut)}
                   value={bulkCheckOut}
-                  onChange={(event) => {
-                    setBulkCheckOut(event.target.value);
-                    const amount = volunteerDuration(bulkCheckIn, event.target.value);
+                  onValueChange={(nextValue) => {
+                    setBulkCheckOut(nextValue);
+                    const amount = volunteerDuration(bulkCheckIn, nextValue);
                     if (amount) setBulkHours(amount);
                   }}
                 />
@@ -370,20 +371,20 @@ export default function VolunteerDirectHours({
                         </label>
                         <label>
                           签到时间
-                          <input
+                          <VolunteerDateInput
                             type="datetime-local"
                             step={volunteerTimeStep(row.checkIn)}
                             value={row.checkIn}
-                            onChange={(event) => update(row.id, { checkIn: event.target.value })}
+                            onValueChange={(nextValue) => update(row.id, { checkIn: nextValue })}
                           />
                         </label>
                         <label>
                           签退时间
-                          <input
+                          <VolunteerDateInput
                             type="datetime-local"
                             step={volunteerTimeStep(row.checkOut)}
                             value={row.checkOut}
-                            onChange={(event) => update(row.id, { checkOut: event.target.value })}
+                            onValueChange={(nextValue) => update(row.id, { checkOut: nextValue })}
                           />
                         </label>
                       </div>

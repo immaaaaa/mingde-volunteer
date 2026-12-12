@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
-import VolunteerSelect from "@/components/VolunteerSelect";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
@@ -31,7 +31,7 @@ export default function VolunteerStudentHours({
     ...new Set([currentYear, ...approved.map((record) => new Date(Date.parse(record.startsAt) + 8 * 3600000).toISOString().slice(0, 4))]),
   ]
     .sort()
-    .reverse();
+    .map(Number);
   const monthly = Array.from({ length: 12 }, (_, index) =>
     approved
       .filter((record) =>
@@ -66,12 +66,7 @@ export default function VolunteerStudentHours({
           <div className="school-card-title">
             <h3>每月获批义工时</h3>
             <label>
-              年份{" "}
-              <VolunteerSelect value={year} onValueChange={(selectedValue) => setYear(selectedValue)}>
-                {years.map((value) => (
-                  <option key={value}>{value}</option>
-                ))}
-              </VolunteerSelect>
+              年份 <VolunteerDateInput type="year" years={years} value={year} onValueChange={setYear} />
             </label>
           </div>
           <svg viewBox="0 0 720 230" role="img" aria-label={`${year}年每月获批工时折线图`} className="school-hours-chart">

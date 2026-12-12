@@ -1,3 +1,4 @@
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 
 export interface ParticipationTimes {
@@ -28,15 +29,13 @@ export default function VolunteerParticipationTimes({
     <div className="school-review-time-grid">
       <label>
         签到时间（北京时间）
-        <input
+        <VolunteerDateInput
           type="datetime-local"
           required
           disabled={disabled}
           step={volunteerTimeStep(value.checkIn)}
           value={value.checkIn}
-          onChange={(event) =>
-            onChange({ ...value, checkIn: event.target.value, checkOut: volunteerCheckout(event.target.value, value.hours) })
-          }
+          onValueChange={(nextValue) => onChange({ ...value, checkIn: nextValue, checkOut: volunteerCheckout(nextValue, value.hours) })}
         />
       </label>
       <label>
@@ -56,15 +55,13 @@ export default function VolunteerParticipationTimes({
       </label>
       <label>
         签退时间（北京时间）
-        <input
+        <VolunteerDateInput
           type="datetime-local"
           required
           disabled={disabled}
           step={volunteerTimeStep(value.checkOut)}
           value={value.checkOut}
-          onChange={(event) =>
-            onChange({ ...value, checkOut: event.target.value, hours: volunteerDuration(value.checkIn, event.target.value) })
-          }
+          onValueChange={(nextValue) => onChange({ ...value, checkOut: nextValue, hours: volunteerDuration(value.checkIn, nextValue) })}
         />
       </label>
     </div>

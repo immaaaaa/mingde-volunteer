@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -361,18 +362,23 @@ export default function VolunteerTaskComposer({
             <div className="school-task-capacity-grid">
               <label>
                 可参与开始日期
-                <input type="date" required value={participationStart} onChange={(event) => setParticipationStart(event.target.value)} />
+                <VolunteerDateInput
+                  type="date"
+                  required
+                  value={participationStart}
+                  onValueChange={(nextValue) => setParticipationStart(nextValue)}
+                />
               </label>
               <label>
                 可参与结束日期
-                <input
+                <VolunteerDateInput
                   type="date"
                   required
                   min={participationStart}
                   value={participationEnd}
-                  onChange={(event) => {
-                    setParticipationEnd(event.target.value);
-                    if (followStart && event.target.value) setDeadline(`${event.target.value}T23:55`);
+                  onValueChange={(nextValue) => {
+                    setParticipationEnd(nextValue);
+                    if (followStart && nextValue) setDeadline(`${nextValue}T23:55`);
                   }}
                 />
               </label>
@@ -408,25 +414,25 @@ export default function VolunteerTaskComposer({
                   </label>
                   <label>
                     <span className="school-position-label">开始时间</span>
-                    <input
+                    <VolunteerDateInput
                       type="datetime-local"
                       step={300}
                       value={position.startsAt}
                       required
-                      onChange={(event) =>
-                        setPositions(positions.map((item, i) => (i === index ? { ...item, startsAt: event.target.value } : item)))
+                      onValueChange={(nextValue) =>
+                        setPositions(positions.map((item, i) => (i === index ? { ...item, startsAt: nextValue } : item)))
                       }
                     />
                   </label>
                   <label>
                     <span className="school-position-label">结束时间</span>
-                    <input
+                    <VolunteerDateInput
                       type="datetime-local"
                       step={300}
                       value={position.endsAt}
                       required
-                      onChange={(event) =>
-                        setPositions(positions.map((item, i) => (i === index ? { ...item, endsAt: event.target.value } : item)))
+                      onValueChange={(nextValue) =>
+                        setPositions(positions.map((item, i) => (i === index ? { ...item, endsAt: nextValue } : item)))
                       }
                     />
                   </label>
@@ -482,7 +488,7 @@ export default function VolunteerTaskComposer({
             <div className="school-date-field">
               <label>
                 活动时间（北京时间）
-                <input
+                <VolunteerDateInput
                   name="startsAt"
                   type="datetime-local"
                   step={300}
@@ -490,9 +496,9 @@ export default function VolunteerTaskComposer({
                   required
                   aria-invalid={Boolean(dateErrors.startsAt)}
                   aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
-                  onChange={(event) => {
-                    setStartsAt(event.target.value);
-                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:55` : event.target.value);
+                  onValueChange={(nextValue) => {
+                    setStartsAt(nextValue);
+                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:55` : nextValue);
                     setDateErrors({});
                   }}
                 />
@@ -510,7 +516,7 @@ export default function VolunteerTaskComposer({
                 {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
               </label>
             </div>
-            <input
+            <VolunteerDateInput
               id={`${detailsId}-deadline`}
               name="deadline"
               type="datetime-local"
@@ -519,8 +525,8 @@ export default function VolunteerTaskComposer({
               required
               aria-invalid={Boolean(dateErrors.deadline)}
               aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
-              onChange={(event) => {
-                setDeadline(event.target.value);
+              onValueChange={(nextValue) => {
+                setDeadline(nextValue);
                 setFollowStart(false);
                 setDateErrors(({ startsAt }) => ({ startsAt }));
               }}
@@ -537,13 +543,13 @@ export default function VolunteerTaskComposer({
           {!positionsEnabled && !allowRepeat && (
             <label>
               签退时间（北京时间）
-              <input
+              <VolunteerDateInput
                 type="datetime-local"
                 step={volunteerTimeStep(volunteerCheckout(startsAt, hours))}
                 value={volunteerCheckout(startsAt, hours)}
                 required
-                onChange={(event) => {
-                  const value = volunteerDuration(startsAt, event.target.value);
+                onValueChange={(nextValue) => {
+                  const value = volunteerDuration(startsAt, nextValue);
                   if (value) {
                     setHours(value);
                     setDateErrors({});

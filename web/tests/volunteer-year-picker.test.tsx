@@ -4,7 +4,7 @@ import VolunteerYearPicker from "@/components/VolunteerYearPicker";
 
 afterEach(() => vi.useRealTimers());
 
-it("selects a year across pages and keeps the trigger label accessible", async () => {
+it("selects a year by typing and keeps the trigger label accessible", async () => {
   const changed = vi.fn();
   render(
     <>
@@ -13,18 +13,21 @@ it("selects a year across pages and keeps the trigger label accessible", async (
     </>,
   );
   fireEvent.click(screen.getByRole("button", { name: "年份" }));
-  expect(await screen.findByRole("button", { name: "2026" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(screen.getByRole("button", { name: "后十二年" }));
-  fireEvent.click(screen.getByRole("button", { name: "2031" }));
+  const year = await screen.findByRole("spinbutton", { name: "年" });
+  expect(year).toHaveAttribute("aria-valuenow", "2026");
+  for (const key of "2031") fireEvent.keyDown(year, { key });
+  fireEvent.click(screen.getByRole("button", { name: "确定" }));
   expect(changed).toHaveBeenCalledWith("2031");
 });
 
-it("respects the upper year boundary and supports grid navigation", async () => {
+it("respects the upper year boundary and supports keyboard navigation", async () => {
   render(<VolunteerYearPicker id="year" value="9999" onValueChange={vi.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "9999年" }));
-  expect(await screen.findByRole("button", { name: "后十二年" })).toBeDisabled();
-  fireEvent.keyDown(screen.getByRole("button", { name: "9997" }), { key: "End" });
-  expect(screen.getByRole("button", { name: "9999" })).toHaveFocus();
+  const year = await screen.findByRole("spinbutton", { name: "年" });
+  fireEvent.keyDown(year, { key: "ArrowDown" });
+  expect(year).toHaveAttribute("aria-valuenow", "9999");
+  fireEvent.keyDown(year, { key: "Home" });
+  expect(year).toHaveAttribute("aria-valuenow", "1");
 });
 
 it("uses the Beijing calendar year for the current year shortcut", async () => {

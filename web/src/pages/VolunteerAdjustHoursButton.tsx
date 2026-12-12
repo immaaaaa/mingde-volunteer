@@ -1,6 +1,7 @@
 import { Dialog } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -78,27 +79,27 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
               </label>
               <label>
                 签到时间
-                <input
+                <VolunteerDateInput
                   type="datetime-local"
                   step={volunteerTimeStep(checkIn)}
                   required
                   value={checkIn}
-                  onChange={(event) => {
-                    setCheckIn(event.target.value);
-                    setCheckOut(volunteerCheckout(event.target.value, hours));
+                  onValueChange={(nextValue) => {
+                    setCheckIn(nextValue);
+                    setCheckOut(volunteerCheckout(nextValue, hours));
                   }}
                 />
               </label>
               <label>
                 签退时间
-                <input
+                <VolunteerDateInput
                   type="datetime-local"
                   step={volunteerTimeStep(checkOut)}
                   required
                   value={checkOut}
-                  onChange={(event) => {
-                    setCheckOut(event.target.value);
-                    const value = volunteerDuration(checkIn, event.target.value);
+                  onValueChange={(nextValue) => {
+                    setCheckOut(nextValue);
+                    const value = volunteerDuration(checkIn, nextValue);
                     if (value) setHours(value);
                   }}
                 />

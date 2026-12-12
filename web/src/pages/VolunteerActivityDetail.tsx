@@ -10,6 +10,7 @@ import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerCopyButton from "@/components/VolunteerCopyButton";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -689,7 +690,12 @@ export default function VolunteerActivityDetail() {
                       <p>填写者无需注册，提交后在本页等待确认，批准后计入工时。请仅向本次活动参与者分享链接。</p>
                       <label>
                         链接截止时间（北京时间）
-                        <input required type="datetime-local" value={deadline} onChange={(event) => setDeadline(event.target.value)} />
+                        <VolunteerDateInput
+                          required
+                          type="datetime-local"
+                          value={deadline}
+                          onValueChange={(nextValue) => setDeadline(nextValue)}
+                        />
                       </label>
                       {data.invitation && (
                         <p>当前链接有效至 {time(data.invitation.expiresAt)}。重新生成会使旧链接失效，已提交的记录保留。</p>

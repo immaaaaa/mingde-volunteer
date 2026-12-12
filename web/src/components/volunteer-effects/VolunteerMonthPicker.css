@@ -16,63 +16,167 @@
   color: var(--mu-text);
 }
 
-:root:has(.school-shell) .school-month-popup {
-  width: min(20rem, calc(100vw - 24px));
+input[data-reel-field]::-webkit-calendar-picker-indicator {
+  pointer-events: none;
+}
+.school-reel-shade {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 12%);
+  z-index: 1500;
+  transition: opacity 170ms ease;
+}
+.school-reel-popup {
+  position: fixed;
+  z-index: 1501;
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   padding: 16px;
-  border: 1px solid var(--mu-edge);
-  border-radius: 20px;
-  background: var(--mu-surface);
+  border-radius: 22px;
   color: var(--mu-text);
-  box-shadow: 0 12px 36px light-dark(rgb(0 0 0 / 10%), rgb(0 0 0 / 30%));
-  transform-origin: var(--transform-origin);
+  background: var(--mu-surface);
+  border: 1px solid var(--mu-edge);
+  box-shadow: 0 16px 54px rgb(0 0 0 / 18%);
   transition:
-    transform 180ms ease,
-    opacity 180ms ease;
+    transform 200ms ease-out,
+    opacity 160ms ease;
+  outline: none;
 }
-
-:root:has(.school-shell) .school-month-popup:is([data-starting-style], [data-ending-style]) {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.97);
+.school-reel-popup h2 {
+  margin: 0;
+  text-align: center;
 }
-
-.school-month-heading {
+.school-reel-popup footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-
-.school-month-heading h2 {
-  margin: 0;
-}
-
-.school-month-options {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-:root:has(.school-shell) .school-month-popup .school-month-options button {
-  min-width: 44px;
+.school-reel-popup footer button {
   min-height: 44px;
-  padding: 0;
+  min-width: 66px;
+  border-radius: 24px;
+}
+.school-reel-row {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  height: clamp(144px, 42dvh, 232px);
+  overflow: hidden;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.school-reel-row::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 40px;
   border-radius: 12px;
+  background: light-dark(rgb(25 45 80 / 7%), rgb(255 255 255 / 10%));
+}
+.school-reel-column {
+  flex: 1;
+  position: relative;
+  height: 100%;
+  min-width: 0;
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.school-reel-column[aria-label="年"] {
+  flex: 1.4;
+}
+.school-reel-column:active {
+  cursor: grabbing;
+}
+.school-reel-column:focus-visible {
+  outline: none;
+}
+.school-reel-column:focus-visible > div:last-child {
+  outline: 2px solid var(--mu-focus);
+  border-radius: 8px;
+}
+.school-reel-column > div {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  pointer-events: none;
+}
+.school-reel-column > div:first-child {
+  color: var(--mu-text-secondary);
+  height: 100%;
+  top: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(50% - 20px), 0 calc(50% - 20px), 0 calc(50% + 20px), 100% calc(50% + 20px), 100% 100%, 0 100%);
+}
+.school-reel-column > div:last-child {
+  margin-top: -20px;
+  height: 40px;
+  overflow: hidden;
+  font-weight: 600;
+}
+.school-reel-column span {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  margin-top: -18px;
+  line-height: 36px;
+  text-align: center;
   white-space: nowrap;
 }
-
-.school-month-footer {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-  border-top: 1px solid var(--mu-line);
+.school-reel-popup:is([data-starting-style], [data-ending-style]),
+.school-reel-shade:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
 }
-
+.school-reel-popup:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(6px) scale(0.97);
+}
+@media (max-width: 700px) {
+  .school-reel-popup {
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    max-width: none;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0;
+  }
+  .school-reel-popup:is([data-starting-style], [data-ending-style]) {
+    transform: translateY(100%);
+  }
+  .school-reel-shade {
+    background: rgb(0 0 0 / 36%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  :root:has(.school-shell) .school-month-popup {
+  .school-reel-popup,
+  .school-reel-shade {
     transition: none;
   }
+}
 
-  :root:has(.school-shell) .school-month-popup:is([data-starting-style], [data-ending-style]) {
-    transform: none;
+@media (prefers-reduced-motion: no-preference) {
+  .school-reel-column {
+    animation: school-reel-enter 210ms ease-out backwards;
+  }
+  .school-reel-column:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .school-reel-column:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .school-reel-column:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .school-reel-column:nth-child(5) {
+    animation-delay: 160ms;
+  }
+}
+@keyframes school-reel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
   }
 }

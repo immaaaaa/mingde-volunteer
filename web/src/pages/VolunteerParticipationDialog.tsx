@@ -1,6 +1,7 @@
 import { Dialog } from "@usememos/ui";
 import { useState } from "react";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { volunteerServiceClient } from "@/connect";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
@@ -74,28 +75,28 @@ export default function VolunteerParticipationDialog({
           <div className="school-review-time-grid">
             <label>
               参与日期（北京时间）
-              <input
+              <VolunteerDateInput
                 required
                 type="date"
                 min={task.participationStart}
                 max={task.participationEnd}
                 value={date}
-                onChange={(event) => {
-                  setDate(event.target.value);
-                  setEnd(volunteerCheckout(event.target.value && clock ? `${event.target.value}T${clock}` : "", hours));
+                onValueChange={(nextValue) => {
+                  setDate(nextValue);
+                  setEnd(volunteerCheckout(nextValue && clock ? `${nextValue}T${clock}` : "", hours));
                 }}
               />
             </label>
             <label>
               签到时间
-              <input
+              <VolunteerDateInput
                 required
                 type="time"
                 step={volunteerTimeStep(start)}
                 value={clock}
-                onChange={(event) => {
-                  setClock(event.target.value);
-                  setEnd(volunteerCheckout(date && event.target.value ? `${date}T${event.target.value}` : "", hours));
+                onValueChange={(nextValue) => {
+                  setClock(nextValue);
+                  setEnd(volunteerCheckout(date && nextValue ? `${date}T${nextValue}` : "", hours));
                 }}
               />
             </label>
@@ -116,14 +117,14 @@ export default function VolunteerParticipationDialog({
             </label>
             <label>
               签退时间
-              <input
+              <VolunteerDateInput
                 required
                 type="datetime-local"
                 step={volunteerTimeStep(end)}
                 value={end}
-                onChange={(event) => {
-                  setEnd(event.target.value);
-                  const value = volunteerDuration(start, event.target.value);
+                onValueChange={(nextValue) => {
+                  setEnd(nextValue);
+                  const value = volunteerDuration(start, nextValue);
                   if (value) setHours(value);
                 }}
               />

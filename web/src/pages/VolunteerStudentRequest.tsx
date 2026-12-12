@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
@@ -81,27 +82,27 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
       <div className="school-review-time-grid">
         <label>
           开始时间
-          <input
+          <VolunteerDateInput
             required
             type="datetime-local"
             step={volunteerTimeStep(start)}
             value={start}
-            onChange={(event) => {
-              setStart(event.target.value);
-              setEnd(volunteerCheckout(event.target.value, hours));
+            onValueChange={(nextValue) => {
+              setStart(nextValue);
+              setEnd(volunteerCheckout(nextValue, hours));
             }}
           />
         </label>
         <label>
           结束时间
-          <input
+          <VolunteerDateInput
             required
             type="datetime-local"
             step={volunteerTimeStep(end)}
             value={end}
-            onChange={(event) => {
-              setEnd(event.target.value);
-              const value = volunteerDuration(start, event.target.value);
+            onValueChange={(nextValue) => {
+              setEnd(nextValue);
+              const value = volunteerDuration(start, nextValue);
               if (value) setHours(value);
             }}
           />

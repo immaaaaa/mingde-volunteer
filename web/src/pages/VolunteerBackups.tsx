@@ -6,6 +6,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
+import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
@@ -131,7 +132,14 @@ export default function VolunteerBackups() {
         <div className="school-task-capacity-grid">
           <label>
             备份时间（北京时间）
-            <input type="time" step={300} required value={time} disabled={busy} onChange={(event) => setTime(event.target.value)} />
+            <VolunteerDateInput
+              type="time"
+              step={300}
+              required
+              value={time}
+              disabled={busy}
+              onValueChange={(nextValue) => setTime(nextValue)}
+            />
           </label>
           <label>
             保留自动备份数量
