@@ -238,6 +238,10 @@
   }
 }
 
+:root:has(.school-shell) .school-position-editor-row > .school-glass-button > button.mu-button {
+  padding-inline: 0;
+}
+
 /* trash-v2.json: five frames at 30 fps. */
 .school-position-trash {
   stroke-width: 2;
