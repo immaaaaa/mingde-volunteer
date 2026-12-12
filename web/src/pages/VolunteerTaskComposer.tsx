@@ -332,7 +332,7 @@ export default function VolunteerTaskComposer({
                 const monthEnd = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).toISOString().slice(0, 10);
                 if (!participationStart) setParticipationStart(monthStart);
                 if (!participationEnd) setParticipationEnd(monthEnd);
-                if (followStart && event.target.checked) setDeadline(`${participationEnd || monthEnd}T23:55`);
+                if (followStart && event.target.checked) setDeadline(`${participationEnd || monthEnd}T23:59`);
                 if (followStart && !event.target.checked) setDeadline(startsAt);
               }}
             />
@@ -378,7 +378,7 @@ export default function VolunteerTaskComposer({
                   value={participationEnd}
                   onValueChange={(nextValue) => {
                     setParticipationEnd(nextValue);
-                    if (followStart && nextValue) setDeadline(`${nextValue}T23:55`);
+                    if (followStart && nextValue) setDeadline(`${nextValue}T23:59`);
                   }}
                 />
               </label>
@@ -498,7 +498,7 @@ export default function VolunteerTaskComposer({
                   aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
                   onValueChange={(nextValue) => {
                     setStartsAt(nextValue);
-                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:55` : nextValue);
+                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:59` : nextValue);
                     setDateErrors({});
                   }}
                 />
@@ -520,7 +520,7 @@ export default function VolunteerTaskComposer({
               id={`${detailsId}-deadline`}
               name="deadline"
               type="datetime-local"
-              step={300}
+              step={allowRepeat && !positionsEnabled ? 60 : 300}
               value={deadline}
               required
               aria-invalid={Boolean(dateErrors.deadline)}

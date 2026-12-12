@@ -29,7 +29,11 @@ describe("volunteer task deadline", () => {
     expect(screen.queryByLabelText("活动时间（北京时间）")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("签退时间（北京时间）")).not.toBeInTheDocument();
     expect(screen.getByLabelText("每次参考工时（小时）")).toBeRequired();
-    expect(screen.getByLabelText("登记截止（北京时间）")).toHaveValue("2028-02-29T23:55");
+    const deadline = screen.getByLabelText("登记截止（北京时间）");
+    expect(deadline).toHaveValue("2028-02-29T23:59");
+    fireEvent.change(screen.getByLabelText("可参与结束日期"), { target: { value: "2028-03-12" } });
+    expect(deadline).toHaveValue("2028-03-12T23:59");
+    expect(deadline).toBeValid();
     clock.mockRestore();
   });
 
