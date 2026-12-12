@@ -8,7 +8,7 @@ import "./volunteer-theme.css";
 export default function VolunteerThemeSwitch() {
   const [preference, setPreference] = useState(getInitialTheme);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
-  const [clicked, setClicked] = useState(false);
+  const [animation, setAnimation] = useState(0);
   const dark = isDarkTheme(preference === "system" ? systemTheme : preference);
 
   useEffect(() => {
@@ -27,6 +27,9 @@ export default function VolunteerThemeSwitch() {
       variant="neutral"
       aria-label={label}
       title={label}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setAnimation((value) => value + 1);
+      }}
       onClick={(event) => {
         const root = document.documentElement;
         if (root.hasAttribute("data-school-reveal")) return;
@@ -34,7 +37,7 @@ export default function VolunteerThemeSwitch() {
           const next = dark ? "default" : "default-dark";
           loadTheme(next);
           setPreference(next);
-          setClicked(true);
+          setAnimation((value) => value + 1);
         };
         if (
           !document.startViewTransition ||
@@ -69,7 +72,8 @@ export default function VolunteerThemeSwitch() {
         stroke="currentColor"
         strokeLinecap="round"
         strokeLinejoin="round"
-        data-animate={clicked}
+        key={animation}
+        data-animate={animation > 0}
       >
         {dark ? (
           <path
