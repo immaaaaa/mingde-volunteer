@@ -280,16 +280,15 @@
   .school-theme-switch svg[data-animate="true"] {
     > * {
       transform-origin: center;
-      animation: 400ms ease-in-out;
     }
     .school-moon {
-      animation-name: school-moon-swing;
+      animation: school-moon-swing 400ms ease-in-out;
     }
     .school-sun-rays {
-      animation-name: school-sun-turn;
+      animation: school-sun-turn 400ms ease-in-out;
     }
     circle {
-      animation-name: school-sun-pulse;
+      animation: school-sun-pulse 400ms ease-in-out;
     }
   }
 }
