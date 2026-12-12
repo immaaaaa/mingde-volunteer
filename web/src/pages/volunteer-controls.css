@@ -332,16 +332,15 @@
   }
 }
 
-.school-claim-actions {
-  display: contents;
+.school-claim-actions:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 @media (max-width: 849px) {
   .school-claim-actions:not(:empty) {
-    display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 8px;
   }
 
   .school-claim-actions .school-glass-button > button.mu-button {
