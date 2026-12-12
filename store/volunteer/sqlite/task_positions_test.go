@@ -33,6 +33,38 @@ func positionByName(t *testing.T, task school.Task, name string) school.TaskPosi
 	return school.TaskPosition{}
 }
 
+func TestStudentTaskVisibilityFollowsClaimWindow(t *testing.T) {
+	s, _, teacher, student, id := repeatedActivity(t)
+	ctx := t.Context()
+	require.False(t, findTask(t, s, student, id).Hidden)
+	_, err := s.db.ExecContext(ctx, "UPDATE school_task SET deadline=? WHERE id=?", now(), id)
+	require.NoError(t, err)
+	require.True(t, findTask(t, s, student, id).Hidden)
+	require.False(t, findTask(t, s, teacher, id).Hidden)
+	_, err = s.db.ExecContext(ctx, "UPDATE school_task SET deadline='2099-12-31T10:00:00Z' WHERE id=?", id)
+	require.NoError(t, err)
+	require.False(t, findTask(t, s, student, id).Hidden)
+	require.NoError(t, s.SetTaskHidden(ctx, teacher, id, true))
+	tasks, err := s.Tasks(ctx, student)
+	require.NoError(t, err)
+	require.Empty(t, tasks)
+}
+
+func TestStudentTaskHiddenAfterLastPositionEnds(t *testing.T) {
+	s, _, _, teacher, student := schoolChangesFixture(t)
+	task := school.Task{
+		Title: "slots", Description: "slots", Location: "school", Deadline: "2099-01-01T00:00:00Z", PositionsEnabled: true,
+		Positions: []school.TaskPosition{{Name: "past", StartsAt: "2020-01-01T01:00:00Z", EndsAt: "2020-01-01T02:00:00Z", Capacity: 1}},
+	}
+	_, err := s.SaveTask(t.Context(), teacher, task, nil, nil)
+	require.NoError(t, err)
+	tasks, err := s.Tasks(t.Context(), student)
+	require.NoError(t, err)
+	require.Len(t, tasks, 1)
+	require.True(t, tasks[0].Hidden)
+	require.False(t, tasks[0].CanClaim)
+}
+
 func TestTaskPositionsSaveClaimAndEdit(t *testing.T) {
 	s, _, _, teacher, student := schoolChangesFixture(t)
 	ctx := t.Context()

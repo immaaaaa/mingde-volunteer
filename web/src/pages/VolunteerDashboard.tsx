@@ -72,6 +72,11 @@ function positionWindow(startsAt: string, endsAt: string) {
   return `${dateFormatter.format(start)} — ${clockFormatter.format(end)}${nextDay ? "（次日）" : ""}`;
 }
 
+function claimUntil(task: VolunteerTask) {
+  const deadline = Date.parse(task.deadline);
+  return task.positionsEnabled ? Math.min(deadline, Math.max(...task.positions.map((position) => Date.parse(position.endsAt)))) : deadline;
+}
+
 function taskDurationLabel(task: VolunteerTask) {
   if (!task.positionsEnabled || task.positions.length === 0) return formatVolunteerMinutes(task.estimatedMinutes);
   const minutes = task.positions.map((position) => position.minutes);
@@ -665,6 +670,19 @@ export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
+  const [claimTime, setClaimTime] = useState(Date.now);
+  useEffect(() => {
+    if (dashboard.data?.role !== "student") return;
+    let next = Infinity;
+    for (const task of dashboard.data.tasks) {
+      if (task.hidden) continue;
+      const end = claimUntil(task);
+      if (end > claimTime) next = Math.min(next, end);
+    }
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(() => setClaimTime(Date.now()), Math.min(next - Date.now(), 2_147_483_647));
+    return () => window.clearTimeout(timer);
+  }, [dashboard.data, claimTime]);
   const activityReviews = useVolunteerActivityReviews(dashboard.data?.role === "admin" || dashboard.data?.role === "teacher");
   const identity = useQuery({
     queryKey: ["volunteer-identity"],
@@ -851,7 +869,7 @@ export default function VolunteerDashboard() {
       })
       .catch((error) => setNotice({ message: getErrorMessage(error), error: true }));
   }
-  const visibleTasks = data.tasks.filter((task) => !student || !task.hidden);
+  const visibleTasks = data.tasks.filter((task) => !student || (!task.hidden && claimUntil(task) > claimTime));
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
@@ -1022,7 +1040,7 @@ export default function VolunteerDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <p className="school-empty">目前没有已发布任务。</p>
+                  <p className="school-empty">{student ? "当前暂无展示的任务。" : "目前没有已发布任务。"}</p>
                 )}
               </>
             )}

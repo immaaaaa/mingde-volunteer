@@ -254,6 +254,7 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 
 // Tasks returns activities visible to the actor.
 func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, error) {
+	current := now()
 	rows, err := s.db.QueryContext(ctx, `SELECT t.id,t.title,t.description,t.location,t.starts_at,t.deadline,t.capacity,t.estimated_minutes,
 		COUNT(DISTINCT e.student_id),u.nickname, ?='student' AND t.hidden=0 AND t.deadline>? AND (COUNT(DISTINCT e.student_id)<t.capacity OR (t.allow_repeat=1 AND EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?))) AND
 		(t.allow_repeat=1 OR NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?)),
@@ -262,7 +263,7 @@ func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, err
 			FROM school_task_attachment a WHERE a.task_id=t.id),'[]'),t.allow_repeat,t.participation_start,t.participation_end,t.positions_enabled
 		FROM school_task t JOIN user u ON u.id=t.teacher_id LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user reviewer ON reviewer.id=t.reviewer_student_id
-		WHERE t.deleted_at IS NULL AND (?<>'student' OR t.hidden=0 OR t.reviewer_student_id=?) GROUP BY t.id ORDER BY t.id DESC`, who.Role, now(), who.ID, who.ID, who.Role, who.Role, who.ID, who.Role, who.ID)
+		WHERE t.deleted_at IS NULL AND (?<>'student' OR t.hidden=0 OR t.reviewer_student_id=?) GROUP BY t.id ORDER BY t.id DESC`, who.Role, current, who.ID, who.ID, who.Role, who.Role, who.ID, who.Role, who.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -276,6 +277,7 @@ func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, err
 			&t.Claimed, &t.TeacherName, &t.CanClaim, &t.ReviewerStudentID, &t.ReviewerName, &latitude, &longitude, &t.Hidden, &t.CanEdit, &attachments, &t.AllowRepeat, &t.ParticipationStart, &t.ParticipationEnd, &t.PositionsEnabled); err != nil {
 			return nil, err
 		}
+		claimUntil := t.Deadline
 		if t.PositionsEnabled {
 			viewer := int32(0)
 			if who.Role == "student" {
@@ -285,14 +287,20 @@ func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, err
 				return nil, err
 			}
 			var claimed int32
+			var latestEnd string
 			canClaim := false
 			for _, position := range t.Positions {
 				claimed += position.Claimed
-				if position.Claimed < position.Capacity && (t.AllowRepeat || !position.ClaimedByMe) {
+				latestEnd = max(latestEnd, position.EndsAt)
+				if position.EndsAt > current && position.Claimed < position.Capacity && (t.AllowRepeat || !position.ClaimedByMe) {
 					canClaim = true
 				}
 			}
 			t.Claimed, t.CanClaim = claimed, t.CanClaim && canClaim
+			claimUntil = min(claimUntil, latestEnd)
+		}
+		if who.Role == "student" && claimUntil <= current {
+			t.Hidden = true
 		}
 		if latitude.Valid && longitude.Valid {
 			t.Coordinates = &school.TaskCoordinates{Latitude: latitude.Float64, Longitude: longitude.Float64}
