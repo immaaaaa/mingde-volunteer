@@ -1,0 +1,95 @@
+.school-copy {
+  --copy-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: inline-flex;
+  position: relative;
+  justify-self: start;
+}
+
+:root:has(.school-shell) .school-copy > button.mu-button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  background: #262626;
+  color: #eee;
+  box-shadow:
+    inset 0 0 0 1px #3a3a3a,
+    0 6px 14px rgb(0 0 0 / 18%);
+}
+
+:root:has(.school-shell) .school-copy[data-result="done"] > button.mu-button {
+  background: #f0f0f0;
+  color: #111;
+}
+
+.school-copy-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.school-copy-content > span {
+  display: grid;
+  overflow: hidden;
+  justify-items: center;
+}
+
+.school-copy-content > span > * {
+  grid-area: 1 / 1;
+}
+
+.school-copy-content > span > :last-child {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.school-copy[data-result="done"] .school-copy-content > span > :first-child {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.school-copy[data-result="done"] .school-copy-content > span > :last-child {
+  transform: none;
+  opacity: 1;
+}
+
+.school-copy-tip {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f0f0f0;
+  color: #111;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 16%);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.8);
+}
+
+.school-copy-tip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top-color: #f0f0f0;
+  border-bottom: 0;
+}
+
+.school-copy[data-result] .school-copy-tip {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .school-copy-content > span > *,
+  .school-copy-tip {
+    transition:
+      transform 400ms var(--copy-spring),
+      opacity 250ms;
+  }
+}

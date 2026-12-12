@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog, Table } from "@usememos/ui";
-import copy from "copy-to-clipboard";
 import { CalendarDays, Clock3, MapPin, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -9,6 +8,7 @@ import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
+import VolunteerCopyButton from "@/components/VolunteerCopyButton";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -685,13 +685,7 @@ export default function VolunteerActivityDetail() {
                         <label>
                           邀请链接
                           <input readOnly value={link} onFocus={(event) => event.target.select()} />
-                          <SchoolGlassButton
-                            type="button"
-                            variant="neutral"
-                            onClick={async () => setNotice((await copy(link)) ? "邀请链接已复制。" : "请选中链接后手动复制。")}
-                          >
-                            复制链接
-                          </SchoolGlassButton>
+                          <VolunteerCopyButton label="复制链接" text={link} />
                         </label>
                       )}
                     </form>

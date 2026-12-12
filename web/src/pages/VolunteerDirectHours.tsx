@@ -1,8 +1,8 @@
 import { Dialog } from "@usememos/ui";
-import copy from "copy-to-clipboard";
 import { type FormEvent, useEffect, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import VolunteerCopyButton from "@/components/VolunteerCopyButton";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard, useVolunteerHoursRecords, useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -410,15 +410,7 @@ export default function VolunteerDirectHours({
           <Dialog.Description>请核对失败名单后重新录入，成功记录无需重复导入。</Dialog.Description>
           <textarea aria-label="导入失败名单" readOnly rows={8} value={failures.join("\n")} />
           <Dialog.Footer>
-            <SchoolGlassButton
-              type="button"
-              variant="neutral"
-              onClick={() => {
-                if (!copy(failures.map((line) => line.split("：")[0]).join("\n"))) setError("复制失败，请手动复制名单。");
-              }}
-            >
-              复制失败名单
-            </SchoolGlassButton>
+            <VolunteerCopyButton label="复制失败名单" text={failures.map((line) => line.split("：")[0]).join("\n")} />
             <SchoolGlassButton type="button" variant="primary" onClick={() => setReportOpen(false)}>
               关闭
             </SchoolGlassButton>
