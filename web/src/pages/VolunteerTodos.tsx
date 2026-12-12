@@ -1,12 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Dialog } from "@usememos/ui";
-import { Bell, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { useVolunteerTodos, type VolunteerTodo, type VolunteerTodoEntry, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
 import { schoolFetch } from "@/lib/volunteer-http";
+
+import "./volunteer-todos.css";
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
   timeZone: "Asia/Shanghai",
@@ -54,15 +56,20 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
         className="school-todo-trigger"
         type="button"
         variant="neutral"
-        icon={<Bell />}
+        title="待办提醒"
         aria-label={data?.unread ? `待办提醒，${data.unread} 项未读` : "待办提醒"}
         onClick={() => {
           reading.current = "";
           setOpen(true);
         }}
       >
-        待办
-        {data && data.unread > 0 && <span className="school-pending-badge">{data.unread > 99 ? "99+" : data.unread}</span>}
+        <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32" fill="none">
+          <g className="school-bell" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+            <path transform="translate(15.241 14.145)" d="M10 7.5H-10a3 3 0 0 0 3-3v-5a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3Z" />
+            <path className="school-bell-clapper" d="M16.971 25.644a2 2 0 0 1-3.46 0" />
+          </g>
+          {data && data.unread > 0 && <circle cx="23" cy="7" r="5.5" fill="#ef3737" stroke="white" />}
+        </svg>
       </SchoolGlassButton>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Popup className="school-todo-popup">

@@ -30,6 +30,19 @@ vi.mock("@/hooks/useVolunteerTodos", () => ({
 vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: vi.fn(async () => ({})) }));
 
 describe("school todos", () => {
+  it("only shows the red dot for unread messages", () => {
+    const { rerender } = render(<VolunteerTodos onOpen={vi.fn()} />);
+    const trigger = screen.getByRole("button", { name: "待办提醒，1 项未读" });
+    expect(trigger.querySelector("circle")).toBeInTheDocument();
+    fireEvent.mouseEnter(trigger);
+    expect(schoolFetch).not.toHaveBeenCalled();
+    data.unread = 0;
+    rerender(<VolunteerTodos onOpen={vi.fn()} />);
+    data.unread = 1;
+    expect(trigger.querySelector("circle")).toBeNull();
+    expect(trigger).toHaveAccessibleName("待办提醒");
+  });
+
   it("marks only the displayed version as read and opens the exact record without resolving it", async () => {
     const open = vi.fn();
     render(<VolunteerTodos onOpen={open} />);
