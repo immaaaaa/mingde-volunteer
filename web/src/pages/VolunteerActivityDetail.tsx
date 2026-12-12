@@ -585,14 +585,9 @@ export default function VolunteerActivityDetail() {
                         <Table.Row key={`${row.kind}-${row.id}`}>
                           <Table.Cell>
                             {canManageVisibility && data.canViewRoster && row.studentId > 0 ? (
-                              <SchoolGlassButton
-                                variant="ghost"
-                                size="sm"
-                                className="text-[var(--school-blue-text)]"
-                                onClick={() => setStudent(row)}
-                              >
+                              <button type="button" className="school-student-name" onClick={() => setStudent(row)}>
                                 {row.name}
-                              </SchoolGlassButton>
+                              </button>
                             ) : (
                               <strong>{row.name}</strong>
                             )}

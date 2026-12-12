@@ -71,14 +71,9 @@ export default function VolunteerHourRecordTable({
                 <th scope="row">{record.taskTitle}</th>
                 <td data-label="学生">
                   {onStudentSelect ? (
-                    <SchoolGlassButton
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onStudentSelect(record)}
-                      className="text-[var(--school-blue-text)]"
-                    >
+                    <button type="button" className="school-student-name" onClick={() => onStudentSelect(record)}>
                       {record.studentName}
-                    </SchoolGlassButton>
+                    </button>
                   ) : (
                     record.studentName
                   )}

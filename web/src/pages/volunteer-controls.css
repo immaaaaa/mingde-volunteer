@@ -214,6 +214,30 @@
   }
 }
 
+:root:has(.school-shell) .school-shell td button.school-student-name {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &::before {
+    content: none;
+  }
+
+  &::after {
+    all: unset;
+    content: "";
+    position: absolute;
+    inset: min(0px, 50% - 22px) 0;
+  }
+}
+
 .school-report-table.school-hour-records {
   container-type: inline-size;
   overflow: visible;
@@ -247,6 +271,7 @@
     }
     tbody tr {
       display: grid;
+      border-radius: 0.65rem;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
       padding: 0.75rem;
       gap: 0.75rem;
