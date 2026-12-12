@@ -21,7 +21,7 @@
     black calc(var(--school-radius) - var(--feather)),
     transparent var(--school-radius)
   );
-  animation: school-reveal 800ms cubic-bezier(0.6, 0, 0.2, 1) both;
+  animation: school-reveal 727.273ms cubic-bezier(0.6, 0, 0.2, 1) both;
 }
 
 @keyframes school-reveal {
