@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Button } from "@usememos/ui";
-import { CalendarDays, CalendarRange } from "lucide-react";
+import { CalendarDays, CalendarRange, Clock } from "lucide-react";
 import { type ComponentProps, useState } from "react";
 import { SchoolGlassField } from "@/components/SchoolGlassField";
 import VolunteerDateWheel from "@/components/VolunteerDateWheel";
@@ -99,27 +99,30 @@ export default function VolunteerDateInput({ type, value, min, max, years, onVal
           {type === "month" ? <SchoolGlassField className="school-month-field">{periodButton}</SchoolGlassField> : periodButton}
         </>
       ) : (
-        <input
-          {...props}
-          type={type}
-          value={value}
-          min={min}
-          max={max}
-          data-reel-field=""
-          aria-haspopup="dialog"
-          aria-expanded={shown}
-          onChange={(e) => onValueChange(e.target.value)}
-          onClick={(e) => {
-            e.preventDefault();
-            open(e.currentTarget);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown")) {
+        <span className="school-reel-input" data-display={value.replaceAll("-", "/").replace("T", " ")}>
+          <input
+            {...props}
+            type={type}
+            value={value}
+            min={min}
+            max={max}
+            data-reel-field=""
+            aria-haspopup="dialog"
+            aria-expanded={shown}
+            onChange={(e) => onValueChange(e.target.value)}
+            onClick={(e) => {
               e.preventDefault();
               open(e.currentTarget);
-            }
-          }}
-        />
+            }}
+            onKeyDown={(e) => {
+              if (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown")) {
+                e.preventDefault();
+                open(e.currentTarget);
+              }
+            }}
+          />
+          {type === "time" ? <Clock className="mu-icon" aria-hidden="true" /> : <CalendarDays className="mu-icon" aria-hidden="true" />}
+        </span>
       )}
       {anchor && (
         <Dialog.Root

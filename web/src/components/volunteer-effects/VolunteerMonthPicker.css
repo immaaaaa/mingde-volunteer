@@ -17,8 +17,64 @@
   color: var(--mu-text);
 }
 
-input[data-reel-field]::-webkit-calendar-picker-indicator {
+.school-reel-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--mu-edge);
+  border-radius: var(--mu-radius-md);
+  background: var(--mu-surface);
+  color: var(--mu-text);
+}
+.school-reel-input:has([aria-invalid="true"]) {
+  border-color: var(--mu-danger);
+}
+.school-reel-input > svg {
+  position: absolute;
+  right: 0.65rem;
   pointer-events: none;
+}
+.school-reel-input > input[data-reel-field]::-webkit-calendar-picker-indicator {
+  display: none;
+}
+:root span.school-reel-input > input[data-reel-field][type] {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2.25rem 0 0.65rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* Keep iPadOS native date controls out of grid sizing while retaining form validation. */
+@supports (-webkit-touch-callout: none) {
+  .school-reel-input:has(:focus-visible) {
+    outline: 2px solid var(--mu-focus);
+    outline-offset: 3px;
+  }
+  .school-reel-input::before {
+    content: attr(data-display);
+    padding: 0 2.25rem 0 0.65rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 16px;
+  }
+  :root span.school-reel-input > input[data-reel-field][type] {
+    opacity: 0;
+    padding: 0;
+  }
 }
 .school-reel-shade {
   position: fixed;
