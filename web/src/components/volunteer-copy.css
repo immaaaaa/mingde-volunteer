@@ -93,3 +93,34 @@
       opacity 250ms;
   }
 }
+
+.school-entry-invite .school-copy {
+  justify-self: stretch;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.school-entry-invite .school-copy > button {
+  flex: none;
+}
+
+.school-entry-invite .school-copy-tip {
+  position: relative;
+  inset: auto;
+  min-width: 0;
+  white-space: normal;
+  transform: translateX(-6px) scale(0.8);
+}
+
+.school-entry-invite .school-copy[data-result] .school-copy-tip {
+  transform: none;
+}
+
+.school-entry-invite .school-copy-tip::after {
+  inset: 50% 100% auto auto;
+  margin: -4px 0 0;
+  border: 4px solid transparent;
+  border-right-color: #f0f0f0;
+  border-left: 0;
+}
