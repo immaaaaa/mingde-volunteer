@@ -900,9 +900,20 @@
   grid-column: 1 / -1;
 }
 .school-compose-details {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 0.75rem 0.15rem 0;
   border-top: 1px solid var(--mu-line);
+}
+.school-compose-details input[data-reel-field] {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+}
+.school-compose-details input[data-reel-field]::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: start;
 }
 .school-compose-details label {
   line-height: 1.5;
@@ -1510,6 +1521,16 @@
   }
 }
 
+@container (max-width: 48rem) {
+  .school-compose-details .school-task-time-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 600px) {
+  .school-compose-details .school-task-capacity-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .school-task-time-grid.school-task-time-grid-single {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1597,12 +1618,13 @@
 /* 岗位分配 */
 .school-position-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
 }
 .school-position-editor-head,
 .school-position-editor-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(4.5rem, auto) minmax(0, 0.55fr) auto;
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(15rem, 1.2fr)) 6rem 5.5rem 5rem;
   align-items: end;
   gap: 0.5rem;
 }
@@ -1613,6 +1635,7 @@
 }
 .school-position-editor-row > label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
   min-width: 0;
 }
@@ -1625,7 +1648,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--mu-text-secondary);
 }
-@container (max-width: 900px) {
+@container (max-width: 60rem) {
   .school-position-editor-head {
     display: none;
   }
@@ -1650,8 +1673,12 @@
     align-self: end;
     padding-bottom: 0.7rem;
   }
-  .school-position-editor-row > button {
-    justify-self: end;
+  .school-position-editor-row > .school-glass-button {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .school-position-editor-row > .school-glass-button > button {
+    width: 100%;
   }
 }
 @container (max-width: 600px) {
@@ -1665,9 +1692,6 @@
   .school-position-duration {
     align-self: start;
     padding-bottom: 0;
-  }
-  .school-position-editor-row > button {
-    justify-self: start;
   }
 }
 .school-position-editor-row input {
