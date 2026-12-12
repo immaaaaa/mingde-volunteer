@@ -1,0 +1,31 @@
+/* Soft circle adapted from Motion Hub (MIT + Commons Clause). */
+@property --school-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root[data-school-reveal] :is(.school-main, .school-auth .school-panel) {
+  view-transition-name: none;
+}
+
+:root[data-school-reveal]::view-transition-old(root),
+:root[data-school-reveal]::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+:root[data-school-reveal]::view-transition-new(root) {
+  --feather: 260px;
+  mask-image: radial-gradient(
+    circle at var(--school-origin),
+    black calc(var(--school-radius) - var(--feather)),
+    transparent var(--school-radius)
+  );
+  animation: school-reveal 800ms cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+@keyframes school-reveal {
+  to {
+    --school-radius: calc(var(--school-reach) + var(--feather));
+  }
+}

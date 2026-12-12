@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { getInitialTheme, getSystemTheme, isDarkTheme, loadTheme, setupSystemThemeListener } from "@/utils/theme";
+
+import "./volunteer-theme.css";
 
 export default function VolunteerThemeSwitch() {
   const [preference, setPreference] = useState(getInitialTheme);
@@ -24,11 +27,37 @@ export default function VolunteerThemeSwitch() {
       variant="neutral"
       aria-label={label}
       title={label}
-      onClick={() => {
-        const next = dark ? "default" : "default-dark";
-        loadTheme(next);
-        setPreference(next);
-        setClicked(true);
+      onClick={(event) => {
+        const root = document.documentElement;
+        if (root.hasAttribute("data-school-reveal")) return;
+        const apply = () => {
+          const next = dark ? "default" : "default-dark";
+          loadTheme(next);
+          setPreference(next);
+          setClicked(true);
+        };
+        if (
+          !document.startViewTransition ||
+          !("registerProperty" in CSS) ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          apply();
+          return;
+        }
+
+        const rect = event.currentTarget.getBoundingClientRect();
+        const x = event.detail ? event.clientX : rect.left + rect.width / 2;
+        const y = event.detail ? event.clientY : rect.top + rect.height / 2;
+        const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        root.style.setProperty("--school-origin", x + "px " + y + "px");
+        root.style.setProperty("--school-reach", radius + "px");
+        root.setAttribute("data-school-reveal", "");
+        const transition = document.startViewTransition(() => flushSync(apply));
+        void transition.finished.finally(() => {
+          root.removeAttribute("data-school-reveal");
+          root.style.removeProperty("--school-origin");
+          root.style.removeProperty("--school-reach");
+        });
       }}
     >
       <svg
