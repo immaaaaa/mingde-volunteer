@@ -14,8 +14,10 @@ export default function VolunteerStudentHours({
   dateFormatter,
   run,
   onBack,
+  backLabel = "返回活动总览",
 }: {
-  student: VolunteerHourRecord;
+  student: Pick<VolunteerHourRecord, "studentId" | "studentName" | "studentUsername" | "volunteerNumber">;
+  backLabel?: string;
   dateFormatter: Intl.DateTimeFormat;
   run: VolunteerAction;
   onBack: () => void;
@@ -41,7 +43,7 @@ export default function VolunteerStudentHours({
   return (
     <section className="school-report-sections">
       <SchoolGlassButton variant="neutral" className="justify-self-start" onClick={onBack}>
-        返回活动总览
+        {backLabel}
       </SchoolGlassButton>
       <div className="school-card" data-glass-host>
         <SchoolGlass />

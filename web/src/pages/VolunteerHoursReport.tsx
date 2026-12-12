@@ -9,13 +9,27 @@ import { useVolunteerApprovedHours, useVolunteerHoursRecords } from "@/hooks/use
 import { getErrorMessage } from "@/lib/error";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import type { VolunteerAction } from "@/lib/volunteer-http";
+import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerHourRecordTable, { reportStatuses } from "./VolunteerHourRecordTable";
 import VolunteerHoursOverview from "./VolunteerHoursOverview";
+import VolunteerStudentHours from "./VolunteerStudentHours";
 
 function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
+  const [student, setStudent] = useState<VolunteerHourRecord>();
   const { data, error } = useVolunteerHoursRecords();
+  if (student) {
+    return (
+      <VolunteerStudentHours
+        student={student}
+        dateFormatter={dateFormatter}
+        run={run}
+        onBack={() => setStudent(undefined)}
+        backLabel="返回全部记录"
+      />
+    );
+  }
   if (error)
     return (
       <p className="school-error" role="alert">
@@ -62,13 +76,25 @@ function AllRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat
           ))}
         </VolunteerSelect>
       </div>
-      <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} run={run} />
+      <VolunteerHourRecordTable records={records} dateFormatter={dateFormatter} run={run} onStudentSelect={setStudent} />
     </>
   );
 }
 
 function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeFormat; run: VolunteerAction }) {
+  const [student, setStudent] = useState<VolunteerHourRecord>();
   const { data, error } = useVolunteerApprovedHours();
+  if (student) {
+    return (
+      <VolunteerStudentHours
+        student={student}
+        dateFormatter={dateFormatter}
+        run={run}
+        onBack={() => setStudent(undefined)}
+        backLabel="返回已批准统计"
+      />
+    );
+  }
   if (error)
     return (
       <p className="school-error" role="alert">
@@ -123,7 +149,7 @@ function ApprovedRecords({ dateFormatter, run }: { dateFormatter: Intl.DateTimeF
       )}
       <section className="school-report-sections">
         <h2 className="mu-label">已批准明细</h2>
-        <VolunteerHourRecordTable records={data.records} dateFormatter={dateFormatter} approved run={run} />
+        <VolunteerHourRecordTable records={data.records} dateFormatter={dateFormatter} approved run={run} onStudentSelect={setStudent} />
       </section>
     </div>
   );

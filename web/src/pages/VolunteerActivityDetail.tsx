@@ -19,6 +19,7 @@ import { localVolunteerTime, volunteerDuration } from "@/lib/volunteer-time";
 import type { ActivityDetail, ActivityInfo, ActivityParticipant } from "./VolunteerActivityTypes";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
+import VolunteerStudentHours from "./VolunteerStudentHours";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 
 const statuses: Record<string, string> = {
@@ -268,6 +269,7 @@ export default function VolunteerActivityDetail() {
   const task = dashboard.data?.tasks.find((item) => item.id === activityId);
   const canManageVisibility = dashboard.data?.role === "admin" || dashboard.data?.role === "teacher";
   const [editingActivity, setEditingActivity] = useState(false);
+  const [student, setStudent] = useState<ActivityParticipant>();
   const [deletingActivity, setDeletingActivity] = useState(false);
   const { data, error, isPending } = useQuery({
     queryKey: ["volunteer-activity", activityId],
@@ -349,6 +351,25 @@ export default function VolunteerActivityDetail() {
     } finally {
       setBusy(false);
     }
+  }
+  if (student && canManageVisibility && data?.canViewRoster) {
+    return (
+      <main className="school-shell school-activity-page">
+        <VolunteerBackground />
+        <VolunteerStudentHours
+          student={{
+            studentId: student.studentId,
+            studentName: student.name,
+            studentUsername: student.studentNumber,
+            volunteerNumber: student.volunteerNumber,
+          }}
+          dateFormatter={new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", dateStyle: "short", timeStyle: "short" })}
+          run={run}
+          backLabel="返回活动详情"
+          onBack={() => setStudent(undefined)}
+        />
+      </main>
+    );
   }
   const participants = new Set(records.map((row) => (row.studentId ? `student:${row.studentId}` : `external:${row.studentNumber}`))).size;
   return (
@@ -561,7 +582,18 @@ export default function VolunteerActivityDetail() {
                       return (
                         <Table.Row key={`${row.kind}-${row.id}`}>
                           <Table.Cell>
-                            <strong>{row.name}</strong>
+                            {canManageVisibility && data.canViewRoster && row.studentId > 0 ? (
+                              <SchoolGlassButton
+                                variant="ghost"
+                                size="sm"
+                                className="text-[var(--school-blue-text)]"
+                                onClick={() => setStudent(row)}
+                              >
+                                {row.name}
+                              </SchoolGlassButton>
+                            ) : (
+                              <strong>{row.name}</strong>
+                            )}
                             <small className="school-participant-number">学号 {row.studentNumber || "未填写"}</small>
                           </Table.Cell>
                           {data.activity.positionsEnabled && <Table.Cell>{row.position || "未填写"}</Table.Cell>}

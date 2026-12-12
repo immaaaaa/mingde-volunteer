@@ -9,6 +9,7 @@ vi.mock("@/lib/volunteer-http", () => ({ schoolFetch: vi.fn() }));
 const management = vi.hoisted(() => ({ role: "teacher", task: { id: 12, title: "值班活动", canEdit: true, hidden: false } }));
 vi.mock("@/hooks/useVolunteerDashboard", () => ({
   useVolunteerDashboard: () => ({ data: { role: management.role, tasks: [management.task] } }),
+  useVolunteerHoursRecords: () => ({ data: { records: [] } }),
 }));
 vi.mock("@/pages/VolunteerTaskComposer", () => ({
   default: ({ onClose }: { onClose: () => void }) => (
@@ -94,6 +95,31 @@ afterEach(() => {
 });
 
 describe("activity participants", () => {
+  it("opens the selected student among namesakes and returns to the roster", async () => {
+    const records = [11, 12].map((studentId) => ({
+      ...participant,
+      id: studentId,
+      studentId,
+      studentNumber: String(studentId),
+      kind: "enrollment",
+      status: "approved",
+    }));
+    vi.mocked(schoolFetch).mockResolvedValue({ json: async () => ({ ...detail, records }) } as Response);
+    mount();
+    const names = await screen.findAllByRole("button", { name: participant.name });
+    fireEvent.click(names[1]);
+    expect(screen.getByText(/学号 12/)).toBeTruthy();
+    expect(screen.queryByText(/学号 11/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "返回活动详情" }));
+    expect(screen.getAllByRole("button", { name: participant.name })).toHaveLength(2);
+  });
+
+  it("does not link an unconfirmed invitation to a suggested student", async () => {
+    mount();
+    await screen.findByText(participant.name);
+    expect(screen.queryByRole("button", { name: participant.name })).toBeNull();
+  });
+
   it("opens activity editing and uses the same visibility operation as the task square", async () => {
     const client = mount();
     fireEvent.click(await screen.findByRole("button", { name: "隐藏" }));
