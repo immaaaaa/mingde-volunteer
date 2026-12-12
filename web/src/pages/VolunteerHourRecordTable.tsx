@@ -1,12 +1,11 @@
-import { type FormEvent, useState } from "react";
-import { SchoolGlass } from "@/components/SchoolGlass";
+import { useState } from "react";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
-import VolunteerCheckbox from "@/components/VolunteerCheckbox";
+import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import type { VolunteerHourRecord } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAdjustHoursButton from "./VolunteerAdjustHoursButton";
-import VolunteerAttendanceButton from "./VolunteerAttendanceButton";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 
 export const reportStatuses = {
@@ -33,7 +32,9 @@ export default function VolunteerHourRecordTable({
   onStudentSelect?: (record: VolunteerHourRecord) => void;
   run?: VolunteerAction;
 }) {
-  const [selected, setSelected] = useState<number[]>([]);
+  const [deleting, setDeleting] = useState<VolunteerHourRecord>();
+  const { data: dashboard } = useVolunteerDashboard();
+  const editableTasks = new Set(dashboard?.tasks.filter((task) => task.canEdit).map((task) => task.id));
   const compactDate = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
     month: "numeric",
@@ -41,59 +42,17 @@ export default function VolunteerHourRecordTable({
     hour: "2-digit",
     minute: "2-digit",
   });
-  const selectedRecords = records.filter((record) => selected.includes(record.enrollmentId) && record.status === "approved");
-  const taskId = selectedRecords[0]?.taskId;
-  function beijingTime(value: string) {
-    return new Date(Date.parse(value) + 8 * 3600000).toISOString().slice(0, 16);
-  }
-  function saveAttendance(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!run || selectedRecords.length === 0) return;
-    const values = new FormData(event.currentTarget);
-    const checkIn = new Date(`${values.get("checkIn")}+08:00`).toISOString();
-    const checkOut = new Date(`${values.get("checkOut")}+08:00`).toISOString();
-    void run(async () => {
-      await schoolFetch("attendance", {
-        method: "PUT",
-        body: JSON.stringify({ enrollmentIds: selectedRecords.map((record) => record.enrollmentId), checkIn, checkOut }),
-      });
-      setSelected([]);
-    }, "已统一填写签到时间。");
-  }
   if (records.length === 0) return <p className="school-empty">目前没有符合条件的工时记录。</p>;
 
   return (
     <>
-      {run && selectedRecords.length > 0 && (
-        <form key={selectedRecords[0].enrollmentId} className="school-card school-form" onSubmit={saveAttendance} data-glass-host>
-          <SchoolGlass />
-          <h3>统一填写签到时间 · 已选 {selectedRecords.length} 人</h3>
-          <label>
-            签到时间（北京时间）
-            <input name="checkIn" type="datetime-local" step={300} defaultValue={beijingTime(selectedRecords[0].checkIn)} required />
-          </label>
-          <label>
-            签退时间（北京时间）
-            <input name="checkOut" type="datetime-local" step={300} defaultValue={beijingTime(selectedRecords[0].checkOut)} required />
-          </label>
-          <div className="school-record-actions">
-            <SchoolGlassButton type="submit" variant="primary">
-              保存已选学生
-            </SchoolGlassButton>
-            <SchoolGlassButton type="button" variant="ghost" onClick={() => setSelected([])}>
-              取消选择
-            </SchoolGlassButton>
-          </div>
-        </form>
-      )}
-      <div className="school-report-table">
+      <div className="school-report-table school-hour-records">
         <table
           className={approved ? "mu-caption school-approved-table" : undefined}
           aria-label={approved ? "已批准义工时明细" : "全部义工时记录"}
         >
           <thead>
             <tr>
-              {run && <th scope="col">选择</th>}
               <th scope="col">任务</th>
               <th scope="col">学生</th>
               {studentDetails && <th scope="col">学号</th>}
@@ -109,24 +68,8 @@ export default function VolunteerHourRecordTable({
           <tbody>
             {records.map((record) => (
               <tr key={record.enrollmentId}>
-                {run && (
-                  <td>
-                    {record.status === "approved" && (
-                      <VolunteerCheckbox
-                        aria-label={`选择 ${record.studentName} ${record.taskTitle}`}
-                        checked={selected.includes(record.enrollmentId)}
-                        disabled={taskId !== undefined && taskId !== record.taskId}
-                        onChange={(event) =>
-                          setSelected((current) =>
-                            event.target.checked ? [...current, record.enrollmentId] : current.filter((id) => id !== record.enrollmentId),
-                          )
-                        }
-                      />
-                    )}
-                  </td>
-                )}
                 <th scope="row">{record.taskTitle}</th>
-                <td>
+                <td data-label="学生">
                   {onStudentSelect ? (
                     <SchoolGlassButton
                       variant="ghost"
@@ -140,23 +83,22 @@ export default function VolunteerHourRecordTable({
                     record.studentName
                   )}
                 </td>
-                {studentDetails && <td>{record.studentUsername || "—"}</td>}
-                <td>{record.teacherName}</td>
-                <td title={dateFormatter.format(new Date(record.startsAt))}>
+                {studentDetails && <td data-label="学号">{record.studentUsername || "—"}</td>}
+                <td data-label="发布老师">{record.teacherName}</td>
+                <td data-label="活动时间" title={dateFormatter.format(new Date(record.startsAt))}>
                   {(approved ? compactDate : dateFormatter).format(new Date(record.startsAt))}
                 </td>
-                {!approved && <td>{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
-                {!approved && <td>{formatHourTenths(record.estimatedHourTenths)}</td>}
-                <td>{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
+                {!approved && <td data-label="状态">{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
+                {!approved && <td data-label="预计工时">{formatHourTenths(record.estimatedHourTenths)}</td>}
+                <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
                 {approved && (
-                  <td title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}>
+                  <td data-label="批准时间" title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}>
                     {record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}
                   </td>
                 )}
                 {run && (
                   <td>
                     <div className="school-record-actions">
-                      {record.status === "approved" && <VolunteerAttendanceButton record={record} run={run} />}
                       {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
                       {record.canRevokeReview && (
                         <VolunteerRevokeReviewButton
@@ -167,6 +109,16 @@ export default function VolunteerHourRecordTable({
                           run={run}
                         />
                       )}
+                      {editableTasks.has(record.taskId) && (
+                        <SchoolGlassButton
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setDeleting(record)}
+                          aria-label={`删除记录 · ${record.taskTitle} · ${record.studentName}`}
+                        >
+                          删除记录
+                        </SchoolGlassButton>
+                      )}
                     </div>
                   </td>
                 )}
@@ -175,6 +127,25 @@ export default function VolunteerHourRecordTable({
           </tbody>
         </table>
       </div>
+      {run && deleting && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setDeleting(undefined);
+          }}
+          title="删除记录？"
+          description={`将删除${deleting.studentName}的「${deleting.taskTitle}」参与记录及其工时、证明和导出关联，并通知学生。此操作不可撤销。`}
+          confirmLabel="确认删除"
+          cancelLabel="取消"
+          confirmVariant="danger"
+          onConfirm={() =>
+            run(async () => {
+              await schoolFetch(`activities/${deleting.taskId}/participants/enrollment/${deleting.enrollmentId}`, { method: "DELETE" });
+              setDeleting(undefined);
+            }, "参与记录已删除。")
+          }
+        />
+      )}
     </>
   );
 }
