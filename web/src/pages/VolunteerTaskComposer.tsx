@@ -1,4 +1,4 @@
-import { ImagePlus, PenLine, Trash2 } from "lucide-react";
+import { ImagePlus, PenLine } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
@@ -465,7 +465,20 @@ export default function VolunteerTaskComposer({
                     title={positions.length <= 1 ? "至少保留一个岗位" : "删除岗位"}
                     onClick={() => setPositions(positions.filter((_, i) => i !== index))}
                   >
-                    <Trash2 className="mu-icon" aria-hidden="true" />
+                    <svg
+                      className="school-position-trash"
+                      aria-hidden="true"
+                      viewBox="0 0 32 32"
+                      width="28"
+                      height="28"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M7 11.5h18M12 11.5v-2a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                      <path d="M23 12.5v14a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2v-14M14 17.5v6m4-6v6" />
+                    </svg>
                   </SchoolGlassButton>
                 </div>
               );
