@@ -541,9 +541,6 @@ export default function VolunteerTaskComposer({
                 {dateErrors.deadline}
               </span>
             )}
-            {allowRepeat && !positionsEnabled && (
-              <p className="school-muted">可参与日期限定实际服务日期；登记截止决定何时停止接受新登记，可单独修改。</p>
-            )}
           </div>
           {!positionsEnabled && !allowRepeat && (
             <label>
