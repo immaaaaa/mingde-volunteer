@@ -221,6 +221,13 @@ export default function VolunteerTaskComposer({
     );
   }
 
+  const locationField = (
+    <label>
+      活动地点
+      <input name="location" value={location} onChange={(e) => setLocation(e.target.value)} required maxLength={90} />
+    </label>
+  );
+
   const participationDates = allowRepeat && (
     <>
       <label>
@@ -390,8 +397,96 @@ export default function VolunteerTaskComposer({
           </>
         )}
         {positionsEnabled && (
+          <p className="school-muted">每个岗位独立名额，岗位时长即默认工时。活动时间以各岗位为准。岗位可跨天，同一岗位限报一次。</p>
+        )}
+        <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-position-details" : ""}`}>
+          {positionsEnabled && locationField}
+          {!positionsEnabled && participationDates}
+          {!positionsEnabled && !allowRepeat && (
+            <div className="school-date-field">
+              <label>
+                活动时间（北京时间）
+                <VolunteerDateInput
+                  name="startsAt"
+                  type="datetime-local"
+                  step={300}
+                  value={startsAt}
+                  required
+                  aria-invalid={Boolean(dateErrors.startsAt)}
+                  aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
+                  onValueChange={(nextValue) => {
+                    setStartsAt(nextValue);
+                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:59` : nextValue);
+                    setDateErrors({});
+                  }}
+                />
+              </label>
+              {dateErrors.startsAt && (
+                <span id={`${detailsId}-starts-error`} className="school-field-error" role="alert">
+                  {dateErrors.startsAt}
+                </span>
+              )}
+            </div>
+          )}
+          {!positionsEnabled && !allowRepeat && (
+            <label>
+              签退时间（北京时间）
+              <VolunteerDateInput
+                type="datetime-local"
+                step={volunteerTimeStep(volunteerCheckout(startsAt, hours))}
+                value={volunteerCheckout(startsAt, hours)}
+                required
+                onValueChange={(nextValue) => {
+                  const value = volunteerDuration(startsAt, nextValue);
+                  if (value) {
+                    setHours(value);
+                    setDateErrors({});
+                  } else setDateErrors({ startsAt: "签退须晚于签到且总时长不超过 24 小时。" });
+                }}
+              />
+            </label>
+          )}
+          <div className="school-date-field">
+            <div className="school-task-field-heading">
+              <label htmlFor={`${detailsId}-deadline`}>
+                {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
+              </label>
+            </div>
+            <VolunteerDateInput
+              id={`${detailsId}-deadline`}
+              name="deadline"
+              type="datetime-local"
+              step={allowRepeat && !positionsEnabled ? 60 : 300}
+              value={deadline}
+              required
+              aria-invalid={Boolean(dateErrors.deadline)}
+              aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
+              onValueChange={(nextValue) => {
+                setDeadline(nextValue);
+                setFollowStart(false);
+                setDateErrors(({ startsAt }) => ({ startsAt }));
+              }}
+            />
+            {dateErrors.deadline && (
+              <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
+                {dateErrors.deadline}
+              </span>
+            )}
+          </div>
+        </div>
+        {positionsEnabled && (
           <div className="school-position-editor">
-            <p className="school-muted">每个岗位独立名额，岗位时长即默认工时。活动时间以各岗位为准。岗位可跨天，同一岗位限报一次。</p>
+            <div className="school-actions">
+              <SchoolGlassButton
+                type="button"
+                variant="neutral"
+                disabled={positions.length >= 20}
+                onClick={() => setPositions([...positions, newPosition(positions.length)])}
+              >
+                添加岗位
+              </SchoolGlassButton>
+              <span className="school-muted">共 {positions.length} 个岗位</span>
+            </div>
             <div className="school-position-editor-head" aria-hidden="true">
               <span>岗位名称</span>
               <span>开始时间</span>
@@ -468,9 +563,9 @@ export default function VolunteerTaskComposer({
                     <svg
                       className="school-position-trash"
                       aria-hidden="true"
-                      viewBox="0 0 32 32"
+                      viewBox="0 -2 32 40"
                       width="28"
-                      height="28"
+                      height="35"
                       fill="none"
                       stroke="currentColor"
                       strokeLinecap="round"
@@ -490,95 +585,8 @@ export default function VolunteerTaskComposer({
             )}
           </div>
         )}
-        <div className={`school-columns school-task-time-grid${positionsEnabled ? " school-position-footer" : ""}`}>
-          {positionsEnabled && (
-            <div className="school-actions">
-              <SchoolGlassButton
-                type="button"
-                variant="neutral"
-                disabled={positions.length >= 20}
-                onClick={() => setPositions([...positions, newPosition(positions.length)])}
-              >
-                添加岗位
-              </SchoolGlassButton>
-              <span className="school-muted">共 {positions.length} 个岗位</span>
-            </div>
-          )}
-          {!positionsEnabled && participationDates}
-          {!positionsEnabled && !allowRepeat && (
-            <div className="school-date-field">
-              <label>
-                活动时间（北京时间）
-                <VolunteerDateInput
-                  name="startsAt"
-                  type="datetime-local"
-                  step={300}
-                  value={startsAt}
-                  required
-                  aria-invalid={Boolean(dateErrors.startsAt)}
-                  aria-describedby={dateErrors.startsAt ? `${detailsId}-starts-error` : undefined}
-                  onValueChange={(nextValue) => {
-                    setStartsAt(nextValue);
-                    if (followStart) setDeadline(allowRepeat && participationEnd ? `${participationEnd}T23:59` : nextValue);
-                    setDateErrors({});
-                  }}
-                />
-              </label>
-              {dateErrors.startsAt && (
-                <span id={`${detailsId}-starts-error`} className="school-field-error" role="alert">
-                  {dateErrors.startsAt}
-                </span>
-              )}
-            </div>
-          )}
-          {!positionsEnabled && !allowRepeat && (
-            <label>
-              签退时间（北京时间）
-              <VolunteerDateInput
-                type="datetime-local"
-                step={volunteerTimeStep(volunteerCheckout(startsAt, hours))}
-                value={volunteerCheckout(startsAt, hours)}
-                required
-                onValueChange={(nextValue) => {
-                  const value = volunteerDuration(startsAt, nextValue);
-                  if (value) {
-                    setHours(value);
-                    setDateErrors({});
-                  } else setDateErrors({ startsAt: "签退须晚于签到且总时长不超过 24 小时。" });
-                }}
-              />
-            </label>
-          )}
-          <div className="school-date-field">
-            <div className="school-task-field-heading">
-              <label htmlFor={`${detailsId}-deadline`}>
-                {allowRepeat && !positionsEnabled ? "登记截止（北京时间）" : "报名截止（北京时间）"}
-              </label>
-            </div>
-            <VolunteerDateInput
-              id={`${detailsId}-deadline`}
-              name="deadline"
-              type="datetime-local"
-              step={allowRepeat && !positionsEnabled ? 60 : 300}
-              value={deadline}
-              required
-              aria-invalid={Boolean(dateErrors.deadline)}
-              aria-describedby={dateErrors.deadline ? `${detailsId}-deadline-error` : undefined}
-              onValueChange={(nextValue) => {
-                setDeadline(nextValue);
-                setFollowStart(false);
-                setDateErrors(({ startsAt }) => ({ startsAt }));
-              }}
-            />
-            {dateErrors.deadline && (
-              <span id={`${detailsId}-deadline-error`} className="school-field-error" role="alert">
-                {dateErrors.deadline}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="school-task-capacity-grid school-task-details-grid">
-          {!positionsEnabled && (
+        {!positionsEnabled && (
+          <div className="school-task-capacity-grid school-task-details-grid">
             <label>
               招募人数
               <input
@@ -590,8 +598,6 @@ export default function VolunteerTaskComposer({
                 required
               />
             </label>
-          )}
-          {!positionsEnabled && (
             <label>
               {allowRepeat ? "每次参考工时（小时）" : "预计工时（小时）"}
               <input
@@ -605,12 +611,9 @@ export default function VolunteerTaskComposer({
                 required
               />
             </label>
-          )}
-          <label>
-            活动地点
-            <input name="location" value={location} onChange={(e) => setLocation(e.target.value)} required maxLength={90} />
-          </label>
-        </div>
+            {locationField}
+          </div>
+        )}
         <div className="grid gap-2">
           <label htmlFor={reviewerInputId}>负责学生（选填）</label>
           <input

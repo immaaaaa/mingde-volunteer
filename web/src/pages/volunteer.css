@@ -1531,12 +1531,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.school-task-time-grid.school-position-footer {
+.school-task-time-grid.school-position-details {
   grid-template-columns: minmax(0, 1fr);
-  align-items: end;
+}
+.school-position-details > label {
+  align-items: center;
+}
+.school-position-details input {
+  min-height: 44px;
 }
 @container (width >= 600px) {
-  .school-task-time-grid.school-position-footer {
+  .school-task-time-grid.school-position-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
