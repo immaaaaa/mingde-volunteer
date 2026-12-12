@@ -909,8 +909,17 @@ export default function VolunteerDashboard() {
           )}
           <VolunteerTodos onOpen={openTodo} />
           <VolunteerThemeSwitch />
-          <SchoolGlassButton className="school-header-logout" variant="neutral" onClick={() => void logout()}>
-            退出
+          <SchoolGlassButton
+            className="school-header-logout"
+            variant="neutral"
+            aria-label="退出登录"
+            title="退出登录"
+            onClick={() => void logout()}
+          >
+            <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M13 25H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" />
+              <path className="school-logout-arrow" d="M20 21l5-5-5-5m5 5H13" />
+            </svg>
           </SchoolGlassButton>
         </div>
       </header>

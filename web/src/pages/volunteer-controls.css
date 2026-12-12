@@ -256,8 +256,8 @@
   }
 }
 
-:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch),
-:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch) > button.mu-button {
+:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout),
+:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout) > button.mu-button {
   flex: none;
   min-width: 44px;
   border-radius: 50%;
@@ -266,13 +266,33 @@
   padding: 0;
 }
 
-:is(.school-todo-trigger, .school-theme-switch) svg {
+:is(.school-todo-trigger, .school-theme-switch, .school-header-logout) svg {
   width: 32px;
   height: 32px;
 }
 
-.school-theme-switch svg {
+.school-theme-switch svg,
+.school-header-logout svg {
   stroke-width: 2;
+}
+
+/* Arrow positions from log-out.json. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .school-header-logout:hover .school-logout-arrow {
+    animation: school-logout-slide 400ms ease-in-out;
+  }
+}
+
+@keyframes school-logout-slide {
+  18% {
+    transform: translateX(-1.05px);
+  }
+  46% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-0.45px);
+  }
 }
 
 /* Key poses from sun.json and moon.json, centered in their 32px view boxes. */
