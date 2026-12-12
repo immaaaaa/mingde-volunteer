@@ -80,7 +80,7 @@ export default function VolunteerGooeyNav({
   if (sidebar) {
     return (
       <div className="school-primary-nav-glass" data-glass-host>
-        <SchoolGlass />
+        <SchoolGlass keepLiquid />
         <nav
           className="school-glass-menu"
           aria-label={label}

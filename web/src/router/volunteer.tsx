@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { StaticGlassProvider } from "@/contexts/StaticGlass";
 import VolunteerActivityDetail from "@/pages/VolunteerActivityDetail";
 import VolunteerAuth from "@/pages/VolunteerAuth";
 import VolunteerDashboard from "@/pages/VolunteerDashboard";
@@ -7,12 +8,24 @@ import VolunteerInvitation from "@/pages/VolunteerInvitation";
 
 function SchoolActivity() {
   const { currentUser } = useAuth();
-  return currentUser ? <VolunteerActivityDetail key={currentUser.name} /> : <Navigate to="/auth" replace />;
+  return currentUser ? (
+    <StaticGlassProvider>
+      <VolunteerActivityDetail key={currentUser.name} />
+    </StaticGlassProvider>
+  ) : (
+    <Navigate to="/auth" replace />
+  );
 }
 
 function SchoolHome() {
   const { currentUser } = useAuth();
-  return currentUser ? <VolunteerDashboard key={currentUser.name} /> : <Navigate to="/auth" replace />;
+  return currentUser ? (
+    <StaticGlassProvider>
+      <VolunteerDashboard key={currentUser.name} />
+    </StaticGlassProvider>
+  ) : (
+    <Navigate to="/auth" replace />
+  );
 }
 
 export default createBrowserRouter([

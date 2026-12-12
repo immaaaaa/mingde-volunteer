@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { GlassLayer, type GlassOptics } from "@/components/liquid-glass/glass-layer";
 import { GLASS_TONE } from "@/components/school-glass-palette";
 
+import { useStaticGlass } from "@/contexts/StaticGlass";
+
 // A school card's glass. The numbers are CARD_OPTICS and DARK in
 // components/liquid-glass/glass-card.tsx, repeated here because GlassCard renders a div and the
 // school cards are sections, articles, forms and definition lists. Keep them in step.
@@ -44,17 +46,20 @@ const CARD_OPTICS: GlassOptics = {
  * would hold the first frame forever, so cards read the page again while the field runs.
  */
 export function SchoolGlass({
+  keepLiquid = false,
   live = true,
   tint = GLASS_TONE.light.cover,
   blur = 3,
   optics,
 }: {
+  keepLiquid?: boolean;
   live?: boolean;
   tint?: number;
   blur?: number;
   /** Yours over the card's own: a field adds a hairline so it reads on a card of the same glass. */
   optics?: GlassOptics;
 }) {
+  const lightweight = useStaticGlass();
   const [reduced, setReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
   useEffect(() => {
@@ -63,6 +68,8 @@ export function SchoolGlass({
     motion.addEventListener("change", update);
     return () => motion.removeEventListener("change", update);
   }, []);
+
+  if (lightweight && !keepLiquid) return null;
 
   // A still field makes a still picture right: no reason to repaint then.
   const glass: GlassOptics = optics ? { ...CARD_OPTICS, ...optics, dark: { ...CARD_OPTICS.dark, ...optics.dark } } : CARD_OPTICS;

@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 
 import { GlassLayer } from "@/components/liquid-glass/glass-layer";
 import { GLASS_TONE } from "@/components/school-glass-palette";
+import { useStaticGlass } from "@/contexts/StaticGlass";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,13 +42,14 @@ const BUTTON_OPTICS = {
 };
 
 export function SchoolGlassButton({ children, className, variant, ...rest }: ComponentProps<typeof Button>) {
+  const lightweight = useStaticGlass();
   const strong = variant === "primary" || variant === "danger";
   return (
     <span
       data-glass-host=""
       className={cn("school-glass-button relative isolate inline-flex max-w-full rounded-full align-middle", className)}
     >
-      <GlassLayer material="clear" tint={GLASS_TONE.light.cover} optics={BUTTON_OPTICS} swell={false} live />
+      {!lightweight && <GlassLayer material="clear" tint={GLASS_TONE.light.cover} optics={BUTTON_OPTICS} swell={false} live />}
       <Button variant={variant} className={strong ? "font-semibold" : undefined} {...rest}>
         {children}
       </Button>
