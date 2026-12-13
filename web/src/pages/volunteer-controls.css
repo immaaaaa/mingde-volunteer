@@ -280,6 +280,33 @@
   overflow-wrap: anywhere;
 }
 
+.school-approved-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.625rem;
+}
+
+.school-approval-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  padding: 0.25rem 0.5625rem;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  color: var(--mu-text-secondary);
+  font-size: 0.85em;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.school-approval-time strong {
+  color: var(--mu-text);
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
 .school-hour-records .school-record-actions {
   display: flex;
   align-items: center;

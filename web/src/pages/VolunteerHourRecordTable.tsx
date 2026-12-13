@@ -61,14 +61,27 @@ export default function VolunteerHourRecordTable({
               {!approved && <th scope="col">状态</th>}
               {!approved && <th scope="col">预计工时</th>}
               <th scope="col">批准工时</th>
-              {approved && <th scope="col">批准时间</th>}
               {run && <th scope="col">操作</th>}
             </tr>
           </thead>
           <tbody>
             {records.map((record) => (
               <tr key={record.enrollmentId}>
-                <th scope="row">{record.taskTitle}</th>
+                <th scope="row">
+                  {approved ? (
+                    <div className="school-approved-heading">
+                      <span>{record.taskTitle}</span>
+                      <span
+                        className="school-approval-time"
+                        title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}
+                      >
+                        批准时间 <strong>{record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}</strong>
+                      </span>
+                    </div>
+                  ) : (
+                    record.taskTitle
+                  )}
+                </th>
                 <td data-label="学生">
                   {onStudentSelect ? (
                     <button type="button" className="school-student-name" onClick={() => onStudentSelect(record)}>
@@ -86,11 +99,6 @@ export default function VolunteerHourRecordTable({
                 {!approved && <td data-label="状态">{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
                 {!approved && <td data-label="预计工时">{formatHourTenths(record.estimatedHourTenths)}</td>}
                 <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
-                {approved && (
-                  <td data-label="批准时间" title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}>
-                    {record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}
-                  </td>
-                )}
                 {run && (
                   <td>
                     <div className="school-record-actions">
