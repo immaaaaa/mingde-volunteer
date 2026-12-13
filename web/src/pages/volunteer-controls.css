@@ -214,7 +214,8 @@
   }
 }
 
-:root:has(.school-shell) .school-shell td button.school-student-name {
+:root:has(.school-shell) .school-shell td button.school-student-name,
+:root:has(.school-shell) .school-shell th button.school-record-toggle {
   position: relative;
   min-height: 0;
   padding: 0;
@@ -319,51 +320,16 @@
   cursor: pointer;
 }
 
-:root:has(.school-shell) .school-shell .school-record-options button.school-record-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.school-record-toggle[aria-expanded="true"] svg {
-  transform: rotate(180deg);
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  .school-record-toggle svg {
-    transition: transform 160ms ease;
-  }
   .school-record-options .school-record-actions {
     animation: school-enter 160ms ease-out;
   }
 }
 
-@container (width >= 60rem) {
-  .school-record-options .school-record-actions {
-    display: inline-flex;
-    vertical-align: middle;
-  }
-}
-
 @container (width < 60rem) {
   .school-hour-records {
-    .school-expandable-record {
-      position: relative;
-    }
-    .school-expandable-record th[scope="row"] {
-      padding-inline-end: 2.5rem;
-    }
     .school-record-options {
       display: contents;
-    }
-    .school-record-toggle {
-      position: absolute !important;
-      top: 0.25rem;
-      right: 0.25rem;
     }
     .school-record-options .school-record-actions {
       grid-column: 1 / -1;

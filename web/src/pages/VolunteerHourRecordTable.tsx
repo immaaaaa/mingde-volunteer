@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
@@ -34,6 +33,7 @@ export default function VolunteerHourRecordTable({
   run?: VolunteerAction;
 }) {
   const [expandedId, setExpandedId] = useState<number>();
+  const showActions = run && (!approved || records.some((record) => record.enrollmentId === expandedId));
   const [deleting, setDeleting] = useState<VolunteerHourRecord>();
   const { data: dashboard } = useVolunteerDashboard();
   const editableTasks = new Set(dashboard?.tasks.filter((task) => task.canEdit).map((task) => task.id));
@@ -63,12 +63,12 @@ export default function VolunteerHourRecordTable({
               {!approved && <th scope="col">状态</th>}
               {!approved && <th scope="col">预计工时</th>}
               <th scope="col">批准工时</th>
-              {run && <th scope="col">操作</th>}
+              {showActions && <th scope="col">操作</th>}
             </tr>
           </thead>
           <tbody>
             {records.map((record) => {
-              const expandable = approved && run && record.status === "approved";
+              const expandable = approved && run;
               const expanded = expandedId === record.enrollmentId;
               function toggle() {
                 setExpandedId(expanded ? undefined : record.enrollmentId);
@@ -92,7 +92,19 @@ export default function VolunteerHourRecordTable({
                   <th scope="row">
                     {approved ? (
                       <div className="school-approved-heading">
-                        <span>{record.taskTitle}</span>
+                        {expandable ? (
+                          <button
+                            type="button"
+                            className="school-record-toggle"
+                            aria-expanded={expanded}
+                            aria-label={`${expanded ? "收起" : "展开"}操作 · ${record.taskTitle} · ${record.studentName}`}
+                            onClick={toggle}
+                          >
+                            {record.taskTitle}
+                          </button>
+                        ) : (
+                          record.taskTitle
+                        )}
                         <span
                           className="school-approval-time"
                           title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}
@@ -121,19 +133,8 @@ export default function VolunteerHourRecordTable({
                   {!approved && <td data-label="状态">{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
                   {!approved && <td data-label="预计工时">{formatHourTenths(record.estimatedHourTenths)}</td>}
                   <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
-                  {run && (
+                  {showActions && (
                     <td className={expandable ? "school-record-options" : undefined}>
-                      {expandable && (
-                        <button
-                          type="button"
-                          className="school-record-toggle"
-                          aria-expanded={expanded}
-                          aria-label={`${expanded ? "收起" : "展开"}操作 · ${record.taskTitle} · ${record.studentName}`}
-                          onClick={toggle}
-                        >
-                          <ChevronDown className="mu-icon" aria-hidden="true" />
-                        </button>
-                      )}
                       {(!expandable || expanded) && (
                         <div className="school-record-actions">
                           {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
