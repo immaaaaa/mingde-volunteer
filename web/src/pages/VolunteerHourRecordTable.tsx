@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolGlassButton } from "@/components/SchoolGlassButton";
@@ -32,6 +33,7 @@ export default function VolunteerHourRecordTable({
   onStudentSelect?: (record: VolunteerHourRecord) => void;
   run?: VolunteerAction;
 }) {
+  const [expandedId, setExpandedId] = useState<number>();
   const [deleting, setDeleting] = useState<VolunteerHourRecord>();
   const { data: dashboard } = useVolunteerDashboard();
   const editableTasks = new Set(dashboard?.tasks.filter((task) => task.canEdit).map((task) => task.id));
@@ -65,68 +67,102 @@ export default function VolunteerHourRecordTable({
             </tr>
           </thead>
           <tbody>
-            {records.map((record) => (
-              <tr key={record.enrollmentId}>
-                <th scope="row">
-                  {approved ? (
-                    <div className="school-approved-heading">
-                      <span>{record.taskTitle}</span>
-                      <span
-                        className="school-approval-time"
-                        title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}
-                      >
-                        批准时间 <strong>{record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}</strong>
-                      </span>
-                    </div>
-                  ) : (
-                    record.taskTitle
-                  )}
-                </th>
-                <td data-label="学生">
-                  {onStudentSelect ? (
-                    <button type="button" className="school-student-name" onClick={() => onStudentSelect(record)}>
-                      {record.studentName}
-                    </button>
-                  ) : (
-                    record.studentName
-                  )}
-                </td>
-                {studentDetails && <td data-label="学号">{record.studentUsername || "—"}</td>}
-                <td data-label="发布老师">{record.teacherName}</td>
-                <td data-label="活动时间" title={dateFormatter.format(new Date(record.startsAt))}>
-                  {(approved ? compactDate : dateFormatter).format(new Date(record.startsAt))}
-                </td>
-                {!approved && <td data-label="状态">{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
-                {!approved && <td data-label="预计工时">{formatHourTenths(record.estimatedHourTenths)}</td>}
-                <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
-                {run && (
-                  <td>
-                    <div className="school-record-actions">
-                      {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
-                      {record.canRevokeReview && (
-                        <VolunteerRevokeReviewButton
-                          enrollmentId={record.enrollmentId}
-                          reviewRevision={record.reviewRevision}
-                          task={record.taskTitle}
-                          student={record.studentName}
-                          run={run}
-                        />
-                      )}
-                      {editableTasks.has(record.taskId) && (
-                        <SchoolGlassButton
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setDeleting(record)}
-                          aria-label={`删除记录 · ${record.taskTitle} · ${record.studentName}`}
+            {records.map((record) => {
+              const expandable = approved && run && record.status === "approved";
+              const expanded = expandedId === record.enrollmentId;
+              function toggle() {
+                setExpandedId(expanded ? undefined : record.enrollmentId);
+              }
+              return (
+                <tr
+                  key={record.enrollmentId}
+                  className={expandable ? "school-expandable-record" : undefined}
+                  onClick={
+                    expandable
+                      ? (event) => {
+                          if (
+                            event.currentTarget.contains(event.target as Node) &&
+                            !(event.target as Element).closest("button, .school-record-actions")
+                          )
+                            toggle();
+                        }
+                      : undefined
+                  }
+                >
+                  <th scope="row">
+                    {approved ? (
+                      <div className="school-approved-heading">
+                        <span>{record.taskTitle}</span>
+                        <span
+                          className="school-approval-time"
+                          title={record.approvedAt ? dateFormatter.format(new Date(record.approvedAt)) : undefined}
                         >
-                          删除记录
-                        </SchoolGlassButton>
-                      )}
-                    </div>
+                          批准时间 <strong>{record.approvedAt ? compactDate.format(new Date(record.approvedAt)) : "—"}</strong>
+                        </span>
+                      </div>
+                    ) : (
+                      record.taskTitle
+                    )}
+                  </th>
+                  <td data-label="学生">
+                    {onStudentSelect ? (
+                      <button type="button" className="school-student-name" onClick={() => onStudentSelect(record)}>
+                        {record.studentName}
+                      </button>
+                    ) : (
+                      record.studentName
+                    )}
                   </td>
-                )}
-              </tr>
-            ))}
+                  {studentDetails && <td data-label="学号">{record.studentUsername || "—"}</td>}
+                  <td data-label="发布老师">{record.teacherName}</td>
+                  <td data-label="活动时间" title={dateFormatter.format(new Date(record.startsAt))}>
+                    {(approved ? compactDate : dateFormatter).format(new Date(record.startsAt))}
+                  </td>
+                  {!approved && <td data-label="状态">{reportStatuses[record.status as keyof typeof reportStatuses] ?? record.status}</td>}
+                  {!approved && <td data-label="预计工时">{formatHourTenths(record.estimatedHourTenths)}</td>}
+                  <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
+                  {run && (
+                    <td className={expandable ? "school-record-options" : undefined}>
+                      {expandable && (
+                        <button
+                          type="button"
+                          className="school-record-toggle"
+                          aria-expanded={expanded}
+                          aria-label={`${expanded ? "收起" : "展开"}操作 · ${record.taskTitle} · ${record.studentName}`}
+                          onClick={toggle}
+                        >
+                          <ChevronDown className="mu-icon" aria-hidden="true" />
+                        </button>
+                      )}
+                      {(!expandable || expanded) && (
+                        <div className="school-record-actions">
+                          {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
+                          {record.canRevokeReview && (
+                            <VolunteerRevokeReviewButton
+                              enrollmentId={record.enrollmentId}
+                              reviewRevision={record.reviewRevision}
+                              task={record.taskTitle}
+                              student={record.studentName}
+                              run={run}
+                            />
+                          )}
+                          {editableTasks.has(record.taskId) && (
+                            <SchoolGlassButton
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setDeleting(record)}
+                              aria-label={`删除记录 · ${record.taskTitle} · ${record.studentName}`}
+                            >
+                              删除记录
+                            </SchoolGlassButton>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
