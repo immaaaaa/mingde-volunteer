@@ -94,3 +94,18 @@ describe("volunteer task deadline", () => {
     expect(deadline.value).toBe("2027-01-10T14:00");
   });
 });
+
+it("warns immediately about duplicate position names without renaming them", () => {
+  render(<VolunteerTaskComposer run={vi.fn()} />);
+  fireEvent.focus(screen.getByPlaceholderText("写下要发布的任务…"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /允许重复参与/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: /开启岗位分配/ }));
+  expect(screen.queryByText("添加时段")).toBeNull();
+  fireEvent.click(screen.getByText("添加岗位"));
+  const [a, b] = screen.getAllByPlaceholderText("如：上午引导");
+  fireEvent.change(a, { target: { value: "引导" } });
+  fireEvent.change(b, { target: { value: " 引导 " } });
+  expect(screen.getAllByText("请检查相同的岗位名称，必要时用时间重命名")).toHaveLength(2);
+  fireEvent.change(b, { target: { value: "引导 14:00" } });
+  expect(screen.queryByText("请检查相同的岗位名称，必要时用时间重命名")).toBeNull();
+});

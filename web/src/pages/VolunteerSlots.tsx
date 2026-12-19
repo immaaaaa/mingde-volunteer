@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 
-export function slotBase(name: string) {
+function slotBase(name: string) {
   return name.replace(/（\d{2}-\d{2} \d{2}:\d{2}–\d{2}:\d{2}）$/, "");
-}
-
-export function timedName(position: { name: string; startsAt: string; endsAt: string }) {
-  return `${slotBase(position.name.trim())}（${position.startsAt.slice(5, 16).replace("T", " ")}–${position.endsAt.slice(11, 16)}）`;
 }
 
 export function renderSlots<T extends { name: string; claimed: number; minutes: number }>(

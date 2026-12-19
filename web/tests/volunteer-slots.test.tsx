@@ -1,10 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { renderSlots, timedName } from "@/pages/VolunteerSlots";
+import { renderSlots } from "@/pages/VolunteerSlots";
 
 it("groups timed shifts only while repeat participation is enabled", () => {
   const slots = ["25", "26"].map((day) => ({
-    name: timedName({ name: "摄影", startsAt: `2026-11-${day}T09:00`, endsAt: `2026-11-${day}T10:00` }),
+    name: `摄影（11-${day} 09:00–10:00）`,
     claimed: 1,
     minutes: 60,
   }));

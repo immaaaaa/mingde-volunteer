@@ -8,7 +8,6 @@ import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
-import { slotBase, timedName } from "./VolunteerSlots";
 import { TaskFilePreview } from "./VolunteerTaskMedia";
 
 function localTime(value?: string) {
@@ -70,13 +69,15 @@ export default function VolunteerTaskComposer({
     (task?.positions ?? []).map((position) => ({
       key: String(position.id),
       id: position.id,
-      name: task?.allowRepeat ? slotBase(position.name) : position.name,
+      name: position.name,
       startsAt: localTime(position.startsAt),
       endsAt: localTime(position.endsAt),
       capacity: String(position.capacity),
       claimed: position.claimed,
     })),
   );
+  const names = positions.map((position) => position.name.trim()).filter(Boolean);
+  const duplicateNames = new Set(names.filter((name, index) => names.indexOf(name) !== index));
   const [positionsError, setPositionsError] = useState("");
 
   function newPosition(index: number): PositionDraft {
@@ -121,19 +122,16 @@ export default function VolunteerTaskComposer({
     const readyPositions: { id: number; name: string; startsAt: string; endsAt: string; minutes: number; capacity: number }[] = [];
     if (positionsEnabled) {
       let positionError = "";
-      const names = new Set<string>();
+      if (duplicateNames.size) return;
       for (const position of positions) {
-        const grouped = allowRepeat && positions.some((item) => item !== position && item.name.trim() === position.name.trim());
-        const name = grouped ? timedName(position) : position.name.trim();
+        const name = position.name.trim();
         const minutes = positionMinutes(position);
         const capacity = Number(position.capacity);
-        if (!position.name.trim()) positionError ||= "请填写岗位名称。";
-        else if (names.has(name)) positionError ||= "岗位名称不能重复。";
+        if (!name) positionError ||= "请填写岗位名称。";
         else if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440)
           positionError ||= "岗位结束时间须晚于开始时间且不超过 24 小时。";
         else if (!Number.isInteger(capacity) || capacity < 1 || capacity > 10000) positionError ||= "请填写 1 至 10000 的岗位名额。";
         if (positionError) break;
-        names.add(name);
         readyPositions.push({
           id: position.id,
           name,
@@ -362,13 +360,6 @@ export default function VolunteerTaskComposer({
             <VolunteerCheckbox
               checked={allowRepeat}
               onChange={(event) => {
-                if (!event.target.checked && positionsEnabled) {
-                  setPositions(
-                    positions.map((p) =>
-                      positions.some((other) => other !== p && other.name.trim() === p.name.trim()) ? { ...p, name: timedName(p) } : p,
-                    ),
-                  );
-                }
                 setAllowRepeat(event.target.checked);
                 const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
                 const monthStart = `${today.slice(0, 7)}-01`;
@@ -512,6 +503,7 @@ export default function VolunteerTaskComposer({
                     <span className="school-position-label">岗位名称</span>
                     <input
                       value={position.name}
+                      aria-invalid={duplicateNames.has(position.name.trim())}
                       maxLength={50}
                       required
                       placeholder="如：上午引导"
@@ -519,24 +511,10 @@ export default function VolunteerTaskComposer({
                         setPositions(positions.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)))
                       }
                     />
-                    {allowRepeat && (
-                      <SchoolGlassButton
-                        type="button"
-                        variant="ghost"
-                        disabled={!position.name.trim() || !position.endsAt}
-                        onClick={() => {
-                          const slot = {
-                            ...newPosition(positions.length),
-                            name: position.name,
-                            capacity: position.capacity,
-                            startsAt: position.endsAt,
-                            endsAt: volunteerCheckout(position.endsAt, "1"),
-                          };
-                          setPositions([...positions.slice(0, index + 1), slot, ...positions.slice(index + 1)]);
-                        }}
-                      >
-                        添加时段
-                      </SchoolGlassButton>
+                    {duplicateNames.has(position.name.trim()) && (
+                      <span role="alert" className="school-field-error">
+                        请检查相同的岗位名称，必要时用时间重命名
+                      </span>
                     )}
                   </label>
                   <label className="school-position-start">
