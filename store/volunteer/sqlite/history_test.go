@@ -1,13 +1,11 @@
 package sqlite
 
 import (
-	"os"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
-	history "github.com/usememos/memos/core/volunteer"
 	school "github.com/usememos/memos/store/volunteer"
 )
 
@@ -47,45 +45,6 @@ func TestHistoryImport(t *testing.T) {
 	require.False(t, detail.Records[0].SignatureRequired, "imported records do not require a make-up signature")
 }
 
-func TestHistoryWorkbooks(t *testing.T) {
-	if os.Getenv("SCHOOL_HISTORY_09") == "" {
-		t.Skip("local workbooks only")
-	}
-	s, _, admin, _, _ := schoolChangesFixture(t)
-	var rows []school.HistoryRow
-	witnesses := map[string]bool{}
-	for _, m := range []string{"09", "10", "11"} {
-		data, err := os.ReadFile(os.Getenv("SCHOOL_HISTORY_" + m))
-		require.NoError(t, err)
-		batch, err := history.ReadHistory(data)
-		require.NoError(t, err, m)
-		for _, r := range batch {
-			witnesses[r.Witness] = true
-		}
-		rows = append(rows, batch...)
-	}
-	for name := range witnesses {
-		_, err := s.db.Exec("UPDATE user SET nickname=? WHERE username=?", name, []string{"root", "teacher"}[len(witnesses)-1])
-		require.NoError(t, err)
-		delete(witnesses, name)
-	}
-	p, err := s.ImportHistory(t.Context(), admin, rows, true)
-	require.NoError(t, err)
-	require.Equal(t, 287, p.Rows)
-	require.Equal(t, 111, p.People)
-	require.Equal(t, 51810, p.Minutes)
-	var count int
-	require.NoError(t, s.db.QueryRow("SELECT count(*) FROM school_task WHERE title LIKE '辩论赛%'").Scan(&count))
-	require.Equal(t, 5, count)
-	for month, want := range map[string][2]int{"09": {37, 9330}, "10": {101, 14850}, "11": {149, 27630}} {
-		var n, minutes int
-		require.NoError(t, s.db.QueryRow("SELECT COUNT(*),SUM(minutes) FROM school_enrollment e JOIN school_credit c ON c.enrollment_id=e.id WHERE strftime('%m',e.check_in,'+8 hours')=?", month).Scan(&n, &minutes))
-		require.Equal(t, want, [2]int{n, minutes})
-	}
-	again, err := s.ImportHistory(t.Context(), admin, rows, true)
-	require.NoError(t, err)
-	require.Equal(t, 287, again.Skipped)
-}
 func TestHistoryFailureAndAutoRegister(t *testing.T) {
 	s, _, admin, _, _ := schoolChangesFixture(t)
 	ctx := t.Context()

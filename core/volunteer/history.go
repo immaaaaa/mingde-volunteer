@@ -23,11 +23,12 @@ type excelText struct {
 }
 
 func (x excelText) value() string {
-	v := x.Text
+	var v strings.Builder
+	v.WriteString(x.Text)
 	for _, r := range x.Runs {
-		v += r.Text
+		v.WriteString(r.Text)
 	}
-	return strings.TrimSpace(v)
+	return strings.TrimSpace(v.String())
 }
 
 func sheetPart(z *zip.Reader, name string, out any) error {
@@ -42,8 +43,11 @@ func sheetPart(z *zip.Reader, name string, out any) error {
 		if err != nil {
 			return err
 		}
-		defer stream.Close()
-		return xml.NewDecoder(io.LimitReader(stream, 16<<20)).Decode(out)
+		decodeErr := xml.NewDecoder(io.LimitReader(stream, 16<<20)).Decode(out)
+		if err := stream.Close(); err != nil {
+			return err
+		}
+		return decodeErr
 	}
 	if name == "xl/sharedStrings.xml" {
 		return nil
@@ -83,16 +87,18 @@ func ReadHistory(data []byte) ([]school.HistoryRow, error) {
 			if len(c.Ref) < 2 || c.Ref[0] < 'A' || c.Ref[0] > 'J' || c.Ref[1] > '9' {
 				continue
 			}
-			val := strings.TrimSpace(c.Value)
+			var val string
 			switch c.Type {
 			case "s":
-				i, e := strconv.Atoi(val)
+				i, e := strconv.Atoi(strings.TrimSpace(c.Value))
 				if e != nil || i < 0 || i >= len(shared.Items) {
 					return nil, bad
 				}
 				val = shared.Items[i].value()
 			case "inlineStr":
 				val = c.Inline.value()
+			default:
+				val = strings.TrimSpace(c.Value)
 			}
 			v[c.Ref[0]-'A'] = val
 		}
