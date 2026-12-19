@@ -509,7 +509,10 @@
 }
 
 :root:has(.school-shell) :is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout),
-:root:has(.school-shell) :is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout) > button.mu-button {
+:root:has(.school-shell)
+  :is(.school-header, .school-panel-heading)
+  :is(.school-todo-trigger, .school-theme-switch, .school-header-logout)
+  > button.mu-button {
   flex: none;
   min-width: 44px;
   border-radius: 50%;
