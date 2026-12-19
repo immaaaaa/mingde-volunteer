@@ -122,7 +122,7 @@ type MonthlyAttendanceEntry struct {
 
 // DirectHoursEntry is one student's award in a staff-entered batch.
 type DirectHoursEntry struct {
-	StudentID, Minutes, Revision              int32
+	StudentID, Minutes, Revision, PositionID  int32
 	Choice, ExpectedStatus, CheckIn, CheckOut string
 }
 

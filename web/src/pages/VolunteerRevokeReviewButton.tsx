@@ -1,6 +1,6 @@
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { volunteerServiceClient as api } from "@/connect";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 
@@ -20,9 +20,9 @@ export default function VolunteerRevokeReviewButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <SchoolGlassButton variant="neutral" size="sm" onClick={() => setOpen(true)} aria-label={`撤回审批 · ${task} · ${student}`}>
+      <SchoolButton variant="neutral" size="sm" onClick={() => setOpen(true)} aria-label={`撤回审批 · ${task} · ${student}`}>
         撤回审批
-      </SchoolGlassButton>
+      </SchoolButton>
       {open && (
         <ConfirmDialog
           open

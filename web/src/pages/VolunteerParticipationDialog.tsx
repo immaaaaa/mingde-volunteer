@@ -1,6 +1,6 @@
 import { Dialog } from "@usememos/ui";
 import { useState } from "react";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { volunteerServiceClient } from "@/connect";
 import type { VolunteerAction } from "@/lib/volunteer-http";
@@ -136,12 +136,12 @@ export default function VolunteerParticipationDialog({
             </p>
           )}
           <Dialog.Footer data-school-cancel="">
-            <SchoolGlassButton type="button" variant="ghost" onClick={onClose}>
+            <SchoolButton type="button" variant="ghost" onClick={onClose}>
               取消
-            </SchoolGlassButton>
-            <SchoolGlassButton type="submit" variant="primary">
+            </SchoolButton>
+            <SchoolButton type="submit" variant="primary">
               下一步：签名
-            </SchoolGlassButton>
+            </SchoolButton>
           </Dialog.Footer>
         </form>
       </Dialog.Popup>

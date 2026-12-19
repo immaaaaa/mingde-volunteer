@@ -152,6 +152,10 @@
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
+}
+.school-participant-table-scroll .mu-table-scroll {
+  overflow: visible;
 }
 .school-participant-table {
   width: 100%;
@@ -296,6 +300,13 @@
   --school-accent-soft: light-dark(#eaeaea, #383838);
   --school-canvas: light-dark(#f5f5f5, #0f0f0f);
   --school-surface: light-dark(#ffffff, #262626);
+  /* CSS fallback counterparts of school-glass-palette.ts. */
+  --school-glass-fill: light-dark(rgb(255 255 255 / 50%), rgb(77 77 77 / 50%));
+  --school-glass-edge: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 15%));
+  --school-field-fill: light-dark(rgb(255 255 255 / 42%), rgb(61 61 61 / 45%));
+  --school-field-edge: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 18%));
+  --school-popup-fill: light-dark(rgb(255 255 255 / 58%), rgb(92 92 92 / 50%));
+  --school-popup-edge: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 20%));
   --school-secondary: light-dark(#606060, #bdbdbd);
   --school-navigation-selected: light-dark(#526b91, #e5e5e5);
   --mu-canvas: var(--school-canvas);
@@ -586,6 +597,13 @@
 .school-page-title strong {
   margin-inline-start: 0.5rem;
 }
+.school-period-nav {
+  margin-left: auto;
+}
+
+:root:has(.school-shell) .school-period-nav .school-gooey-nav {
+  margin-bottom: 0;
+}
 .school-content {
   min-width: 0;
 }
@@ -609,6 +627,12 @@
   background: var(--mu-surface);
   box-shadow: 0 3px 16px light-dark(rgb(0 0 0 / 3%), rgb(0 0 0 / 10%));
   overflow-wrap: anywhere;
+}
+
+.school-card[data-glass-host]:not([data-glass-ready]),
+.school-glass-panel:not([data-glass-ready]) {
+  background: var(--school-glass-fill);
+  border-color: var(--school-glass-edge);
 }
 
 /* Cards wear the same liquid glass as the login card: the glass layer is a child of the card and
@@ -1505,6 +1529,12 @@
   gap: 0.5rem;
   min-width: 0;
 }
+.school-direct-position {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-top: 0.75rem;
+}
 @media (min-width: 900px) {
   .school-review-time-grid,
   .school-task-time-grid {
@@ -1658,8 +1688,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--mu-text-secondary);
 }
-.school-position-editor-row > .school-glass-button,
-.school-position-editor-row > .school-glass-button > button {
+.school-position-editor-row > .mu-button {
   width: 44px;
   height: 44px;
   padding: 0;
@@ -1704,7 +1733,7 @@
     align-items: center;
     gap: 0.35rem;
   }
-  .school-position-editor-row > .school-glass-button {
+  .school-position-editor-row > .mu-button {
     grid-area: remove;
   }
 }
@@ -1732,7 +1761,7 @@
 }
 .school-positions {
   display: grid;
-  gap: 0.5rem;
+  gap: 0;
   min-width: 0;
 }
 .school-position-row {
@@ -1744,6 +1773,133 @@
   border: 1px solid var(--mu-border);
   border-radius: 0.6rem;
   min-width: 0;
+}
+.school-positions .school-position-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1.15fr) minmax(0, 1.9fr) 5.75rem 6.75rem 1rem;
+  grid-template-areas: "name time duration quota arrow";
+  align-items: center;
+  column-gap: 0.75rem;
+  row-gap: 0;
+  min-height: 44px;
+  padding: 0.55rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.school-positions .school-position-row > strong {
+  grid-area: name;
+  min-width: 0;
+}
+.school-positions .school-position-group-items .school-position-row > strong {
+  padding-inline-start: 2em;
+}
+.school-positions .school-position-window {
+  grid-area: time;
+  min-width: 0;
+}
+.school-positions .school-position-duration {
+  grid-area: duration;
+  justify-self: end;
+  text-align: right;
+  white-space: nowrap;
+}
+.school-positions .school-position-quota {
+  grid-area: quota;
+  justify-self: end;
+  margin-left: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.school-positions .school-position-caret {
+  grid-area: arrow;
+  justify-self: end;
+  margin-inline-start: 0;
+}
+@media (max-width: 720px) {
+  .school-positions .school-position-row {
+    grid-template-columns: minmax(0, 1fr) auto auto 1rem;
+    grid-template-areas:
+      "name name name arrow"
+      "time time time time"
+      "duration duration quota quota";
+    row-gap: 0.15rem;
+  }
+}
+.school-position-toggle {
+  list-style: none;
+  cursor: pointer;
+}
+:root:has(.school-shell, .school-auth) .school-shell .school-positions summary.school-position-toggle,
+:root:has(.school-shell, .school-auth) .school-shell .school-positions summary.school-position-toggle:hover,
+:root:has(.school-shell, .school-auth) .school-shell .school-positions summary.school-position-toggle:active {
+  padding: 0.55rem 0.15rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transform: none;
+  font: inherit;
+  min-height: 44px;
+}
+:root:has(.school-shell, .school-auth) .school-shell .school-positions summary.school-position-toggle::before,
+:root:has(.school-shell, .school-auth) .school-shell .school-positions summary.school-position-toggle::after {
+  content: none;
+}
+.school-position-toggle::-webkit-details-marker {
+  display: none;
+}
+.school-position-group {
+  min-width: 0;
+}
+.school-position-caret {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-inline-start: auto;
+  color: var(--mu-text-secondary);
+  transform-origin: center;
+  transition:
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    opacity 220ms ease;
+}
+.school-position-group[open] > .school-position-toggle .school-position-caret {
+  transform: rotate(180deg);
+}
+.school-position-group-items {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-block-start: 0.5rem;
+}
+.school-positions .school-position-group-items {
+  gap: 0;
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--mu-line);
+}
+.school-positions > * + *,
+.school-positions > .school-position-row:not(:first-child),
+.school-positions .school-position-group-items > .school-position-row + .school-position-row {
+  border-block-start: 1px solid var(--mu-line);
+}
+.school-position-group[open] > .school-position-group-items {
+  animation: school-position-expand 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes school-position-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .school-position-caret {
+    transition: none;
+  }
+  .school-position-group[open] > .school-position-group-items {
+    animation: none;
+  }
 }
 .school-position-row strong {
   font-weight: 600;

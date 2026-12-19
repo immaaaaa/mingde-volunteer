@@ -4,8 +4,8 @@ import { CalendarDays, CalendarRange, Clock3, Download, LayoutGrid, MapPin, Sett
 import { type FormEvent, useDeferredValue, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
@@ -28,6 +28,7 @@ import { type VolunteerTodo, type VolunteerTodoEntry, volunteerTodosKey } from "
 import { getErrorMessage } from "@/lib/error";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { type VolunteerAction as Action, schoolFetch } from "@/lib/volunteer-http";
+import { monthStart, type TaskPeriod, taskList, taskPeriods } from "@/lib/volunteer-task-period";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import type { VolunteerEnrollment, VolunteerTask } from "@/types/proto/api/volunteer_service_pb";
 import VolunteerAccounts from "./VolunteerAccounts";
@@ -208,7 +209,7 @@ function TaskCard({
       </dl>
       {canExport && (
         <div className="school-actions">
-          <SchoolGlassButton
+          <SchoolButton
             variant="ghost"
             onClick={() =>
               void run(
@@ -218,15 +219,15 @@ function TaskCard({
             }
           >
             {task.hidden ? "显示到广场" : "在广场隐藏"}
-          </SchoolGlassButton>
+          </SchoolButton>
           {task.canEdit && (
             <>
-              <SchoolGlassButton variant="ghost" onClick={() => setEditing(true)}>
+              <SchoolButton variant="ghost" onClick={() => setEditing(true)}>
                 修改任务
-              </SchoolGlassButton>
-              <SchoolGlassButton variant="ghost" onClick={() => setDeleting(true)}>
+              </SchoolButton>
+              <SchoolButton variant="ghost" onClick={() => setDeleting(true)}>
                 删除任务
-              </SchoolGlassButton>
+              </SchoolButton>
             </>
           )}
         </div>
@@ -246,12 +247,12 @@ function TaskCard({
       {student && (
         <div className="school-claim-actions">
           {enrollment?.status === "claimed" && (
-            <SchoolGlassButton type="button" variant="neutral" onClick={() => setCanceling(true)}>
+            <SchoolButton type="button" variant="neutral" onClick={() => setCanceling(true)}>
               取消领取
-            </SchoolGlassButton>
+            </SchoolButton>
           )}
           {(!enrollment || task.allowRepeat) && (
-            <SchoolGlassButton
+            <SchoolButton
               variant="primary"
               disabled={!task.canClaim || (task.positionsEnabled && openPositions.length === 0)}
               onClick={() => {
@@ -264,7 +265,7 @@ function TaskCard({
               }}
             >
               {task.canClaim ? (task.positionsEnabled ? "选择岗位报名" : task.allowRepeat ? "登记本次参与" : "领取任务") : "当前不可领取"}
-            </SchoolGlassButton>
+            </SchoolButton>
           )}
         </div>
       )}
@@ -319,10 +320,10 @@ function TaskCard({
               })}
             </div>
             <Dialog.Footer data-school-cancel="">
-              <SchoolGlassButton type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
+              <SchoolButton type="button" variant="ghost" onClick={() => setChoosingPosition(false)}>
                 取消
-              </SchoolGlassButton>
-              <SchoolGlassButton
+              </SchoolButton>
+              <SchoolButton
                 type="button"
                 disabled={!positionId}
                 onClick={() => {
@@ -331,7 +332,7 @@ function TaskCard({
                 }}
               >
                 下一步
-              </SchoolGlassButton>
+              </SchoolButton>
             </Dialog.Footer>
           </Dialog.Popup>
         </Dialog.Root>
@@ -385,7 +386,7 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
   }, [open, id]);
   return (
     <div>
-      <SchoolGlassButton
+      <SchoolButton
         variant="neutral"
         onClick={() => {
           setURL("");
@@ -394,7 +395,7 @@ function ProofPreview({ id, number }: { id: string; number: number }) {
         }}
       >
         {open ? "收起" : "查看"}证明 {number}
-      </SchoolGlassButton>
+      </SchoolButton>
       {open &&
         (failed ? (
           <p role="alert">无法读取照片。</p>
@@ -483,9 +484,9 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
       {item.description && <p className="school-description">{item.description}</p>}
       {item.awardedMinutes > 0 && <p className="school-credit">已计入 {formatVolunteerMinutes(item.awardedMinutes)}</p>}
       {student && item.needsSignature && (
-        <SchoolGlassButton type="button" variant="neutral" onClick={() => setSigning(true)}>
+        <SchoolButton type="button" variant="neutral" onClick={() => setSigning(true)}>
           补签签到表
-        </SchoolGlassButton>
+        </SchoolButton>
       )}
       {signing && (
         <VolunteerSignatureDialog
@@ -520,9 +521,9 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             活动照片（可选，最多 3 张，每张不超过 10 MB）
             <input type="file" name="proof" multiple accept={images} />
           </label>
-          <SchoolGlassButton type="submit" variant="primary">
+          <SchoolButton type="submit" variant="primary">
             提交审核
-          </SchoolGlassButton>
+          </SchoolButton>
         </form>
       )}
       {canReview && (
@@ -574,7 +575,7 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
             <textarea name="reason" maxLength={600} />
           </label>
           <div className="school-actions">
-            <SchoolGlassButton
+            <SchoolButton
               type="submit"
               name="decision"
               value="approve"
@@ -582,10 +583,10 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
               disabled={!reviewTimes.data || !volunteerDuration(reviewStart, reviewEnd)}
             >
               批准工时
-            </SchoolGlassButton>
-            <SchoolGlassButton type="submit" name="decision" value="return" variant="neutral">
+            </SchoolButton>
+            <SchoolButton type="submit" name="decision" value="return" variant="neutral">
               退回补交
-            </SchoolGlassButton>
+            </SchoolButton>
           </div>
         </form>
       )}
@@ -630,9 +631,9 @@ function EnrollmentList({
               <span className="school-tag">待审核 {group.length} 条</span>
             </div>
             <div className="school-actions">
-              <SchoolGlassButton type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
+              <SchoolButton type="button" variant="primary" disabled={busy} onClick={() => approveBatch(group)}>
                 按预计工时一键批准
-              </SchoolGlassButton>
+              </SchoolButton>
             </div>
             <div className="school-grid">
               {group.map((item) => (
@@ -667,9 +668,9 @@ function StudentVolunteerNumber({ number, run }: { number: string; run: Action }
       <SchoolGlass />
       <h3>义工号</h3>
       <VolunteerNumberField defaultValue={number} />
-      <SchoolGlassButton className="school-settings-save" type="submit" variant="primary">
+      <SchoolButton className="school-settings-save" type="submit" variant="primary">
         保存义工号
-      </SchoolGlassButton>
+      </SchoolButton>
     </form>
   );
 }
@@ -678,16 +679,17 @@ export default function VolunteerDashboard() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
   const dashboard = useVolunteerDashboard();
+  const [period, setPeriod] = useState<TaskPeriod>("current");
+  const listStart = useRef<HTMLDivElement>(null);
   const [claimTime, setClaimTime] = useState(Date.now);
   useEffect(() => {
-    if (dashboard.data?.role !== "student") return;
-    let next = Infinity;
-    for (const task of dashboard.data.tasks) {
-      if (task.hidden) continue;
-      const end = claimUntil(task);
-      if (end > claimTime) next = Math.min(next, end);
-    }
-    if (!Number.isFinite(next)) return;
+    let next = monthStart(claimTime, 1);
+    if (dashboard.data?.role === "student")
+      for (const task of dashboard.data.tasks) {
+        if (task.hidden) continue;
+        const end = claimUntil(task);
+        if (end > claimTime) next = Math.min(next, end);
+      }
     const timer = window.setTimeout(() => setClaimTime(Date.now()), Math.min(next - Date.now(), 2_147_483_647));
     return () => window.clearTimeout(timer);
   }, [dashboard.data, claimTime]);
@@ -794,9 +796,9 @@ export default function VolunteerDashboard() {
           <SchoolGlass />
           {dashboard.isError ? <p role="alert">{getErrorMessage(dashboard.error)}</p> : <p>正在读取任务…</p>}
           {dashboard.isError && (
-            <SchoolGlassButton variant="neutral" onClick={() => void logout()}>
+            <SchoolButton variant="neutral" onClick={() => void logout()}>
               退出登录
-            </SchoolGlassButton>
+            </SchoolButton>
           )}
         </section>
       </main>
@@ -824,11 +826,11 @@ export default function VolunteerDashboard() {
               <input name="phone" type="tel" inputMode="numeric" autoComplete="tel" pattern="1[0-9]{10}" required />
             </label>
             {notice && <p role={notice.error ? "alert" : "status"}>{notice.message}</p>}
-            <SchoolGlassButton type="submit" variant="primary" disabled={busy}>
+            <SchoolButton type="submit" variant="primary" disabled={busy}>
               保存并继续
-            </SchoolGlassButton>
+            </SchoolButton>
             {identity.data?.roles.includes("admin") && (
-              <SchoolGlassButton
+              <SchoolButton
                 type="button"
                 variant="neutral"
                 onClick={() =>
@@ -839,11 +841,11 @@ export default function VolunteerDashboard() {
                 }
               >
                 切回管理员
-              </SchoolGlassButton>
+              </SchoolButton>
             )}
-            <SchoolGlassButton type="button" variant="ghost" onClick={() => void logout()}>
+            <SchoolButton type="button" variant="ghost" onClick={() => void logout()}>
               退出登录
-            </SchoolGlassButton>
+            </SchoolButton>
           </form>
         </section>
       </main>
@@ -877,7 +879,11 @@ export default function VolunteerDashboard() {
       })
       .catch((error) => setNotice({ message: getErrorMessage(error), error: true }));
   }
-  const visibleTasks = data.tasks.filter((task) => !student || (!task.hidden && claimUntil(task) > claimTime));
+  const { visibleTasks, hasFuture } = taskList(
+    data.tasks.filter((task) => !student || (!task.hidden && claimUntil(task) > claimTime)),
+    claimTime,
+    period,
+  );
   const tabs: [Tab, string][] = [["tasks", "任务广场"], student ? ["records", "我的工时"] : ["hours", "义工时"]];
   if (admin || teacher) tabs.push(["accounts", admin ? "账号管理" : "学生注册"]);
   if (admin || teacher) tabs.push(["exports", "数据导出"]);
@@ -935,7 +941,7 @@ export default function VolunteerDashboard() {
           )}
           <VolunteerTodos onOpen={openTodo} />
           <VolunteerThemeSwitch />
-          <SchoolGlassButton
+          <SchoolButton
             className="school-header-logout"
             variant="neutral"
             aria-label="退出登录"
@@ -946,7 +952,7 @@ export default function VolunteerDashboard() {
               <path d="M13 25H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4" />
               <path className="school-logout-arrow" d="M20 21l5-5-5-5m5 5H13" />
             </svg>
-          </SchoolGlassButton>
+          </SchoolButton>
         </div>
       </header>
       <div className="school-workspace">
@@ -1019,6 +1025,27 @@ export default function VolunteerDashboard() {
                 <strong>{formatVolunteerMinutes(data.totalMinutes)}</strong>
               </div>
             )}
+            {tab === "tasks" && (
+              <div className="school-period-nav">
+                <VolunteerGooeyNav aria-label="活动时间范围">
+                  {(Object.keys(taskPeriods) as TaskPeriod[]).map((key) =>
+                    key === "future" && !hasFuture && period !== "future" ? null : (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-current={period === key ? "page" : undefined}
+                        onClick={() => {
+                          setPeriod(key);
+                          listStart.current?.scrollIntoView({ block: "start" });
+                        }}
+                      >
+                        {taskPeriods[key]}
+                      </button>
+                    ),
+                  )}
+                </VolunteerGooeyNav>
+              </div>
+            )}
           </div>
           {notice && (
             <p className={notice.error ? "school-error" : "school-success"} role={notice.error ? "alert" : "status"}>
@@ -1034,22 +1061,24 @@ export default function VolunteerDashboard() {
                     <h2 className="school-task-list-title mu-label">我发布的任务</h2>
                   </>
                 )}
-                {visibleTasks.length ? (
-                  <div className="school-grid">
-                    {visibleTasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        student={student}
-                        enrollment={data.enrollments.find((item) => item.taskId === task.id)}
-                        canExport={teacher || admin}
-                        run={run}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="school-empty">{student ? "当前暂无展示的任务。" : "目前没有已发布任务。"}</p>
-                )}
+                <div ref={listStart} className="scroll-mt-20">
+                  {visibleTasks.length ? (
+                    <div className="school-grid">
+                      {visibleTasks.map((task) => (
+                        <TaskCard
+                          key={task.id}
+                          task={task}
+                          student={student}
+                          enrollment={data.enrollments.find((item) => item.taskId === task.id)}
+                          canExport={teacher || admin}
+                          run={run}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="school-empty">暂无{taskPeriods[period]}</p>
+                  )}
+                </div>
               </>
             )}
             {tab === "records" && student && (
@@ -1153,9 +1182,9 @@ export default function VolunteerDashboard() {
                       <SchoolGlass />
                       <h3>创建教师账号</h3>
                       <AccountFields />
-                      <SchoolGlassButton type="submit" variant="primary">
+                      <SchoolButton type="submit" variant="primary">
                         创建账号
-                      </SchoolGlassButton>
+                      </SchoolButton>
                     </form>
                   )}
                   <section className="school-card" data-glass-host>
@@ -1166,7 +1195,7 @@ export default function VolunteerDashboard() {
                     </div>
                     {data.registrations.length > 0 && (
                       <div className="school-actions">
-                        <SchoolGlassButton
+                        <SchoolButton
                           type="button"
                           variant="primary"
                           disabled={busy}
@@ -1180,7 +1209,7 @@ export default function VolunteerDashboard() {
                           }
                         >
                           一键批准全部注册
-                        </SchoolGlassButton>
+                        </SchoolButton>
                       </div>
                     )}
                     {data.registrations.length === 0 && <p className="school-muted">没有待审核申请。</p>}
@@ -1205,18 +1234,18 @@ export default function VolunteerDashboard() {
                         >
                           {!r.volunteerNumber && <VolunteerNumberField />}
                           <div className="school-actions">
-                            <SchoolGlassButton type="submit" variant="primary">
+                            <SchoolButton type="submit" variant="primary">
                               批准
-                            </SchoolGlassButton>
+                            </SchoolButton>
                             {admin && (
-                              <SchoolGlassButton
+                              <SchoolButton
                                 variant="neutral"
                                 onClick={() =>
                                   void run(() => api.reviewRegistration({ registrationId: r.id, approve: false }), "已驳回学生注册。")
                                 }
                               >
                                 驳回
-                              </SchoolGlassButton>
+                              </SchoolButton>
                             )}
                           </div>
                         </form>
@@ -1254,9 +1283,9 @@ export default function VolunteerDashboard() {
                         required
                       />
                     </label>
-                    <SchoolGlassButton className="school-settings-save" type="submit" variant="primary">
+                    <SchoolButton className="school-settings-save" type="submit" variant="primary">
                       保存手机号
-                    </SchoolGlassButton>
+                    </SchoolButton>
                   </form>
                 )}
                 <VolunteerPasswordForm />

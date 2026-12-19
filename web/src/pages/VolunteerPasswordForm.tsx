@@ -1,7 +1,7 @@
 import { Field, Input } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import { refreshAccessToken, volunteerServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
@@ -82,7 +82,7 @@ export default function VolunteerPasswordForm() {
           {fieldErrors.errors[name] && <Field.Error match>{fieldErrors.errors[name]}</Field.Error>}
         </Field.Root>
       ))}
-      <SchoolGlassButton
+      <SchoolButton
         className="school-settings-save justify-self-start"
         type="submit"
         variant="primary"
@@ -90,7 +90,7 @@ export default function VolunteerPasswordForm() {
         loadingLabel="正在修改密码"
       >
         保存新密码
-      </SchoolGlassButton>
+      </SchoolButton>
     </form>
   );
 }

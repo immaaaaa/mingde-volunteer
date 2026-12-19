@@ -4,8 +4,8 @@ import { CalendarDays, Clock3, MapPin, UserRound, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
@@ -18,10 +18,10 @@ import { showErrorToast } from "@/lib/toast";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerDuration } from "@/lib/volunteer-time";
-import type { ActivityDetail, ActivityInfo, ActivityParticipant } from "./VolunteerActivityTypes";
+import type { ActivityDetail, ActivityInfo, ActivityParticipant, ActivityPosition } from "./VolunteerActivityTypes";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
-import { renderSlots } from "./VolunteerSlots";
+import { renderSlots, slotBase } from "./VolunteerSlots";
 import VolunteerStudentHours from "./VolunteerStudentHours";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 
@@ -48,6 +48,34 @@ function activityDuration(activity: ActivityInfo) {
   const shortest = Math.min(...minutes);
   const longest = Math.max(...minutes);
   return shortest === longest ? formatVolunteerMinutes(shortest) : `${formatVolunteerMinutes(shortest)}–${formatVolunteerMinutes(longest)}`;
+}
+
+function positionTimeRange(start: string, end: string) {
+  const startText = time(start);
+  const endText = time(end);
+  return startText.slice(0, 10) === endText.slice(0, 10) && endText.length >= 16
+    ? `${startText} — ${endText.slice(11)}`
+    : `${startText} — ${endText}`;
+}
+
+function positionSummaryDates(items: ActivityPosition[]) {
+  const starts = items.map((position) => position.startsAt).filter(Boolean);
+  const ends = items.map((position) => position.endsAt).filter(Boolean);
+  if (!starts.length || !ends.length) return "";
+  const earliest = starts.reduce((value, current) => (Date.parse(current) < Date.parse(value) ? current : value));
+  const latest = ends.reduce((value, current) => (Date.parse(current) > Date.parse(value) ? current : value));
+  const startDate = time(earliest).slice(5, 10);
+  const endDate = time(latest).slice(5, 10);
+  return startDate === endDate ? startDate : `${startDate} 至 ${endDate}`;
+}
+
+function positionSummaryDuration(items: ActivityPosition[]) {
+  const minutes = items.map((position) => position.minutes);
+  const shortest = Math.min(...minutes);
+  const longest = Math.max(...minutes);
+  return shortest === longest
+    ? formatVolunteerMinutes(shortest)
+    : `${formatVolunteerMinutes(shortest).replace(" 小时", "")}–${formatVolunteerMinutes(longest)}`;
 }
 
 export function VolunteerActivityReview({
@@ -127,15 +155,15 @@ export function VolunteerActivityReview({
             </label>
           )}
           <Dialog.Footer data-school-cancel="">
-            <SchoolGlassButton type="button" variant="ghost" disabled={busy} onClick={onClose}>
+            <SchoolButton type="button" variant="ghost" disabled={busy} onClick={onClose}>
               取消
-            </SchoolGlassButton>
-            <SchoolGlassButton type="button" variant="neutral" disabled={busy} onClick={() => review(false)}>
+            </SchoolButton>
+            <SchoolButton type="button" variant="neutral" disabled={busy} onClick={() => review(false)}>
               退回
-            </SchoolGlassButton>
-            <SchoolGlassButton type="submit" disabled={busy || record.identityConflict || (!!record.match && !confirmed)}>
+            </SchoolButton>
+            <SchoolButton type="submit" disabled={busy || record.identityConflict || (!!record.match && !confirmed)}>
               批准
-            </SchoolGlassButton>
+            </SchoolButton>
           </Dialog.Footer>
         </form>
       </Dialog.Popup>
@@ -177,7 +205,7 @@ function Signature({ activityId, record, onClose }: { activityId: number; record
         {url && <img className="school-signature-preview" src={url} alt={`${record.name}的手写签名`} />}
         {error && <p role="alert">{error}</p>}
         <Dialog.Footer>
-          <SchoolGlassButton onClick={onClose}>关闭</SchoolGlassButton>
+          <SchoolButton onClick={onClose}>关闭</SchoolButton>
         </Dialog.Footer>
       </Dialog.Popup>
     </Dialog.Root>
@@ -250,12 +278,12 @@ function EditTimes({
             </p>
           )}
           <Dialog.Footer data-school-cancel="">
-            <SchoolGlassButton type="button" variant="ghost" onClick={onClose} disabled={busy}>
+            <SchoolButton type="button" variant="ghost" onClick={onClose} disabled={busy}>
               取消
-            </SchoolGlassButton>
-            <SchoolGlassButton type="submit" disabled={busy}>
+            </SchoolButton>
+            <SchoolButton type="submit" disabled={busy}>
               保存修改
-            </SchoolGlassButton>
+            </SchoolButton>
           </Dialog.Footer>
         </form>
       </Dialog.Popup>
@@ -409,7 +437,7 @@ export default function VolunteerActivityDetail() {
                 <h2>活动信息</h2>
                 {task && canManageVisibility && (
                   <div className="school-activity-management">
-                    <SchoolGlassButton
+                    <SchoolButton
                       variant="ghost"
                       disabled={busy}
                       onClick={() =>
@@ -421,15 +449,15 @@ export default function VolunteerActivityDetail() {
                       }
                     >
                       {task.hidden ? "显示" : "隐藏"}
-                    </SchoolGlassButton>
+                    </SchoolButton>
                     {task.canEdit && (
                       <>
-                        <SchoolGlassButton variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
+                        <SchoolButton variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
                           修改
-                        </SchoolGlassButton>
-                        <SchoolGlassButton variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
+                        </SchoolButton>
+                        <SchoolButton variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
                           删除
-                        </SchoolGlassButton>
+                        </SchoolButton>
                       </>
                     )}
                   </div>
@@ -508,18 +536,38 @@ export default function VolunteerActivityDetail() {
                 <div className="school-activity-positions">
                   <p className="school-muted">活动时间以所选岗位为准，岗位时长即默认工时。</p>
                   <div className="school-positions">
-                    {renderSlots(data.activity.positions ?? [], data.activity.allowRepeat, (position) => (
-                      <div className="school-position-row" key={position.id}>
-                        <strong>{position.name}</strong>
-                        <span className="school-position-time">
-                          {time(position.startsAt)} — {time(position.endsAt)}
-                        </span>
-                        <span className="school-position-time">{(position.minutes / 60).toFixed(1)} 小时</span>
-                        <span className="school-position-quota">
-                          {position.claimed} / {position.capacity} 人{position.claimedByMe ? " · 已报名" : ""}
-                        </span>
-                      </div>
-                    ))}
+                    {renderSlots(
+                      data.activity.positions ?? [],
+                      data.activity.allowRepeat,
+                      (position) => (
+                        <div className="school-position-row" key={position.id}>
+                          <strong>{slotBase(position.name)}</strong>
+                          <span className="school-position-time school-position-window">
+                            {positionTimeRange(position.startsAt, position.endsAt)}
+                          </span>
+                          <span className="school-position-time school-position-duration">{formatVolunteerMinutes(position.minutes)}</span>
+                          <span className="school-position-quota">
+                            {position.claimed} / {position.capacity} 人{position.claimedByMe ? " · 已报名" : ""}
+                          </span>
+                        </div>
+                      ),
+                      (name, items) => {
+                        const dates = positionSummaryDates(items);
+                        return (
+                          <>
+                            <strong>{name}</strong>
+                            <span className="school-position-time school-position-window">
+                              {items.length} 个时段{dates ? `（${dates}）` : ""}
+                            </span>
+                            <span className="school-position-time school-position-duration">{positionSummaryDuration(items)}</span>
+                            <span className="school-position-quota">
+                              {items.reduce((total, item) => total + item.claimed, 0)} /{" "}
+                              {items.reduce((total, item) => total + item.capacity, 0)} 人
+                            </span>
+                          </>
+                        );
+                      },
+                    )}
                   </div>
                 </div>
               )}
@@ -533,12 +581,12 @@ export default function VolunteerActivityDetail() {
               </div>
               <div className="school-actions">
                 {pending.length > 0 && (
-                  <SchoolGlassButton disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
+                  <SchoolButton disabled={busy || batchEligible.length === 0} onClick={() => void approvePending()}>
                     一键批准
-                  </SchoolGlassButton>
+                  </SchoolButton>
                 )}
                 {data.canAdd && (
-                  <SchoolGlassButton
+                  <SchoolButton
                     variant={adding ? "ghost" : "neutral"}
                     aria-expanded={adding}
                     onClick={() => {
@@ -547,7 +595,7 @@ export default function VolunteerActivityDetail() {
                     }}
                   >
                     {adding ? "收起" : "直接录入"}
-                  </SchoolGlassButton>
+                  </SchoolButton>
                 )}
               </div>
             </div>
@@ -610,27 +658,27 @@ export default function VolunteerActivityDetail() {
                             <div className="school-inline-actions">
                               {row.canEdit && (
                                 <>
-                                  <SchoolGlassButton variant="neutral" onClick={() => setEditing(row)}>
+                                  <SchoolButton variant="neutral" onClick={() => setEditing(row)}>
                                     编辑
-                                  </SchoolGlassButton>
-                                  <SchoolGlassButton
+                                  </SchoolButton>
+                                  <SchoolButton
                                     variant="ghost"
                                     aria-label="删除参与记录"
                                     disabled={busy}
                                     onClick={() => setDeletingRecord(row)}
                                   >
                                     删除
-                                  </SchoolGlassButton>
+                                  </SchoolButton>
                                 </>
                               )}
                               {row.hasSignature ? (
-                                <SchoolGlassButton variant="ghost" onClick={() => setSignature(row)}>
+                                <SchoolButton variant="ghost" onClick={() => setSignature(row)}>
                                   查看签名
-                                </SchoolGlassButton>
-                              ) : (
+                                </SchoolButton>
+                              ) : row.signatureRequired ? (
                                 <span className="school-muted">待补签</span>
-                              )}
-                              {row.canReview && <SchoolGlassButton onClick={() => setReviewing(row)}>审核记录</SchoolGlassButton>}
+                              ) : null}
+                              {row.canReview && <SchoolButton onClick={() => setReviewing(row)}>审核记录</SchoolButton>}
                             </div>
                           </Table.Cell>
                         </Table.Row>
@@ -644,21 +692,21 @@ export default function VolunteerActivityDetail() {
               {adding && data.canAdd && (
                 <section className="school-activity-add">
                   <VolunteerGooeyNav aria-label="录入方式" selectionMode="toggle">
-                    <SchoolGlassButton
+                    <SchoolButton
                       aria-pressed={mode === "direct"}
                       variant={mode === "direct" ? "primary" : "ghost"}
                       onClick={() => setMode("direct")}
                     >
                       直接录入系统内学生
-                    </SchoolGlassButton>
+                    </SchoolButton>
                     {data.canInvite && (
-                      <SchoolGlassButton
+                      <SchoolButton
                         aria-pressed={mode === "invite"}
                         variant={mode === "invite" ? "primary" : "ghost"}
                         onClick={() => setMode("invite")}
                       >
                         其他人员 · 邀请填写
-                      </SchoolGlassButton>
+                      </SchoolButton>
                     )}
                   </VolunteerGooeyNav>
                   {mode === "invite" && data.activity.positionsEnabled && (
@@ -697,11 +745,11 @@ export default function VolunteerActivityDetail() {
                         <p>当前链接有效至 {time(data.invitation.expiresAt)}。重新生成会使旧链接失效，已提交的记录保留。</p>
                       )}
                       <div className="school-entry-actions">
-                        <SchoolGlassButton type="submit" disabled={busy}>
+                        <SchoolButton type="submit" disabled={busy}>
                           {data.invitation ? "重新生成链接" : "生成邀请链接"}
-                        </SchoolGlassButton>
+                        </SchoolButton>
                         {data.invitation && (
-                          <SchoolGlassButton
+                          <SchoolButton
                             type="button"
                             variant="neutral"
                             disabled={busy}
@@ -713,7 +761,7 @@ export default function VolunteerActivityDetail() {
                             }
                           >
                             关闭邀请
-                          </SchoolGlassButton>
+                          </SchoolButton>
                         )}
                       </div>
                       {link && (

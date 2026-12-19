@@ -51,6 +51,7 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 	return s.transact(ctx, func(tx *sql.Tx) error {
 		var startsAt string
 		var repeat bool
+		var positionsEnabled bool
 		if who.Role == "student" {
 			var allowed bool
 			query := "SELECT EXISTS(SELECT 1 FROM school_task WHERE id=? AND reviewer_student_id=? AND deleted_at IS NULL)"
@@ -83,7 +84,7 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 				return err
 			}
 		} else {
-			err := tx.QueryRowContext(ctx, "SELECT starts_at,allow_repeat FROM school_task WHERE id=? AND deleted_at IS NULL", batch.TaskID).Scan(&startsAt, &repeat)
+			err := tx.QueryRowContext(ctx, "SELECT starts_at,allow_repeat,positions_enabled FROM school_task WHERE id=? AND deleted_at IS NULL", batch.TaskID).Scan(&startsAt, &repeat, &positionsEnabled)
 			if errors.Is(err, sql.ErrNoRows) {
 				return school.InvalidInput("活动不存在或已删除")
 			}
@@ -108,6 +109,21 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 			if !eligible {
 				return school.InvalidInput("学生账号不可用，请刷新后重试")
 			}
+			var positionStartsAt string
+			if positionsEnabled {
+				if item.PositionID == 0 {
+					return school.InvalidInput("请选择岗位")
+				}
+				err := tx.QueryRowContext(ctx, "SELECT starts_at FROM school_task_position WHERE id=? AND task_id=? AND deleted_at IS NULL", item.PositionID, batch.TaskID).Scan(&positionStartsAt)
+				if errors.Is(err, sql.ErrNoRows) {
+					return school.InvalidInput("所选岗位无效，请刷新后重新选择")
+				}
+				if err != nil {
+					return err
+				}
+			} else if item.PositionID != 0 {
+				return school.InvalidInput("该活动未开启岗位")
+			}
 			var in, out any
 			if item.CheckIn != "" || item.CheckOut != "" {
 				checkIn, checkOut, err := participationTimes(ctx, tx, batch.TaskID, item.StudentID, 0, item.CheckIn, item.CheckOut)
@@ -117,11 +133,15 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 				in, out = checkIn, checkOut
 			}
 			if in == nil {
-				stamp, err := time.Parse(time.RFC3339, startsAt)
+				start := startsAt
+				if positionStartsAt != "" {
+					start = positionStartsAt
+				}
+				stamp, err := time.Parse(time.RFC3339, start)
 				if err != nil {
 					return err
 				}
-				in = startsAt
+				in = start
 				out = stamp.Add(time.Duration(item.Minutes) * time.Minute).Format(time.RFC3339)
 			} else {
 				start, err := time.Parse(time.RFC3339, in.(string))
@@ -147,7 +167,7 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 			}
 			if err == nil {
 				if who.Role == "student" && personal && (status == "claimed" || status == "returned") {
-					_, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET status='submitted',entered_by=?,requested_minutes=?,check_in=?,check_out=?,signature_required=1,review_reason='',review_revision=review_revision+1 WHERE id=?", who.ID, item.Minutes, in, out, id)
+					_, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET status='submitted',entered_by=?,requested_minutes=?,check_in=?,check_out=?,signature_required=1,review_reason='',review_revision=review_revision+1,position_id=NULLIF(?,0) WHERE id=?", who.ID, item.Minutes, in, out, item.PositionID, id)
 					if err != nil {
 						return err
 					}
@@ -163,19 +183,22 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 					return school.InvalidInput("学生记录已变化，请刷新并重新选择")
 				}
 				if status == "approved" {
+					if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET position_id=NULLIF(?,0) WHERE id=?", item.PositionID, id); err != nil {
+						return err
+					}
 					if err := changeAwardTx(ctx, tx, who, id, revision, item.Minutes, "直接录入调整", true, in.(string), out.(string)); err != nil {
 						return err
 					}
 					continue
 				}
 				_, err = tx.ExecContext(ctx, `UPDATE school_enrollment SET status='approved',review_reason='',reviewed_by=?,reviewed_at=?,review_revision=review_revision+1,signature_required=1,
-					check_in=?,check_out=?,entered_by=? WHERE id=?`, who.ID, now(), in, out, who.ID, id)
+					check_in=?,check_out=?,entered_by=?,position_id=NULLIF(?,0) WHERE id=?`, who.ID, now(), in, out, who.ID, item.PositionID, id)
 			} else {
 				if item.Choice != "" {
 					return school.ErrConflict
 				}
-				err = tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,status,reviewed_by,reviewed_at,check_in,check_out,signature_required,repeat_entry,entered_by)
-					VALUES (?,?,'approved',?,?,?,?,1,?,?) RETURNING id`, batch.TaskID, item.StudentID, who.ID, now(), in, out, repeat, who.ID).Scan(&id)
+				err = tx.QueryRowContext(ctx, `INSERT INTO school_enrollment(task_id,student_id,position_id,status,reviewed_by,reviewed_at,check_in,check_out,signature_required,repeat_entry,entered_by)
+					VALUES (?,?,NULLIF(?,0),'approved',?,?,?,?,1,?,?) RETURNING id`, batch.TaskID, item.StudentID, item.PositionID, who.ID, now(), in, out, repeat, who.ID).Scan(&id)
 			}
 			if err != nil {
 				return err

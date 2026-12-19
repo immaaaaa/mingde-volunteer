@@ -39,6 +39,7 @@ export interface ActivityParticipant {
   minutes: number;
   status: string;
   hasSignature: boolean;
+  signatureRequired: boolean;
   canReview: boolean;
   canEdit: boolean;
   identityConflict: boolean;

@@ -239,7 +239,7 @@
   }
 }
 
-:root:has(.school-shell) .school-position-editor-row > .school-glass-button > button.mu-button {
+:root:has(.school-shell) .school-position-editor-row > .mu-button {
   padding-inline: 0;
 }
 
@@ -375,7 +375,7 @@
       width: 100%;
       gap: 0.375rem;
     }
-    .school-record-actions > .school-glass-button {
+    .school-record-actions > .mu-button {
       flex: 1 1 0;
       min-width: 0;
     }
@@ -508,8 +508,8 @@
   }
 }
 
-:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout),
-:is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout) > button.mu-button {
+:root:has(.school-shell) :is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout),
+:root:has(.school-shell) :is(.school-header, .school-panel-heading) :is(.school-todo-trigger, .school-theme-switch, .school-header-logout) > button.mu-button {
   flex: none;
   min-width: 44px;
   border-radius: 50%;
@@ -615,7 +615,7 @@
     justify-content: center;
   }
 
-  .school-claim-actions .school-glass-button > button.mu-button {
+  .school-claim-actions > .mu-button {
     min-height: 44px;
     padding-inline: clamp(8px, 3vw, 16px);
     white-space: nowrap;

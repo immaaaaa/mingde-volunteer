@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import GlassCard from "@/components/liquid-glass/glass-card";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { GLASS_TONE } from "@/components/school-glass-palette";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
@@ -222,9 +222,9 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
         {setup || signup ? (
           <form className="school-form" onSubmit={register}>
             <AccountFields student={!setup} />
-            <SchoolGlassButton type="submit" variant="primary" disabled={busy}>
+            <SchoolButton type="submit" variant="primary" disabled={busy}>
               {setup ? "创建管理员" : "提交注册申请"}
-            </SchoolGlassButton>
+            </SchoolButton>
           </form>
         ) : (
           <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />

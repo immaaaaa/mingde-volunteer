@@ -1,7 +1,7 @@
 import { Dialog } from "@usememos/ui";
 import { type FormEvent, useEffect, useState } from "react";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerCopyButton from "@/components/VolunteerCopyButton";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
@@ -12,7 +12,7 @@ import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
 import { participationDefaults } from "./VolunteerParticipationTimes";
 
-type Row = { id: number; hours: string; checkIn: string; checkOut: string; choice: "" | "skip" | "replace" };
+type Row = { id: number; positionId: string; hours: string; checkIn: string; checkOut: string; choice: "" | "skip" | "replace" };
 const conflictStatuses: Record<string, string> = {
   approved: "已批准",
   submitted: "待审批",
@@ -45,9 +45,12 @@ export default function VolunteerDirectHours({
   const [bulkHours, setBulkHours] = useState("");
   const [bulkCheckIn, setBulkCheckIn] = useState("");
   const [bulkCheckOut, setBulkCheckOut] = useState("");
+  const [bulkPositionId, setBulkPositionId] = useState("");
   const [conflictsOpen, setConflictsOpen] = useState(false);
   const [error, setError] = useState("");
   const task = dashboard?.tasks.find((entry) => String(entry.id) === taskId);
+  const positions = task?.positionsEnabled ? task.positions : [];
+  const selectedBulkPosition = positions.find((position) => String(position.id) === bulkPositionId);
   useEffect(() => {
     if (fixedTaskId === undefined || !task) return;
     const times = participationDefaults(task.startsAt, task.estimatedMinutes, task.allowRepeat && !task.positionsEnabled);
@@ -77,6 +80,7 @@ export default function VolunteerDirectHours({
     if (conflicts.some((row) => !row.choice)) return;
     const entries = rows.map((row) => ({
       studentId: row.id,
+      ...(row.positionId ? { positionId: Number(row.positionId) } : {}),
       minutes: Math.round(Number(row.hours) * 60),
       revision: existing(row.id)?.reviewRevision ?? 0,
       expectedStatus: existing(row.id)?.status === "upcoming" ? "claimed" : (existing(row.id)?.status ?? ""),
@@ -115,6 +119,7 @@ export default function VolunteerDirectHours({
         setRows([]);
         setConflictsOpen(false);
         setTaskId(fixedTaskId === undefined ? "" : String(fixedTaskId));
+        setBulkPositionId("");
         setTitle("");
         setDescription("");
         setStartsAt("");
@@ -131,6 +136,8 @@ export default function VolunteerDirectHours({
       if (failures.length) setReportOpen(true);
     } else if (rows.some((row) => !volunteerDuration(row.checkIn, row.checkOut))) {
       setError("如需修改签到时间，请同时填写签到和签退时间。");
+    } else if (task?.positionsEnabled && rows.some((row) => !positions.some((position) => String(position.id) === row.positionId))) {
+      setError("请为每位学生选择岗位。");
     } else if (conflicts.length) {
       setConflictsOpen(true);
     } else {
@@ -148,6 +155,7 @@ export default function VolunteerDirectHours({
           value={taskId}
           onValueChange={(selectedValue) => {
             setTaskId(selectedValue);
+            setBulkPositionId("");
             setRows([]);
             setNames("");
             setFailures([]);
@@ -268,8 +276,33 @@ export default function VolunteerDirectHours({
                 />
               </label>
             </div>
+            {positions.length > 0 && (
+              <label>
+                岗位
+                <VolunteerSelect
+                  value={bulkPositionId}
+                  onValueChange={(selectedValue) => {
+                    setBulkPositionId(selectedValue);
+                    const position = positions.find((item) => String(item.id) === selectedValue);
+                    if (position) {
+                      const times = participationDefaults(position.startsAt, position.minutes);
+                      setBulkCheckIn(times.checkIn);
+                      setBulkHours(times.hours);
+                      setBulkCheckOut(times.checkOut);
+                    }
+                  }}
+                >
+                  <option value="">请选择岗位</option>
+                  {positions.map((position) => (
+                    <option key={position.id} value={position.id}>
+                      {position.name}
+                    </option>
+                  ))}
+                </VolunteerSelect>
+              </label>
+            )}
             <div className="school-entry-bulk-actions">
-              <SchoolGlassButton
+              <SchoolButton
                 type="button"
                 variant="neutral"
                 disabled={!rows.length}
@@ -277,6 +310,7 @@ export default function VolunteerDirectHours({
                   setRows((current) =>
                     current.map((row) => ({
                       ...row,
+                      positionId: bulkPositionId || row.positionId,
                       hours: bulkHours || row.hours,
                       checkIn: bulkCheckIn || row.checkIn,
                       checkOut: volunteerCheckout(bulkCheckIn || row.checkIn, bulkHours || row.hours),
@@ -285,7 +319,7 @@ export default function VolunteerDirectHours({
                 }}
               >
                 应用到已选学生
-              </SchoolGlassButton>
+              </SchoolButton>
             </div>
           </fieldset>
           <label>
@@ -315,7 +349,14 @@ export default function VolunteerDirectHours({
                     task?.allowRepeat && !task.positionsEnabled
                       ? bulkCheckIn
                       : bulkCheckIn || (task ? localVolunteerTime(task.startsAt) : startsAt);
-                  selected.push({ id: matches[0].studentId, hours, checkIn, checkOut: volunteerCheckout(checkIn, hours), choice: "" });
+                  selected.push({
+                    id: matches[0].studentId,
+                    positionId: selectedBulkPosition ? String(selectedBulkPosition.id) : "",
+                    hours,
+                    checkIn,
+                    checkOut: volunteerCheckout(checkIn, hours),
+                    choice: "",
+                  });
                 }
                 setRows(selected);
                 setFailures(failed);
@@ -337,15 +378,19 @@ export default function VolunteerDirectHours({
                         checked={Boolean(row)}
                         disabled={current?.status === "approved"}
                         onChange={(event) => {
+                          const times = selectedBulkPosition
+                            ? participationDefaults(selectedBulkPosition.startsAt, selectedBulkPosition.minutes)
+                            : undefined;
                           setRows((currentRows) =>
                             event.target.checked
                               ? [
                                   ...currentRows,
                                   {
                                     id: student.studentId,
-                                    hours: String(task ? task.estimatedMinutes / 60 : Number(estimate)),
-                                    checkIn: "",
-                                    checkOut: "",
+                                    positionId: selectedBulkPosition ? String(selectedBulkPosition.id) : "",
+                                    hours: times?.hours ?? String(task ? task.estimatedMinutes / 60 : Number(estimate)),
+                                    checkIn: times?.checkIn ?? "",
+                                    checkOut: times?.checkOut ?? "",
                                     choice: "",
                                   },
                                 ]
@@ -356,38 +401,65 @@ export default function VolunteerDirectHours({
                       {student.name} · {student.username} {current?.status === "approved" ? "（已有获批记录）" : ""}
                     </label>
                     {row && (
-                      <div className="school-review-time-grid">
-                        <label>
-                          批准工时
-                          <input
-                            required
-                            type="number"
-                            min={1 / 60}
-                            max="24"
-                            step="any"
-                            value={row.hours}
-                            onChange={(event) => update(row.id, { hours: event.target.value })}
-                          />
-                        </label>
-                        <label>
-                          签到时间
-                          <VolunteerDateInput
-                            type="datetime-local"
-                            step={volunteerTimeStep(row.checkIn)}
-                            value={row.checkIn}
-                            onValueChange={(nextValue) => update(row.id, { checkIn: nextValue })}
-                          />
-                        </label>
-                        <label>
-                          签退时间
-                          <VolunteerDateInput
-                            type="datetime-local"
-                            step={volunteerTimeStep(row.checkOut)}
-                            value={row.checkOut}
-                            onValueChange={(nextValue) => update(row.id, { checkOut: nextValue })}
-                          />
-                        </label>
-                      </div>
+                      <>
+                        {positions.length > 0 && (
+                          <label className="school-direct-position">
+                            岗位
+                            <VolunteerSelect
+                              required
+                              value={row.positionId}
+                              onValueChange={(selectedValue) => {
+                                const position = positions.find((item) => String(item.id) === selectedValue);
+                                if (!position) {
+                                  update(row.id, { positionId: "" });
+                                  return;
+                                }
+                                const times = participationDefaults(position.startsAt, position.minutes);
+                                update(row.id, { positionId: selectedValue, ...times });
+                              }}
+                            >
+                              <option value="">请选择岗位</option>
+                              {positions.map((position) => (
+                                <option key={position.id} value={position.id}>
+                                  {position.name}
+                                </option>
+                              ))}
+                            </VolunteerSelect>
+                          </label>
+                        )}
+                        <div className="school-review-time-grid">
+                          <label>
+                            批准工时
+                            <input
+                              required
+                              type="number"
+                              min={1 / 60}
+                              max="24"
+                              step="any"
+                              value={row.hours}
+                              onChange={(event) => update(row.id, { hours: event.target.value })}
+                            />
+                          </label>
+                          <label>
+                            签到时间
+                            <VolunteerDateInput
+                              type="datetime-local"
+                              step={volunteerTimeStep(row.checkIn)}
+                              value={row.checkIn}
+                              onValueChange={(nextValue) => update(row.id, { checkIn: nextValue })}
+                            />
+                          </label>
+                          <label>
+                            签退时间
+                            <VolunteerDateInput
+                              type="datetime-local"
+                              step={volunteerTimeStep(row.checkOut)}
+                              value={row.checkOut}
+                              onValueChange={(nextValue) => update(row.id, { checkOut: nextValue })}
+                            />
+                          </label>
+                        </div>
+                      </>
                     )}
                   </div>
                 );
@@ -401,9 +473,9 @@ export default function VolunteerDirectHours({
         </p>
       )}
       <div className="school-entry-actions">
-        <SchoolGlassButton type="submit" variant="primary">
+        <SchoolButton type="submit" variant="primary">
           录入工时
-        </SchoolGlassButton>
+        </SchoolButton>
       </div>
       <Dialog.Root open={reportOpen} onOpenChange={setReportOpen}>
         <Dialog.Popup className="school-location-dialog">
@@ -412,9 +484,9 @@ export default function VolunteerDirectHours({
           <textarea aria-label="导入失败名单" readOnly rows={8} value={failures.join("\n")} />
           <Dialog.Footer>
             <VolunteerCopyButton label="复制失败名单" text={failures.map((line) => line.split("：")[0]).join("\n")} />
-            <SchoolGlassButton type="button" variant="primary" onClick={() => setReportOpen(false)}>
+            <SchoolButton type="button" variant="primary" onClick={() => setReportOpen(false)}>
               关闭
-            </SchoolGlassButton>
+            </SchoolButton>
           </Dialog.Footer>
         </Dialog.Popup>
       </Dialog.Root>
@@ -460,12 +532,12 @@ export default function VolunteerDirectHours({
               </p>
             )}
             <Dialog.Footer>
-              <SchoolGlassButton type="button" variant="ghost" onClick={() => setConflictsOpen(false)}>
+              <SchoolButton type="button" variant="ghost" onClick={() => setConflictsOpen(false)}>
                 返回
-              </SchoolGlassButton>
-              <SchoolGlassButton type="button" variant="primary" disabled={conflicts.some((row) => !row.choice)} onClick={save}>
+              </SchoolButton>
+              <SchoolButton type="button" variant="primary" disabled={conflicts.some((row) => !row.choice)} onClick={save}>
                 确认录入
-              </SchoolGlassButton>
+              </SchoolButton>
             </Dialog.Footer>
           </Dialog.Popup>
         </Dialog.Root>

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Dialog } from "@usememos/ui";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { useVolunteerTodos, type VolunteerTodo, type VolunteerTodoEntry, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
@@ -52,7 +52,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
   }
   return (
     <>
-      <SchoolGlassButton
+      <SchoolButton
         className="school-todo-trigger"
         type="button"
         variant="neutral"
@@ -70,7 +70,7 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
           </g>
           {data && data.unread > 0 && <circle cx="23" cy="7" r="5.5" fill="#ef3737" stroke="white" />}
         </svg>
-      </SchoolGlassButton>
+      </SchoolButton>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Popup className="school-todo-popup">
           <Dialog.Title>待办提醒</Dialog.Title>
@@ -81,9 +81,9 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
           {error && (
             <div role="alert">
               <p>{getErrorMessage(error)}</p>
-              <SchoolGlassButton variant="neutral" onClick={() => void refetch()}>
+              <SchoolButton variant="neutral" onClick={() => void refetch()}>
                 重新读取
-              </SchoolGlassButton>
+              </SchoolButton>
             </div>
           )}
           {data?.items.length === 0 && <p className="school-empty">暂无待处理事项。</p>}
@@ -103,18 +103,18 @@ export default function VolunteerTodos({ onOpen }: { onOpen: (item: VolunteerTod
                     <ul>
                       {item.entries.map((entry) => (
                         <li key={`${entry.enrollmentId}-${entry.registrationId}`}>
-                          <SchoolGlassButton variant="ghost" onClick={() => navigate(item, entry)}>
+                          <SchoolButton variant="ghost" onClick={() => navigate(item, entry)}>
                             {entry.label}
                             {entry.checkIn && ` · ${dateFormatter.format(new Date(entry.checkIn))}`}
-                          </SchoolGlassButton>
+                          </SchoolButton>
                         </li>
                       ))}
                     </ul>
                   </details>
                 ) : (
-                  <SchoolGlassButton variant="neutral" size="sm" onClick={() => navigate(item, item.entries?.[0])}>
+                  <SchoolButton variant="neutral" size="sm" onClick={() => navigate(item, item.entries?.[0])}>
                     {item.kind === "notice" ? (item.entries?.[0]?.taskId ? "查看活动" : "知道了") : "去处理"}
-                  </SchoolGlassButton>
+                  </SchoolButton>
                 )}
               </section>
             ))}

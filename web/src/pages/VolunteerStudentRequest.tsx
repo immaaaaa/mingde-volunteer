@@ -1,19 +1,23 @@
 import { useState } from "react";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime, volunteerCheckout, volunteerDuration, volunteerTimeStep } from "@/lib/volunteer-time";
+import { participationDefaults } from "./VolunteerParticipationTimes";
 
 export default function VolunteerStudentRequest({ run }: { run: VolunteerAction }) {
   const { data } = useVolunteerDashboard();
   const [taskId, setTaskId] = useState("");
+  const [positionId, setPositionId] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [hours, setHours] = useState("1");
   const [error, setError] = useState("");
+  const task = data?.tasks.find((item) => String(item.id) === taskId);
+  const positions = task?.positionsEnabled ? task.positions : [];
   return (
     <form
       className="school-card school-form"
@@ -21,6 +25,10 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
         event.preventDefault();
         if (!volunteerDuration(start, end)) {
           setError("结束时间须晚于开始时间，且总时长不超过 24 小时。");
+          return;
+        }
+        if (task?.positionsEnabled && !positions.some((position) => String(position.id) === positionId)) {
+          setError("请选择岗位。");
           return;
         }
         setError("");
@@ -31,6 +39,7 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
               taskId: Number(taskId),
               entries: [
                 {
+                  ...(positionId ? { positionId: Number(positionId) } : {}),
                   minutes: Math.round(Number(hours) * 60),
                   checkIn: new Date(`${start}+08:00`).toISOString(),
                   checkOut: new Date(`${end}+08:00`).toISOString(),
@@ -39,6 +48,7 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
             }),
           });
           setTaskId("");
+          setPositionId("");
           setStart("");
           setEnd("");
         }, "申请已提交，等待活动发布老师审批。");
@@ -56,6 +66,7 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
           onValueChange={(selectedValue) => {
             const value = selectedValue;
             setTaskId(value);
+            setPositionId("");
             const task = data?.tasks.find((item) => String(item.id) === value);
             if (task) {
               const time = task.allowRepeat && !task.positionsEnabled ? "" : localVolunteerTime(task.startsAt);
@@ -79,6 +90,32 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
           })}
         </VolunteerSelect>
       </label>
+      {positions.length > 0 && (
+        <label>
+          岗位
+          <VolunteerSelect
+            required
+            value={positionId}
+            onValueChange={(selectedValue) => {
+              setPositionId(selectedValue);
+              const position = positions.find((item) => String(item.id) === selectedValue);
+              if (position) {
+                const times = participationDefaults(position.startsAt, position.minutes);
+                setStart(times.checkIn);
+                setHours(times.hours);
+                setEnd(times.checkOut);
+              }
+            }}
+          >
+            <option value="">请选择岗位</option>
+            {positions.map((position) => (
+              <option key={position.id} value={position.id}>
+                {position.name}
+              </option>
+            ))}
+          </VolunteerSelect>
+        </label>
+      )}
       <div className="school-review-time-grid">
         <label>
           开始时间
@@ -128,9 +165,9 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
           {error}
         </p>
       )}
-      <SchoolGlassButton type="submit" variant="primary">
+      <SchoolButton type="submit" variant="primary">
         提交申请
-      </SchoolGlassButton>
+      </SchoolButton>
     </form>
   );
 }

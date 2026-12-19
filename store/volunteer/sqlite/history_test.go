@@ -38,6 +38,13 @@ func TestHistoryImport(t *testing.T) {
 	var minutes int
 	require.NoError(t, s.db.QueryRow("SELECT SUM(c.minutes) FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id JOIN user u ON u.id=e.student_id WHERE u.username=?", reg.Username).Scan(&minutes))
 	require.Equal(t, 60, minutes)
+	var taskID int32
+	require.NoError(t, s.db.QueryRow("SELECT id FROM school_task WHERE title='迎新'").Scan(&taskID))
+	detail, err := s.ActivityDetail(ctx, admin, taskID)
+	require.NoError(t, err)
+	require.Len(t, detail.Records, 1)
+	require.False(t, detail.Records[0].HasSignature)
+	require.False(t, detail.Records[0].SignatureRequired, "imported records do not require a make-up signature")
 }
 
 func TestHistoryWorkbooks(t *testing.T) {

@@ -9,8 +9,8 @@ import { useStaticGlass } from "@/contexts/StaticGlass";
 // school cards are sections, articles, forms and definition lists. Keep them in step.
 const CARD_OPTICS: GlassOptics = {
   bendMode: "radial",
-  borderColor: "#000000",
-  borderAlpha: 0,
+  borderColor: GLASS_TONE.light.lineColor,
+  borderAlpha: GLASS_TONE.light.lineAlpha,
   borderWidth: 0.95,
   outlineColor: "#000000",
   outlineAlpha: 0,

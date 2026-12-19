@@ -1,7 +1,8 @@
+import { ChevronDown as ChevronDownIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatVolunteerMinutes } from "@/lib/volunteer-hours";
 
-function slotBase(name: string) {
+export function slotBase(name: string) {
   return name.replace(/（\d{2}-\d{2} \d{2}:\d{2}–\d{2}:\d{2}）$/, "");
 }
 
@@ -9,6 +10,7 @@ export function renderSlots<T extends { name: string; claimed: number; minutes: 
   positions: T[],
   repeat: boolean,
   render: (position: T) => ReactNode,
+  renderSummary?: (name: string, items: T[]) => ReactNode,
 ) {
   if (!repeat) return positions.map(render);
   const groups = new Map<string, T[]>();
@@ -22,15 +24,22 @@ export function renderSlots<T extends { name: string; claimed: number; minutes: 
     items.length === 1 ? (
       render(items[0])
     ) : (
-      <details key={name}>
-        <summary className="school-position-row cursor-pointer min-h-11">
-          <strong>{name}</strong>
-          <span>
-            {items.length} 个时段 · {items.reduce((n, x) => n + x.claimed, 0)} 人次 ·{" "}
-            {formatVolunteerMinutes(items.reduce((n, x) => n + x.minutes * x.claimed, 0))}
-          </span>
+      <details key={name} className="school-position-group">
+        <summary className="school-position-row school-position-toggle">
+          {renderSummary ? (
+            renderSummary(name, items)
+          ) : (
+            <>
+              <strong>{name}</strong>
+              <span className="school-position-time">
+                {items.length} 个时段 · {items.reduce((n, x) => n + x.claimed, 0)} 人次 ·{" "}
+                {formatVolunteerMinutes(items.reduce((n, x) => n + x.minutes * x.claimed, 0))}
+              </span>
+            </>
+          )}
+          <ChevronDownIcon className="mu-icon-sm school-position-caret" aria-hidden="true" />
         </summary>
-        {items.map(render)}
+        <div className="school-position-group-items">{items.map(render)}</div>
       </details>
     ),
   );

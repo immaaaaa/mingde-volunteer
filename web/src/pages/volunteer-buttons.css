@@ -144,55 +144,6 @@
   }
 }
 
-/* A school button's glass: the span around the design system's button is the host, and the button
- * inside it gives up its own fill, its ring and its washing droplets once the glass has drawn. */
-:root:has(.school-shell, .school-auth) .school-glass-button > .mu-button {
-  background-color: transparent;
-  background-image: none;
-  color: var(--mu-text);
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button {
-  border-color: transparent;
-  box-shadow: none;
-}
-
-/* Until the first glass frame lands the pill is the page's own colour, not the design system's
- * key fill: a white flash is the one thing a page transition would catch. */
-:root:has(.school-shell, .school-auth) .school-glass-button:not([data-glass-ready]) {
-  background-color: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 7%));
-}
-
-:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button::before,
-:root:has(.school-shell, .school-auth) .school-glass-button[data-glass-ready] > .mu-button::after {
-  content: none;
-}
-
-/* The current page is marked on the glass, not by a second fill: every nav item is the same
- * material, and the one you are on carries a wash inside its pill and a heavier label. */
-:root:has(.school-shell) .school-primary-nav .school-glass-button > .mu-button[aria-current="page"],
-:root:has(.school-shell) .school-primary-nav .school-glass-button[data-glass-ready] > .mu-button[aria-current="page"] {
-  background-color: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 16%));
-  border-color: transparent;
-  color: light-dark(var(--mu-text), #ffffff);
-  font-weight: 600;
-  box-shadow: none;
-}
-
-/* The glass is the button: the design system's button has to fill the host the engine paints, or
- * the pill is wider than the thing that answers a click and its label sits off to one side of it.
- * Where the host is stretched (a form's submit, a column of nav items) the label then centres or
- * starts as that button asked. */
-:root:has(.school-shell, .school-auth) .school-glass-button > .mu-button {
-  width: 100%;
-}
-
-/* A button answers a pointer the way the card under it does: no scale under the finger, no
- * borrowed fill. The glass is the same material either way. */
-:root:has(.school-shell, .school-auth) .school-glass-button > .mu-button:active:not(:disabled) {
-  transform: none;
-}
-
 /* Password visibility belongs to the input surface, including its pressed state. */
 :root:has(.school-shell, .school-auth) .mu-input-root .mu-button.credential-password-visibility {
   min-width: 44px;

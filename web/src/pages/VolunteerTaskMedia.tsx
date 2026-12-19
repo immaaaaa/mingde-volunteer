@@ -2,7 +2,7 @@ import { Dialog } from "@usememos/ui";
 import { MapPin, Paperclip } from "lucide-react";
 import { useEffect, useState } from "react";
 import { LazyLocationPicker } from "@/components/map/LazyLocationPicker";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { schoolFetch } from "@/lib/volunteer-http";
 import type { VolunteerTask, VolunteerTaskAttachment } from "@/types/proto/api/volunteer_service_pb";
 
@@ -61,10 +61,10 @@ export function TaskLocationPicker({
           </div>
         </div>
         <Dialog.Footer data-school-cancel="">
-          <SchoolGlassButton type="button" variant="ghost" onClick={onClose}>
+          <SchoolButton type="button" variant="ghost" onClick={onClose}>
             取消
-          </SchoolGlassButton>
-          <SchoolGlassButton
+          </SchoolButton>
+          <SchoolButton
             type="button"
             variant="primary"
             disabled={!position || !name.trim()}
@@ -73,7 +73,7 @@ export function TaskLocationPicker({
             }}
           >
             使用此地点
-          </SchoolGlassButton>
+          </SchoolButton>
         </Dialog.Footer>
       </Dialog.Popup>
     </Dialog.Root>
@@ -85,17 +85,17 @@ export function TaskLocationPreview({ task }: { task: VolunteerTask }) {
   if (!task.coordinates) return null;
   return (
     <>
-      <SchoolGlassButton type="button" variant="ghost" size="sm" icon={<MapPin />} onClick={() => setOpen(true)}>
+      <SchoolButton type="button" variant="ghost" size="sm" icon={<MapPin />} onClick={() => setOpen(true)}>
         查看地图
-      </SchoolGlassButton>
+      </SchoolButton>
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Popup className="school-location-dialog">
           <Dialog.Title>{task.location}</Dialog.Title>
           {open && <LazyLocationPicker readonly latlng={{ lat: task.coordinates.latitude, lng: task.coordinates.longitude }} />}
           <Dialog.Footer>
-            <SchoolGlassButton type="button" variant="ghost" onClick={() => setOpen(false)}>
+            <SchoolButton type="button" variant="ghost" onClick={() => setOpen(false)}>
               关闭
-            </SchoolGlassButton>
+            </SchoolButton>
           </Dialog.Footer>
         </Dialog.Popup>
       </Dialog.Root>
@@ -131,7 +131,7 @@ export function TaskFilePreview({ file, draft }: { file: Pick<VolunteerTaskAttac
 
   return (
     <div className="school-task-file">
-      <SchoolGlassButton
+      <SchoolButton
         type="button"
         size="sm"
         variant="neutral"
@@ -144,7 +144,7 @@ export function TaskFilePreview({ file, draft }: { file: Pick<VolunteerTaskAttac
         }}
       >
         {file.name}
-      </SchoolGlassButton>
+      </SchoolButton>
       {open &&
         (failed ? (
           <p role="alert">无法读取附件。</p>

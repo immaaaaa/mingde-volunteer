@@ -20,12 +20,16 @@ its rim pulls that picture towards its centre. Without WebGL2 the card keeps the
 `role="switch"` button instead of UI SDK's (this app does not carry `@ui-sdk/*`, so the kit's own
 `controls/Switch.tsx` is not vendored).
 
-`glass-popup.tsx` is vendored unmodified too. Unlike the kit's Select (which needs `@ui-sdk/react`
+`glass-popup.tsx` retains the vendored popup behaviour. Unlike the kit's Select (which needs `@ui-sdk/react`
 for behaviour), it only needs `data-*` attributes on the popup element — `data-glass-popup`,
 `data-open`, `data-starting-style`, `data-ending-style` — which Base UI already writes. So
 `components/VolunteerSelect.tsx` composes Base UI's own Select primitives and hands the popup to
 `GlassPopupSurface`, and the school's dropdowns get the kit's gooey opening without UI SDK.
 
-`glass-popup.tsx` carries one deliberate deviation: `const PACE = 1.5` at the top of the file, and
+`glass-popup.tsx` reads field and popup tint colours, coverage and surface borders from
+`../school-glass-palette.ts`, shared with school cards, buttons and fields. CSS fallbacks in
+`../../pages/volunteer.css` mirror that palette; keep both in step when tuning the material.
+
+`glass-popup.tsx` also carries a motion adaptation: `const PACE = 1.5` at the top of the file, and
 the view's `step` multiplies the frame time by it. Set it to `1` to restore the kit's own pace; the
 whole motion (swell, neck, snap, item cascade, closing rewind) plays `PACE` times faster.

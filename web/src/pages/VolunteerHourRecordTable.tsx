@@ -1,6 +1,6 @@
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
 import { formatHourTenths } from "@/lib/volunteer-hours";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
@@ -148,14 +148,14 @@ export default function VolunteerHourRecordTable({
                             />
                           )}
                           {editableTasks.has(record.taskId) && (
-                            <SchoolGlassButton
+                            <SchoolButton
                               size="sm"
                               variant="ghost"
                               onClick={() => setDeleting(record)}
                               aria-label={`删除记录 · ${record.taskTitle} · ${record.studentName}`}
                             >
                               删除记录
-                            </SchoolGlassButton>
+                            </SchoolButton>
                           )}
                         </div>
                       )}

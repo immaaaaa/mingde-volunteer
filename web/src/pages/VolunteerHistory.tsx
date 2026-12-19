@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch } from "@/lib/volunteer-http";
 
@@ -72,14 +72,14 @@ export default function VolunteerHistory() {
         </div>
       )}
       {!done && (
-        <SchoolGlassButton
+        <SchoolButton
           type="button"
           variant="primary"
           disabled={busy || !files.length || summary?.Rows === 0}
           onClick={() => submit(!!summary)}
         >
           {busy ? "处理中" : summary ? "备份并确认导入" : "预览导入"}
-        </SchoolGlassButton>
+        </SchoolButton>
       )}
     </section>
   );

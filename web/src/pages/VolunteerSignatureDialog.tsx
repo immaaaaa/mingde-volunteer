@@ -2,7 +2,7 @@ import { Dialog } from "@usememos/ui";
 import { useEffect, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
 
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 
 export default function VolunteerSignatureDialog({
   onClose,
@@ -67,7 +67,7 @@ export default function VolunteerSignatureDialog({
           </p>
         )}
         <Dialog.Footer data-school-cancel="">
-          <SchoolGlassButton
+          <SchoolButton
             type="button"
             variant="ghost"
             onClick={() => {
@@ -76,13 +76,13 @@ export default function VolunteerSignatureDialog({
             }}
           >
             清除
-          </SchoolGlassButton>
-          <SchoolGlassButton type="button" variant="ghost" onClick={onClose}>
+          </SchoolButton>
+          <SchoolButton type="button" variant="ghost" onClick={onClose}>
             取消
-          </SchoolGlassButton>
-          <SchoolGlassButton type="button" variant="primary" onClick={confirm}>
+          </SchoolButton>
+          <SchoolButton type="button" variant="primary" onClick={confirm}>
             {confirmLabel ?? (supplemental ? "确认签名" : "确认领取")}
-          </SchoolGlassButton>
+          </SchoolButton>
         </Dialog.Footer>
       </Dialog.Popup>
     </Dialog.Root>

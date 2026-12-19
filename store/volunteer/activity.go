@@ -27,23 +27,24 @@ type ParticipantIdentity struct {
 
 // ActivityParticipant represents one occurrence, including unapproved external submissions.
 type ActivityParticipant struct {
-	ID               int32                `json:"id"`
-	Kind             string               `json:"kind"`
-	StudentID        int32                `json:"studentId"`
-	Name             string               `json:"name"`
-	StudentNumber    string               `json:"studentNumber"`
-	VolunteerNumber  string               `json:"volunteerNumber"`
-	Phone            string               `json:"phone"`
-	CheckIn          string               `json:"checkIn"`
-	CheckOut         string               `json:"checkOut"`
-	Minutes          int32                `json:"minutes"`
-	Status           string               `json:"status"`
-	Position         string               `json:"position"`
-	HasSignature     bool                 `json:"hasSignature"`
-	CanReview        bool                 `json:"canReview"`
-	CanEdit          bool                 `json:"canEdit"`
-	Match            *ParticipantIdentity `json:"match,omitempty"`
-	IdentityConflict bool                 `json:"identityConflict"`
+	ID                int32                `json:"id"`
+	Kind              string               `json:"kind"`
+	StudentID         int32                `json:"studentId"`
+	Name              string               `json:"name"`
+	StudentNumber     string               `json:"studentNumber"`
+	VolunteerNumber   string               `json:"volunteerNumber"`
+	Phone             string               `json:"phone"`
+	CheckIn           string               `json:"checkIn"`
+	CheckOut          string               `json:"checkOut"`
+	Minutes           int32                `json:"minutes"`
+	Status            string               `json:"status"`
+	Position          string               `json:"position"`
+	HasSignature      bool                 `json:"hasSignature"`
+	SignatureRequired bool                 `json:"signatureRequired"`
+	CanReview         bool                 `json:"canReview"`
+	CanEdit           bool                 `json:"canEdit"`
+	Match             *ParticipantIdentity `json:"match,omitempty"`
+	IdentityConflict  bool                 `json:"identityConflict"`
 }
 
 // ActivityInvitation describes a managed invitation without exposing its secret token.

@@ -1,6 +1,6 @@
 import { Dialog } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { getErrorMessage } from "@/lib/error";
 import { schoolFetch, type VolunteerAction } from "@/lib/volunteer-http";
@@ -46,9 +46,9 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
   }
   return (
     <>
-      <SchoolGlassButton type="button" size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <SchoolButton type="button" size="sm" variant="ghost" onClick={() => setOpen(true)}>
         调整工时
-      </SchoolGlassButton>
+      </SchoolButton>
       {open && (
         <Dialog.Root open onOpenChange={setOpen}>
           <Dialog.Popup className="school-location-dialog">
@@ -112,12 +112,12 @@ export default function VolunteerAdjustHoursButton({ record, run }: { record: Vo
                 </p>
               )}
               <Dialog.Footer data-school-cancel="">
-                <SchoolGlassButton type="button" variant="ghost" onClick={() => setOpen(false)}>
+                <SchoolButton type="button" variant="ghost" onClick={() => setOpen(false)}>
                   取消
-                </SchoolGlassButton>
-                <SchoolGlassButton type="submit" variant="primary">
+                </SchoolButton>
+                <SchoolButton type="submit" variant="primary">
                   保存
-                </SchoolGlassButton>
+                </SchoolButton>
               </Dialog.Footer>
             </form>
           </Dialog.Popup>

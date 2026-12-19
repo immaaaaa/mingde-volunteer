@@ -3,8 +3,8 @@ import { Dialog } from "@usememos/ui";
 import { useEffect, useRef, useState } from "react";
 import { clearAccessToken } from "@/auth-state";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
@@ -157,10 +157,10 @@ export default function VolunteerBackups() {
         </div>
         <p className="school-muted">手动备份、更新前和恢复前的安全备份不自动删除。</p>
         <div className="school-actions">
-          <SchoolGlassButton type="submit" variant="neutral" disabled={busy || !data}>
+          <SchoolButton type="submit" variant="neutral" disabled={busy || !data}>
             保存备份设置
-          </SchoolGlassButton>
-          <SchoolGlassButton
+          </SchoolButton>
+          <SchoolButton
             type="button"
             variant="primary"
             disabled={busy}
@@ -171,15 +171,15 @@ export default function VolunteerBackups() {
             }
           >
             立即备份
-          </SchoolGlassButton>
+          </SchoolButton>
         </div>
       </form>
       <p className="school-muted">仅支持此处生成的数据备份 ZIP，源码压缩包和更新包不能用于恢复。</p>
       <div>
         <p>上传备份包并校验</p>
-        <SchoolGlassButton type="button" variant="neutral" disabled={busy} onClick={() => uploadInput.current?.click()}>
+        <SchoolButton type="button" variant="neutral" disabled={busy} onClick={() => uploadInput.current?.click()}>
           选择文件
-        </SchoolGlassButton>
+        </SchoolButton>
         <input
           ref={uploadInput}
           hidden
@@ -230,7 +230,7 @@ export default function VolunteerBackups() {
               <code>{entry.sha256}</code>
             </details>
             <div className="school-actions">
-              <SchoolGlassButton
+              <SchoolButton
                 variant="neutral"
                 size="sm"
                 disabled={busy}
@@ -241,8 +241,8 @@ export default function VolunteerBackups() {
                 }
               >
                 下载备份
-              </SchoolGlassButton>
-              <SchoolGlassButton
+              </SchoolButton>
+              <SchoolButton
                 variant="neutral"
                 size="sm"
                 disabled={busy}
@@ -253,10 +253,10 @@ export default function VolunteerBackups() {
                 }
               >
                 校验并恢复
-              </SchoolGlassButton>
-              <SchoolGlassButton variant="ghost" size="sm" disabled={busy} onClick={() => setDeleting(entry)}>
+              </SchoolButton>
+              <SchoolButton variant="ghost" size="sm" disabled={busy} onClick={() => setDeleting(entry)}>
                 删除备份
-              </SchoolGlassButton>
+              </SchoolButton>
             </div>
           </article>
         ))}
@@ -357,7 +357,7 @@ export default function VolunteerBackups() {
                 )}
                 {busy && <p role="status">正在恢复数据，请勿关闭页面…</p>}
                 <Dialog.Footer data-school-cancel="">
-                  <SchoolGlassButton
+                  <SchoolButton
                     type="button"
                     variant="ghost"
                     disabled={busy}
@@ -367,10 +367,10 @@ export default function VolunteerBackups() {
                     }}
                   >
                     取消
-                  </SchoolGlassButton>
-                  <SchoolGlassButton type="submit" variant="danger" disabled={busy || confirmation !== "恢复" || !password}>
+                  </SchoolButton>
+                  <SchoolButton type="submit" variant="danger" disabled={busy || confirmation !== "恢复" || !password}>
                     备份当前数据并恢复
-                  </SchoolGlassButton>
+                  </SchoolButton>
                 </Dialog.Footer>
               </form>
             </>

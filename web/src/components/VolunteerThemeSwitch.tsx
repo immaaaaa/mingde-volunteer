@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
+import { SchoolButton } from "@/components/SchoolButton";
 import { getInitialTheme, getSystemTheme, isDarkTheme, loadTheme, setupSystemThemeListener } from "@/utils/theme";
 
 import "./volunteer-theme.css";
@@ -21,7 +21,7 @@ export default function VolunteerThemeSwitch() {
 
   const label = dark ? "切换到浅色模式" : "切换到深色模式";
   return (
-    <SchoolGlassButton
+    <SchoolButton
       className="school-theme-switch"
       type="button"
       variant="neutral"
@@ -90,6 +90,6 @@ export default function VolunteerThemeSwitch() {
           </>
         )}
       </svg>
-    </SchoolGlassButton>
+    </SchoolButton>
   );
 }

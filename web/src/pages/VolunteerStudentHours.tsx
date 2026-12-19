@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { SchoolButton } from "@/components/SchoolButton";
 import { SchoolGlass } from "@/components/SchoolGlass";
-import { SchoolGlassButton } from "@/components/SchoolGlassButton";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -42,9 +42,9 @@ export default function VolunteerStudentHours({
   const maximum = Math.max(1, ...monthly);
   return (
     <section className="school-report-sections">
-      <SchoolGlassButton variant="neutral" className="justify-self-start" onClick={onBack}>
+      <SchoolButton variant="neutral" className="justify-self-start" onClick={onBack}>
         {backLabel}
-      </SchoolGlassButton>
+      </SchoolButton>
       <div className="school-card" data-glass-host>
         <SchoolGlass />
         <h2 className="mu-heading">{student.studentName}</h2>
