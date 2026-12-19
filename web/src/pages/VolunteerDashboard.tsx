@@ -33,7 +33,6 @@ import type { VolunteerEnrollment, VolunteerTask } from "@/types/proto/api/volun
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerBackups from "./VolunteerBackups";
-import VolunteerHistory from "./VolunteerHistory";
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerInvitationReviews from "./VolunteerInvitationReviews";
@@ -1261,7 +1260,6 @@ export default function VolunteerDashboard() {
                   </form>
                 )}
                 <VolunteerPasswordForm />
-                {admin && <VolunteerHistory />}
                 {admin && <VolunteerBackups />}
                 {admin && <VolunteerUpdate />}
                 {admin && identity.data && (

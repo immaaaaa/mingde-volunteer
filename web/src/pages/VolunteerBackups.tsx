@@ -10,6 +10,7 @@ import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { volunteerBackupsKey, volunteerTodosKey } from "@/hooks/useVolunteerTodos";
 import { getErrorMessage } from "@/lib/error";
 import { downloadSchoolFile, schoolFetch } from "@/lib/volunteer-http";
+import VolunteerHistory from "./VolunteerHistory";
 
 interface BackupEntry {
   id: string;
@@ -376,6 +377,7 @@ export default function VolunteerBackups() {
           )}
         </Dialog.Popup>
       </Dialog.Root>
+      <VolunteerHistory />
     </section>
   );
 }
