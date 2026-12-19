@@ -33,6 +33,7 @@ import type { VolunteerEnrollment, VolunteerTask } from "@/types/proto/api/volun
 import VolunteerAccounts from "./VolunteerAccounts";
 import { AccountFields, accountValues, VolunteerNumberField } from "./VolunteerAuth";
 import VolunteerBackups from "./VolunteerBackups";
+import VolunteerHistory from "./VolunteerHistory";
 import VolunteerHoursExports from "./VolunteerHoursExports";
 import VolunteerHoursReport from "./VolunteerHoursReport";
 import VolunteerInvitationReviews from "./VolunteerInvitationReviews";
@@ -41,6 +42,7 @@ import VolunteerPasswordForm from "./VolunteerPasswordForm";
 import VolunteerRegistrationWindow from "./VolunteerRegistrationWindow";
 import VolunteerRevokeReviewButton from "./VolunteerRevokeReviewButton";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
+import { renderSlots } from "./VolunteerSlots";
 import VolunteerStudentRequest from "./VolunteerStudentRequest";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 import VolunteerTodos from "./VolunteerTodos";
@@ -294,7 +296,7 @@ function TaskCard({
             <Dialog.Title>选择岗位</Dialog.Title>
             <Dialog.Description>每个岗位的时间和名额不同，请选择要报名的岗位。</Dialog.Description>
             <div className="school-position-choices" role="radiogroup" aria-label="岗位">
-              {task.positions.map((position) => {
+              {renderSlots(task.positions, task.allowRepeat, (position) => {
                 const full = position.claimed >= position.capacity;
                 const claimed = position.claimedByMe;
                 return (
@@ -1259,6 +1261,7 @@ export default function VolunteerDashboard() {
                   </form>
                 )}
                 <VolunteerPasswordForm />
+                {admin && <VolunteerHistory />}
                 {admin && <VolunteerBackups />}
                 {admin && <VolunteerUpdate />}
                 {admin && identity.data && (

@@ -21,6 +21,7 @@ import { localVolunteerTime, volunteerDuration } from "@/lib/volunteer-time";
 import type { ActivityDetail, ActivityInfo, ActivityParticipant } from "./VolunteerActivityTypes";
 import VolunteerDirectHours from "./VolunteerDirectHours";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
+import { renderSlots } from "./VolunteerSlots";
 import VolunteerStudentHours from "./VolunteerStudentHours";
 import VolunteerTaskComposer from "./VolunteerTaskComposer";
 
@@ -507,7 +508,7 @@ export default function VolunteerActivityDetail() {
                 <div className="school-activity-positions">
                   <p className="school-muted">活动时间以所选岗位为准，岗位时长即默认工时。</p>
                   <div className="school-positions">
-                    {(data.activity.positions ?? []).map((position) => (
+                    {renderSlots(data.activity.positions ?? [], data.activity.allowRepeat, (position) => (
                       <div className="school-position-row" key={position.id}>
                         <strong>{position.name}</strong>
                         <span className="school-position-time">

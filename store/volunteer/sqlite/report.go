@@ -46,7 +46,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 		CASE WHEN t.deleted_at IS NOT NULL AND e.status IN ('claimed','returned') THEN 'cancelled'
 			WHEN e.status='claimed' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>? THEN 'upcoming' ELSE e.status END,
 		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END,
-		COALESCE(batch.state,''),CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NULL THEN student.username ELSE COALESCE(h.student_number,'') END,
+		CASE WHEN ir.enrollment_id IS NOT NULL THEN 'archived' ELSE COALESCE(batch.state,'') END,CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NULL THEN student.username ELSE COALESCE(h.student_number,'') END,
 		COALESCE(d.volunteer_number,p.volunteer_number,''),e.review_revision,e.status IN ('approved','returned'),COALESCE(e.check_in,''),COALESCE(e.check_out,'')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id
@@ -55,6 +55,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
+		LEFT JOIN school_import_record ir ON ir.enrollment_id=e.id
 		LEFT JOIN school_hours_export_item item ON item.enrollment_id=e.id AND item.active=1
 		LEFT JOIN school_hours_export batch ON batch.id=item.export_id
 		WHERE NOT ? OR (e.status='approved' AND c.enrollment_id IS NOT NULL)

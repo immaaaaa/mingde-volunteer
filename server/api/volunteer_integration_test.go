@@ -704,4 +704,34 @@ func TestVolunteerWorkflow(t *testing.T) {
 			continue
 		}
 	}
+
+	t.Run("historical workbook", func(t *testing.T) {
+		var data bytes.Buffer
+		upload := multipart.NewWriter(&data)
+		file, err := upload.CreateFormFile("workbook", "history.xlsx")
+		require.NoError(t, err)
+		book := zip.NewWriter(file)
+		sheet, err := book.Create("xl/worksheets/sheet1.xml")
+		require.NoError(t, err)
+		_, err = io.WriteString(sheet, `<worksheet><sheetData><row r="2"><c r="B2"><v>义工号</v></c><c r="C2"><v>姓名</v></c><c r="D2"><v>项目名称</v></c><c r="J2"><v>证明人</v></c></row>
+ <row r="3"><c r="B3"><v>0000555555</v></c><c r="C3"><v>历史学生</v></c><c r="D3"><v>迎新</v></c><c r="E3"><v>2025/09/01</v></c><c r="F3"><v>09:00</v></c><c r="G3"><v>10:00</v></c><c r="H3"><v>1</v></c><c r="J3"><v>管理员</v></c></row></sheetData></worksheet>`)
+		require.NoError(t, err)
+		require.NoError(t, book.Close())
+		require.NoError(t, upload.Close())
+		post := func(query string, expected int) {
+			code, body := call("POST", "/api/volunteer/backups/history"+query, adminSession.AccessToken, upload.FormDataContentType(), bytes.NewReader(data.Bytes()))
+			require.Equal(t, expected, code, string(body))
+			if code == 200 {
+				require.Contains(t, string(body), `"Rows":1`)
+			}
+		}
+		post("", 200)
+		root := filepath.Join(p.Data, "backups")
+		require.NoError(t, os.Rename(root, root+".saved"))
+		require.NoError(t, os.WriteFile(root, []byte("blocked"), 0600))
+		post("?confirm=1", 500)
+		require.NoError(t, os.Remove(root))
+		require.NoError(t, os.Rename(root+".saved", root))
+		post("?confirm=1", 200)
+	})
 }

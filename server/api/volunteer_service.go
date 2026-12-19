@@ -114,6 +114,7 @@ func (s *APIService) NewVolunteerHandler(ctx context.Context, db school.Reposito
 	mux.HandleFunc("GET /api/volunteer/backups", service.listBackups)
 	mux.HandleFunc("POST /api/volunteer/backups", service.createBackup)
 	mux.HandleFunc("PUT /api/volunteer/backups/settings", service.backupSettings)
+	mux.HandleFunc("POST /api/volunteer/backups/history", service.importHistory)
 	mux.HandleFunc("POST /api/volunteer/backups/import", service.importBackup)
 	mux.HandleFunc("GET /api/volunteer/backups/{id}/preview", service.previewBackup)
 	mux.HandleFunc("GET /api/volunteer/backups/{id}/download", service.downloadBackup)

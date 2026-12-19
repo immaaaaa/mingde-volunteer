@@ -450,7 +450,7 @@ func (s *Store) ReviewInvitation(ctx context.Context, who school.Actor, taskID, 
 			if occupied {
 				return school.InvalidInput("学号已被其他账号使用，请联系管理员核对")
 			}
-			if err := registrationNumberAvailable(ctx, tx, input.StudentNumber, input.VolunteerNumber, 0); err != nil {
+			if err := registrationNumberAvailable(ctx, tx, input.StudentNumber, input.VolunteerNumber, "", 0); err != nil {
 				return err
 			}
 			user, err := s.users.CreateUserTx(ctx, tx, &store.User{Username: "external-" + strings.ToLower(rand.Text()), Nickname: input.Name, Role: store.RoleUser, RowStatus: store.Archived})

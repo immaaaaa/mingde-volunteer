@@ -69,6 +69,9 @@ var schemaV17 string
 //go:embed 018.sql
 var schemaV18 string
 
+//go:embed 019.sql
+var schemaV19 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -136,7 +139,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 }
 
 func schoolMigrations() []string {
-	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12, schemaV13, schemaV14, schemaV15, schemaV16, schemaV17, schemaV18}
+	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12, schemaV13, schemaV14, schemaV15, schemaV16, schemaV17, schemaV18, schemaV19}
 }
 
 func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {
@@ -203,7 +206,7 @@ func (s *Store) RegisterStudent(ctx context.Context, r school.Registration) (boo
 	r.VolunteerNumber, r.Phone = number, phone
 	automatic := false
 	err = s.transact(ctx, func(tx *sql.Tx) error {
-		if err := registrationNumberAvailable(ctx, tx, r.Username, number, 0); err != nil {
+		if err := registrationNumberAvailable(ctx, tx, r.Username, number, r.Name, 0); err != nil {
 			return err
 		}
 		result, err := tx.ExecContext(ctx, `INSERT INTO school_registration(username,name,class_name,password_hash,volunteer_number,phone)
@@ -285,7 +288,7 @@ func (s *Store) ReviewRegistration(ctx context.Context, who school.Actor, id int
 					return err
 				}
 			}
-			if err := registrationNumberAvailable(ctx, tx, r.Username, r.VolunteerNumber, id); err != nil {
+			if err := registrationNumberAvailable(ctx, tx, r.Username, r.VolunteerNumber, r.Name, id); err != nil {
 				return err
 			}
 			if err := s.approveStudent(ctx, tx, r); err != nil {

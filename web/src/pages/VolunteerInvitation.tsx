@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { SchoolGlass } from "@/components/SchoolGlass";
@@ -12,6 +11,7 @@ import { volunteerDuration } from "@/lib/volunteer-time";
 import type { ActivityInfo, ActivityPosition } from "./VolunteerActivityTypes";
 import VolunteerParticipationTimes, { participationDefaults } from "./VolunteerParticipationTimes";
 import VolunteerSignatureDialog from "./VolunteerSignatureDialog";
+import { renderSlots } from "./VolunteerSlots";
 
 interface InvitationForm {
   activity: ActivityInfo;
@@ -163,7 +163,7 @@ function InvitationFields({ token, form }: { token: string; form: InvitationForm
           <p className="school-muted">每个岗位的时间和名额不同，请选择一个岗位；岗位时长即本次工时。</p>
           {positions.length === 0 && <p className="school-muted">该活动暂无可选岗位，请联系老师。</p>}
           <div className="school-position-picker">
-            {positions.map((position) => {
+            {renderSlots(positions, form.activity.allowRepeat, (position) => {
               const full = position.claimed >= position.capacity;
               return (
                 <label
