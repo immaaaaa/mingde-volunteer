@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -104,7 +105,10 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 			previous = key
 		}
 		row++
-		fmt.Fprintf(&sheet, `<row r="%d" ht="42" customHeight="1">`, row)
+		// Column J fits roughly 20 Chinese characters per line across the merged rows.
+		lines := (utf8.RuneCountInString(entry.Description) + 19) / 20
+		height := min(409, max(42, (lines*20+groups[key].count-1)/groups[key].count))
+		fmt.Fprintf(&sheet, `<row r="%d" ht="%d" customHeight="1">`, row, height)
 		writeHoursCell(&sheet, row, 0, 2, entry.Number)
 		writeHoursCell(&sheet, row, 1, 2, entry.Name)
 		writeHoursCell(&sheet, row, 2, 2, entry.StudentNumber)
@@ -127,7 +131,7 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 		fmt.Fprintf(&sheet, `<c r="G%d" s="5"><v>%d.%d</v></c>`, row, hours/10, hours%10)
 		writeHoursCell(&sheet, row, 7, 2, entry.Phone)
 		if row == remarks[len(remarks)-1].first {
-			writeHoursCell(&sheet, row, 9, 2, entry.Description)
+			writeHoursCell(&sheet, row, 9, 7, entry.Description)
 		} else {
 			writeHoursCell(&sheet, row, 9, 2, "")
 		}

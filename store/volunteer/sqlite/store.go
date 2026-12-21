@@ -75,6 +75,9 @@ var schemaV19 string
 //go:embed 020.sql
 var schemaV20 string
 
+//go:embed 021.sql
+var schemaV21 string
+
 var _ school.Repository = (*Store)(nil)
 
 // Store holds the school schema and shares Memos' SQLite connection.
@@ -142,7 +145,7 @@ func Open(ctx context.Context, base *store.Store) (*Store, error) {
 }
 
 func schoolMigrations() []string {
-	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12, schemaV13, schemaV14, schemaV15, schemaV16, schemaV17, schemaV18, schemaV19, schemaV20}
+	return []string{schemaV1, schemaV2, schemaV3, schemaV4, schemaV5, schemaV6, schemaV7, schemaV8, schemaV9, schemaV10, schemaV11, schemaV12, schemaV13, schemaV14, schemaV15, schemaV16, schemaV17, schemaV18, schemaV19, schemaV20, schemaV21}
 }
 
 func (s *Store) transact(ctx context.Context, fn func(*sql.Tx) error) error {

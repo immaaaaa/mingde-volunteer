@@ -82,7 +82,7 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 			students[number] = id
 		}
 		for group, entries := range groups {
-			slices.SortFunc(entries, func(a, b school.HistoryRow) int { return a.Start.Compare(b.Start) })
+			slices.SortStableFunc(entries, func(a, b school.HistoryRow) int { return a.Start.Compare(b.Start) })
 			first := entries[0]
 			var teacher, count int
 			var role string
@@ -95,6 +95,8 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 			}
 			slots := map[string]int{}
 			firstSlot := map[string]string{}
+			var duties []string
+			seenDuty := map[string]bool{}
 			last := first.End
 			repeat := false
 			for _, r := range entries {
@@ -110,6 +112,13 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 				if r.Position != "" {
 					if _, exists := firstSlot[r.Position]; !exists {
 						firstSlot[r.Position] = slotName(r)
+						for _, part := range strings.FieldsFunc(r.Position, func(c rune) bool { return strings.ContainsRune("、及，,；;", c) }) {
+							duty := strings.TrimSpace(part)
+							if duty != "" && !seenDuty[duty] {
+								seenDuty[duty] = true
+								duties = append(duties, duty)
+							}
+						}
 					}
 					slots[slotName(r)]++
 				}
@@ -119,9 +128,13 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 				continue
 			}
 			start := first.Start.UTC().Format(time.RFC3339)
+			description := "历史工时导入"
+			if len(duties) > 0 {
+				description = strings.Join(duties, "、")
+			}
 			var task int
 			err = tx.QueryRowContext(ctx, `INSERT INTO school_task(teacher_id,publisher_role,title,description,location,starts_at,deadline,capacity,estimated_minutes,allow_repeat,participation_start,participation_end,positions_enabled)
- VALUES(?,?,?,'历史工时导入','原表未提供地点',?,?,?,?,?,?,?,?) RETURNING id`, teacher, role, first.Title, start, start, len(entries), first.Minutes, repeat, first.Start.Format(time.DateOnly), last.Format(time.DateOnly), len(slots) > 0).Scan(&task)
+ VALUES(?,?,?,?,'原表未提供地点',?,?,?,?,?,?,?,?) RETURNING id`, teacher, role, first.Title, description, start, start, len(entries), first.Minutes, repeat, first.Start.Format(time.DateOnly), last.Format(time.DateOnly), len(slots) > 0).Scan(&task)
 			if err != nil {
 				return err
 			}
