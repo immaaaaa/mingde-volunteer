@@ -94,6 +94,7 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 				return school.InvalidInput("证明人未唯一匹配教师或管理员：" + first.Witness)
 			}
 			slots := map[string]int{}
+			firstSlot := map[string]string{}
 			last := first.End
 			repeat := false
 			for _, r := range entries {
@@ -107,6 +108,9 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 					repeat = true
 				}
 				if r.Position != "" {
+					if _, exists := firstSlot[r.Position]; !exists {
+						firstSlot[r.Position] = slotName(r)
+					}
 					slots[slotName(r)]++
 				}
 			}
@@ -129,7 +133,11 @@ func (s *Store) ImportHistory(ctx context.Context, who school.Actor, rows []scho
 					name := slotName(r)
 					id, ok := positions[name]
 					if !ok {
-						err = tx.QueryRowContext(ctx, `INSERT INTO school_task_position(task_id,name,starts_at,ends_at,minutes,capacity,sort_order) VALUES(?,?,?,?,?,?,?) RETURNING id`, task, name, in, out, r.Minutes, slots[name], len(positions)).Scan(&id)
+						label := r.Position
+						if firstSlot[r.Position] != name {
+							label = name
+						}
+						err = tx.QueryRowContext(ctx, `INSERT INTO school_task_position(task_id,name,starts_at,ends_at,minutes,capacity,sort_order) VALUES(?,?,?,?,?,?,?) RETURNING id`, task, label, in, out, r.Minutes, slots[name], len(positions)).Scan(&id)
 						if err != nil {
 							return err
 						}

@@ -63,26 +63,33 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 		writeHoursCell(&sheet, 2, column, 1, label)
 	}
 	sheet.WriteString(`</row>`)
-	row, lastTask := 2, int32(0)
+	type projectKey struct {
+		taskID int32
+		title  string
+	}
+	var previous projectKey
+	row := 2
 	var images [][]byte
 	var groupRows []int
 	type rowRange struct{ first, last int }
 	var remarks []rowRange
 	zone := time.FixedZone("Asia/Shanghai", 8*60*60)
 	type groupSummary struct{ count, minutes int }
-	groups := make(map[int32]groupSummary)
+	groups := make(map[projectKey]groupSummary)
 	for _, entry := range entries {
-		group := groups[entry.TaskID]
+		key := projectKey{entry.TaskID, entry.Title}
+		group := groups[key]
 		group.count++
 		group.minutes += int(entry.Minutes)
-		groups[entry.TaskID] = group
+		groups[key] = group
 	}
 	for _, entry := range entries {
 		activity, err := time.Parse(time.RFC3339, entry.StartsAt)
 		if err != nil {
 			return nil, err
 		}
-		if entry.TaskID != lastTask {
+		key := projectKey{entry.TaskID, entry.Title}
+		if key != previous {
 			if len(remarks) > 0 {
 				remarks[len(remarks)-1].last = row
 			}
@@ -90,11 +97,11 @@ func monthlyAttendanceWorkbook(month time.Time, entries []school.MonthlyAttendan
 			groupRows = append(groupRows, row)
 			remarks = append(remarks, rowRange{first: row + 1})
 			fmt.Fprintf(&sheet, `<row r="%d" ht="26" customHeight="1">`, row)
-			group := groups[entry.TaskID]
+			group := groups[key]
 			writeHoursCell(&sheet, row, 0, 12, fmt.Sprintf("%s · 活动日期：%s · %d 人次 / %d.%d 小时",
 				entry.Title, activity.In(zone).Format("2006/01/02"), group.count, school.HourTenths(int32(group.minutes))/10, school.HourTenths(int32(group.minutes))%10))
 			sheet.WriteString(`</row>`)
-			lastTask = entry.TaskID
+			previous = key
 		}
 		row++
 		fmt.Fprintf(&sheet, `<row r="%d" ht="42" customHeight="1">`, row)

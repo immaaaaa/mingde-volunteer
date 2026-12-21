@@ -129,7 +129,7 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 	if who.Role != "teacher" && who.Role != "admin" {
 		return nil, school.ErrForbidden
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,t.title,t.description,t.location,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,t.estimated_minutes,
+	rows, err := s.db.QueryContext(ctx, `SELECT t.id,e.student_id,`+exportProject+` AS export_project,t.description,t.location,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,t.estimated_minutes,
 		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(NULLIF(u.nickname,''),u.username),
 		CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,COALESCE(p.phone,''),
 		COALESCE(e.check_in,''),COALESCE(e.check_out,''),c.minutes,e.signature
@@ -138,7 +138,9 @@ func (s *Store) MonthlyAttendance(ctx context.Context, who school.Actor, start, 
 		LEFT JOIN school_profile p ON p.user_id=u.id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
-		WHERE e.status='approved' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>=? AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END<? ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,e.id`,
+		LEFT JOIN school_task_position pos ON pos.id=e.position_id
+		LEFT JOIN school_import_record imported ON imported.enrollment_id=e.id
+		WHERE e.status='approved' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>=? AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END<? ORDER BY t.id,export_project,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,e.id`,
 		start.UTC().Format(time.RFC3339), end.UTC().Format(time.RFC3339))
 	if err != nil {
 		return nil, err

@@ -6,11 +6,9 @@ import (
 	"encoding/xml"
 	"io"
 	"math"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	school "github.com/usememos/memos/store/volunteer"
 )
@@ -118,7 +116,6 @@ func ReadHistory(data []byte) ([]school.HistoryRow, error) {
 	if !header || len(result) == 0 || len(result) > 10000 {
 		return nil, bad
 	}
-	groupProjects(result)
 	return result, nil
 }
 
@@ -134,6 +131,13 @@ func parseService(v [10]string) (school.HistoryRow, bool) {
 	num, e := school.NormalizeVolunteerNumber(v[1])
 	if e != nil || r.Name == "" || r.Project == "" || r.Witness == "" {
 		return r, false
+	}
+	if title, position, ok := strings.Cut(r.Project, "-"); ok {
+		r.Title, r.Position = strings.TrimSpace(title), strings.TrimSpace(position)
+		if r.Title == "" || r.Position == "" {
+			return r, false
+		}
+		r.Project = r.Title + "-" + r.Position
 	}
 	r.Number = num
 	zone := time.FixedZone("CST", 8*3600)
@@ -161,33 +165,4 @@ func parseService(v [10]string) (school.HistoryRow, bool) {
 	hours, e := strconv.ParseFloat(v[7], 64)
 	r.Minutes = b - a
 	return r, e == nil && r.Minutes > 0 && math.Abs(hours*60-float64(r.Minutes)) < 0.01
-}
-
-func groupProjects(rows []school.HistoryRow) {
-	stage := regexp.MustCompile(`^(.+?(?:第[一二三四五六七八九十0-9]+[场期轮]|半决赛|总决赛|初赛|复赛))(.+)$`)
-	event := regexp.MustCompile(`^(.+?(?:运动会|志愿服务|活动|讲座|晚会|比赛|大赛|培训|迎新|宣讲会))(.+)$`)
-	first := map[string]string{}
-	multiple := map[string]bool{}
-	for i := range rows {
-		r := &rows[i]
-		match := stage.FindStringSubmatch(r.Project)
-		if match == nil {
-			match = event.FindStringSubmatch(r.Project)
-		}
-		if match == nil || utf8.RuneCountInString(match[1]) < 3 {
-			continue
-		}
-		r.Title, r.Position = match[1], match[2]
-		key := r.Start.Format("2006-01") + r.Title
-		if prev, ok := first[key]; ok && prev != r.Position {
-			multiple[key] = true
-		}
-		first[key] = r.Position
-	}
-	for i := range rows {
-		r := &rows[i]
-		if !multiple[r.Start.Format("2006-01")+r.Title] {
-			r.Title, r.Position = r.Project, ""
-		}
-	}
 }

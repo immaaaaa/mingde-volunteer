@@ -74,3 +74,26 @@ func TestHistoryWorkbooks(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 287, again.Skipped)
 }
+
+func TestHistoryProjectPositions(t *testing.T) {
+	s, admin, db := historyWorkbookFixture(t)
+	ctx := t.Context()
+	var input []school.HistoryRow
+	for i, project := range []string{"迎新-引导-A区", "迎新 - 签到"} {
+		row, ok := parseService([10]string{1: []string{"0000012345", "0000012346"}[i], 2: "同学", 3: project, 4: "2026/10/01", 5: "09:00", 6: "10:00", 7: "1", 9: "root"})
+		require.True(t, ok)
+		input = append(input, row)
+	}
+	result, err := s.ImportHistory(ctx, admin, input, true)
+	require.NoError(t, err)
+	require.Len(t, result.Activities, 1)
+	var count int
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM school_task_position p JOIN school_task t ON t.id=p.task_id WHERE t.title='迎新' AND p.name IN ('引导-A区','签到')").Scan(&count))
+	require.Equal(t, 2, count)
+	b, err := CreateHoursExport(ctx, s, admin, ExportRequest{Month: "2026-10"})
+	require.NoError(t, err)
+	_, rows, err := s.HoursExportDownload(ctx, admin, b.ID)
+	require.NoError(t, err)
+	require.Len(t, rows, 2)
+	require.ElementsMatch(t, []string{"迎新-引导-A区", "迎新-签到"}, []string{rows[0].Project, rows[1].Project})
+}

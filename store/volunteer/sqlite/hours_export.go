@@ -10,6 +10,11 @@ import (
 	school "github.com/usememos/memos/store/volunteer"
 )
 
+// Imported positions may carry a time suffix to distinguish shifts within one task.
+const exportProject = `CASE WHEN pos.id IS NULL THEN t.title
+	WHEN imported.enrollment_id IS NOT NULL THEN imported.project
+	ELSE t.title || '-' || pos.name END`
+
 const hoursExportColumns = "id,start_date,end_date,proof_by,entered_by,created_at,record_count,student_count,hour_tenths,state,changed_at,COALESCE(task_id,0),task_title,month,invalidated_at"
 
 func hoursExportFields(b *school.HoursExport) []any {
@@ -72,19 +77,21 @@ func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportSc
 		args = []any{scope.TaskID}
 	}
 	if scope.Month == "" {
-		where += ` AND NOT EXISTS (SELECT 1 FROM school_import_record ir WHERE ir.enrollment_id=e.id)
+		where += ` AND imported.enrollment_id IS NULL
 			AND NOT EXISTS (SELECT 1 FROM school_hours_export_item i WHERE i.enrollment_id=e.id AND i.active=1)`
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT e.id,e.student_id,t.id,COALESCE(NULLIF(u.nickname,''),u.username),
 		COALESCE(d.volunteer_number,p.volunteer_number,''),CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,
-		t.title,t.description,t.location,COALESCE(p.phone,''),CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature,CASE WHEN t.publisher_role='admin' THEN '李伯威' ELSE COALESCE(NULLIF(publisher.nickname,''),publisher.username) END
+		`+exportProject+` AS export_project,t.description,t.location,COALESCE(p.phone,''),CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature,CASE WHEN t.publisher_role='admin' THEN '李伯威' ELSE COALESCE(NULLIF(publisher.nickname,''),publisher.username) END
 		FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
 		JOIN school_task t ON t.id=e.task_id JOIN user publisher ON publisher.id=t.teacher_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
+		LEFT JOIN school_task_position pos ON pos.id=e.position_id
+		LEFT JOIN school_import_record imported ON imported.enrollment_id=e.id
 		WHERE e.status='approved' AND `+where+`
-		ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,p.volunteer_number,u.id,e.id`, args...)
+		ORDER BY t.id,export_project,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,p.volunteer_number,u.id,e.id`, args...)
 	if err != nil {
 		return nil, err
 	}
