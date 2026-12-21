@@ -124,7 +124,7 @@ pnpm --dir web test
 go test ./server/api -run TestVolunteerWorkflow -v
 ```
 
-## 备份和恢复
+## 备份和恢复  
 
 默认数据目录是 `data/`。SQLite 保存账号、手机号、签名、任务、工时、头像和校园图标。活动证明照片写入同目录下的 `proofs/`，任务图片和音频写入 `task-files/`，文件与数据库记录关联。证明文件由鉴权接口提供。
 
