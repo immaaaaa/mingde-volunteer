@@ -497,7 +497,8 @@ func TestVolunteerWorkflow(t *testing.T) {
 	expect(200, "VolunteerService/ArchiveHoursExport", teacher, batchID)
 	require.Contains(t, string(expect(200, "VolunteerService/GetHoursRecords", teacher, map[string]any{})), `"exportState":"archived"`)
 	expect(400, "VolunteerService/CreateHoursExport", teacher, month)
-	expect(200, "VolunteerService/RestoreHoursExport", teacher, batchID)
+	expect(403, "VolunteerService/RestoreHoursExport", teacher, batchID)
+	expect(200, "VolunteerService/RestoreHoursExport", admin, batchID)
 	require.NotContains(t, string(expect(200, "VolunteerService/GetHoursRecords", teacher, map[string]any{})), `"exportState":"archived"`)
 	activity := map[string]int{"taskId": 3}
 	activityBatch := expect(200, "VolunteerService/CreateHoursExport", teacher, activity)
@@ -603,10 +604,11 @@ func TestVolunteerWorkflow(t *testing.T) {
 	importedBatch := map[string]int{"exportId": 4}
 	expect(200, "VolunteerService/ArchiveHoursExport", teacher, importedBatch)
 	require.Contains(t, string(expect(200, "VolunteerService/ListHoursExports", teacher, map[string]any{})), `"restoreUntil"`)
-	expect(200, revoke, reviewer, delegatedDecision)
+	expect(403, revoke, reviewer, delegatedDecision)
+	expect(200, revoke, admin, delegatedDecision)
 	status, _ = call("GET", delegatedProof, reviewer, "", nil)
 	require.Equal(t, 200, status)
-	expect(200, "VolunteerService/ReviewCompletion", reviewer, map[string]any{"enrollmentId": 2, "approve": true})
+	expect(200, "VolunteerService/ReviewCompletion", admin, map[string]any{"enrollmentId": 2, "approve": true})
 	expect(400, "VolunteerService/CreateHoursExport", teacher, map[string]int{"taskId": 2})
 
 	// Expired batches remain archived and their original workbook is downloadable.
@@ -618,8 +620,9 @@ func TestVolunteerWorkflow(t *testing.T) {
 	status, _ = call("GET", "/api/volunteer/hours-exports/4", teacher, "", nil)
 	require.Equal(t, 200, status)
 	expect(200, revoke, admin, map[string]int{"enrollmentId": 2, "reviewRevision": 2})
-	expect(200, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 2, "reason": "测试退回"})
-	expect(200, revoke, reviewer, map[string]int{"enrollmentId": 2, "reviewRevision": 3})
+	expect(403, "VolunteerService/ReviewCompletion", teacher, map[string]any{"enrollmentId": 2, "reason": "测试退回"})
+	expect(200, "VolunteerService/ReviewCompletion", admin, map[string]any{"enrollmentId": 2, "reason": "测试退回"})
+	expect(200, revoke, admin, map[string]int{"enrollmentId": 2, "reviewRevision": 3})
 
 	var approvals, returned int
 	require.NoError(t, db.QueryRowContext(ctx, `SELECT SUM(status='approved'), SUM(status='returned')

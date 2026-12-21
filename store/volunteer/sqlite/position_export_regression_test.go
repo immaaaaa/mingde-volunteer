@@ -14,7 +14,7 @@ func TestPositionChangesInvalidateExports(t *testing.T) {
 	for _, operation := range []string{"edit-position", "move-position", "delete-participant"} {
 		for _, batchState := range []string{"pending", "archived"} {
 			t.Run(operation+"/"+batchState, func(t *testing.T) {
-				s, base, _, teacher, student := schoolChangesFixture(t)
+				s, base, admin, teacher, student := schoolChangesFixture(t)
 				ctx := t.Context()
 				task := school.Task{Title: "audit", Description: "audit", Location: "school", Deadline: "2030-04-30T00:00:00Z", PositionsEnabled: true,
 					Positions: []school.TaskPosition{{Name: "slot", StartsAt: "2030-05-01T01:00:00Z", EndsAt: "2030-05-01T03:00:00Z", Capacity: 5}}}
@@ -47,6 +47,26 @@ func TestPositionChangesInvalidateExports(t *testing.T) {
 				require.NoError(t, err)
 				_, err = s.db.ExecContext(ctx, "UPDATE school_hours_export SET state=? WHERE id=999", batchState)
 				require.NoError(t, err)
+				if batchState == "archived" {
+					require.False(t, findTask(t, s, teacher, taskID).CanEdit)
+					require.True(t, findTask(t, s, admin, taskID).CanEdit)
+					_, err = s.SaveTask(ctx, teacher, task, nil, nil)
+					require.ErrorIs(t, err, school.ErrForbidden)
+					require.ErrorIs(t, s.DeleteTask(ctx, teacher, taskID), school.ErrForbidden)
+					require.ErrorIs(t, s.SetTaskHidden(ctx, teacher, taskID, true), school.ErrForbidden)
+					_, err = s.DeleteParticipant(ctx, teacher, taskID, "enrollment", enrollmentID)
+					require.ErrorIs(t, err, school.ErrForbidden)
+					detail, err := s.ActivityDetail(ctx, teacher, taskID)
+					require.NoError(t, err)
+					require.False(t, detail.Records[0].CanEdit)
+					require.ErrorIs(t, s.SetAttendance(ctx, teacher, enrollmentID, "2030-05-01T01:00:00Z", "2030-05-01T03:00:00Z"), school.ErrForbidden)
+					records, err := s.HoursRecords(ctx, teacher, true)
+					require.NoError(t, err)
+					require.Len(t, records, 2)
+					require.False(t, records[0].CanRevokeReview)
+					require.ErrorIs(t, s.EditParticipantTimes(ctx, teacher, taskID, "enrollment", enrollmentID, school.ParticipantTimeEdit{Minutes: 120}), school.ErrForbidden)
+					teacher = admin
+				}
 				if operation != "delete-participant" {
 					expectedMinutes := 60
 					task.Positions[0].EndsAt = "2030-05-01T02:00:00Z"

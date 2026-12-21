@@ -26,6 +26,10 @@ func (s *Store) EditParticipantTimes(ctx context.Context, who school.Actor, task
 		var minutes, revision int32
 		switch kind {
 		case "enrollment":
+
+			if err := checkRecordEdit(ctx, tx, who, id); err != nil {
+				return err
+			}
 			err = tx.QueryRowContext(ctx, `SELECT COALESCE(e.check_in,t.starts_at),COALESCE(e.check_out,''),COALESCE(c.minutes,e.requested_minutes,t.estimated_minutes),e.status,e.review_revision
 				FROM school_enrollment e JOIN school_task t ON t.id=e.task_id LEFT JOIN school_credit c ON c.enrollment_id=e.id WHERE e.task_id=? AND e.id=?`, taskID, id).Scan(&checkIn, &checkOut, &minutes, &state, &revision)
 		case "invitation":

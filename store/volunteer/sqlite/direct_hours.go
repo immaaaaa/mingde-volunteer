@@ -182,6 +182,11 @@ func (s *Store) recordHoursBatch(ctx context.Context, who school.Actor, batch *s
 				if item.Choice != "replace" || revision != item.Revision || status != item.ExpectedStatus {
 					return school.InvalidInput("学生记录已变化，请刷新并重新选择")
 				}
+				if status != "approved" {
+					if err := checkRecordEdit(ctx, tx, who, id); err != nil {
+						return err
+					}
+				}
 				if status == "approved" {
 					if _, err := tx.ExecContext(ctx, "UPDATE school_enrollment SET position_id=NULLIF(?,0) WHERE id=?", item.PositionID, id); err != nil {
 						return err

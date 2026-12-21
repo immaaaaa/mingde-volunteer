@@ -68,7 +68,8 @@ export default function VolunteerHourRecordTable({
           </thead>
           <tbody>
             {records.map((record) => {
-              const expandable = approved && run;
+              const locked = record.exportState === "archived" && !record.canRevokeReview && dashboard?.role !== "admin";
+              const expandable = approved && run && !locked;
               const expanded = expandedId === record.enrollmentId;
               function toggle() {
                 setExpandedId(expanded ? undefined : record.enrollmentId);
@@ -135,7 +136,7 @@ export default function VolunteerHourRecordTable({
                   <td data-label="批准工时">{record.status === "approved" ? formatHourTenths(record.approvedHourTenths) : "—"}</td>
                   {showActions && (
                     <td className={expandable ? "school-record-options" : undefined}>
-                      {(!expandable || expanded) && (
+                      {!locked && (!expandable || expanded) && (
                         <div className="school-record-actions">
                           {record.status === "approved" && <VolunteerAdjustHoursButton record={record} run={run} />}
                           {record.canRevokeReview && (

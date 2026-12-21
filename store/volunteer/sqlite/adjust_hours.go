@@ -41,6 +41,10 @@ func (s *Store) changeAward(ctx context.Context, who school.Actor, id, revision,
 
 // changeAwardTx preserves the enrollment and invalidates exports within the caller's transaction.
 func changeAwardTx(ctx context.Context, tx *sql.Tx, who school.Actor, id, revision, minutes int32, reason string, aligned bool, checkIn, checkOut string) error {
+	if err := checkRecordEdit(ctx, tx, who, id); err != nil {
+		return err
+	}
+
 	var oldMinutes int32
 	err := tx.QueryRowContext(ctx, `SELECT c.minutes FROM school_credit c JOIN school_enrollment e ON e.id=c.enrollment_id
 			WHERE e.id=? AND e.status='approved' AND e.review_revision=?`, id, revision).Scan(&oldMinutes)

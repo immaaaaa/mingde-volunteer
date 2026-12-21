@@ -14,6 +14,10 @@ func (s *Store) RevokeReview(ctx context.Context, who school.Actor, enrollmentID
 		return school.ErrInvalid
 	}
 	return s.transact(ctx, func(tx *sql.Tx) error {
+		if err := checkRecordEdit(ctx, tx, who, enrollmentID); err != nil {
+			return err
+		}
+
 		var studentID, delegateID, revision, enteredBy int32
 		var status string
 		err := tx.QueryRowContext(ctx, `SELECT e.student_id,COALESCE(t.reviewer_student_id,0),e.status,e.review_revision,COALESCE(e.entered_by,0)

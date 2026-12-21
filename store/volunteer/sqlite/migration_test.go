@@ -177,7 +177,8 @@ func TestHiddenTasksPreserveEnrollmentAndBlockNewClaims(t *testing.T) {
 	require.NoError(t, err)
 	_, err = s.db.ExecContext(ctx, "INSERT INTO school_hours_export_item VALUES (2,?,1)", enrollments[0].ID)
 	require.NoError(t, err)
-	require.NoError(t, s.AdjustHours(ctx, teacherActor, enrollments[0].ID, records[0].ReviewRevision+1, 180, "补充服务"))
+	require.ErrorIs(t, s.AdjustHours(ctx, teacherActor, enrollments[0].ID, records[0].ReviewRevision+1, 180, "补充服务"), school.ErrForbidden)
+	require.NoError(t, s.AdjustHours(ctx, school.Actor{ID: teacher.ID, Role: "admin"}, enrollments[0].ID, records[0].ReviewRevision+1, 180, "补充服务"))
 	require.NoError(t, s.db.QueryRowContext(ctx, "SELECT state,invalidated_at FROM school_hours_export WHERE id=2").Scan(&state, &invalidated))
 	require.Equal(t, "archived", state)
 	require.NotEmpty(t, invalidated)
@@ -277,6 +278,8 @@ func TestOpenPreservesArchivedExportWhenLegacyApprovalIsRevoked(t *testing.T) {
 	s, err := Open(ctx, base)
 	require.NoError(t, err)
 	who := school.Actor{ID: teacher.ID, Role: "teacher"}
+	require.ErrorIs(t, s.RevokeReview(ctx, who, 1, 0), school.ErrForbidden)
+	who.Role = "admin"
 	require.NoError(t, s.RevokeReview(ctx, who, 1, 0))
 	archive, rows, err := s.HoursExportDownload(ctx, who, 1)
 	require.NoError(t, err)

@@ -23,7 +23,7 @@ func (s *Store) SaveTask(ctx context.Context, who school.Actor, task school.Task
 			var claimed int32
 			err := tx.QueryRowContext(ctx, `SELECT t.starts_at,t.deadline,t.participation_start,t.participation_end,t.positions_enabled,
 				(SELECT COUNT(DISTINCT student_id) FROM school_enrollment e WHERE e.task_id=t.id)
-				FROM school_task t WHERE t.id=? AND (t.teacher_id=? OR ?='admin') AND t.deleted_at IS NULL`, task.ID, who.ID, who.Role).
+				FROM school_task t WHERE t.id=? AND ((t.teacher_id=? AND t.id NOT IN (`+archivedTasks+`)) OR ?='admin') AND t.deleted_at IS NULL`, task.ID, who.ID, who.Role).
 				Scan(&original.StartsAt, &original.Deadline, &original.ParticipationStart, &original.ParticipationEnd, &original.PositionsEnabled, &claimed)
 			if errors.Is(err, sql.ErrNoRows) {
 				return school.ErrForbidden
@@ -319,7 +319,7 @@ func (s *Store) SetTaskHidden(ctx context.Context, who school.Actor, id int32, h
 	if who.Role != "teacher" && who.Role != "admin" {
 		return school.ErrForbidden
 	}
-	result, err := s.db.ExecContext(ctx, "UPDATE school_task SET hidden=? WHERE id=? AND deleted_at IS NULL AND (teacher_id=? OR ?='admin')", hidden, id, who.ID, who.Role)
+	result, err := s.db.ExecContext(ctx, `UPDATE school_task SET hidden=? WHERE id=? AND deleted_at IS NULL AND ((teacher_id=? AND id NOT IN (`+archivedTasks+`)) OR ?='admin')`, hidden, id, who.ID, who.Role)
 	err = changed(result, err)
 	if errors.Is(err, school.ErrConflict) {
 		return school.ErrForbidden
@@ -332,7 +332,7 @@ func (s *Store) DeleteTask(ctx context.Context, who school.Actor, id int32) erro
 	if who.Role != "teacher" && who.Role != "admin" {
 		return school.ErrForbidden
 	}
-	row, err := s.db.ExecContext(ctx, "UPDATE school_task SET deleted_at=? WHERE id=? AND (teacher_id=? OR ?='admin') AND deleted_at IS NULL", now(), id, who.ID, who.Role)
+	row, err := s.db.ExecContext(ctx, `UPDATE school_task SET deleted_at=? WHERE id=? AND ((teacher_id=? AND id NOT IN (`+archivedTasks+`)) OR ?='admin') AND deleted_at IS NULL`, now(), id, who.ID, who.Role)
 	err = changed(row, err)
 	if errors.Is(err, school.ErrConflict) {
 		return school.ErrForbidden

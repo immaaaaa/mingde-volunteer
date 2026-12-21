@@ -54,6 +54,10 @@ func (s *Store) SetAttendanceBatch(ctx context.Context, who school.Actor, ids []
 				return school.ErrInvalid
 			}
 			seen[id] = true
+			if err := checkRecordEdit(ctx, tx, who, id); err != nil {
+				return err
+			}
+
 			var start string
 			var currentTask int32
 			err := tx.QueryRowContext(ctx, `SELECT t.id,t.starts_at FROM school_enrollment e JOIN school_task t ON t.id=e.task_id

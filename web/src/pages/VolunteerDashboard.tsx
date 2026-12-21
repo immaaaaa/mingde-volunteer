@@ -207,7 +207,7 @@ function TaskCard({
           </div>
         )}
       </dl>
-      {canExport && (
+      {canExport && task.canEdit && (
         <div className="school-actions">
           <SchoolButton
             variant="ghost"
@@ -220,16 +220,12 @@ function TaskCard({
           >
             {task.hidden ? "显示到广场" : "在广场隐藏"}
           </SchoolButton>
-          {task.canEdit && (
-            <>
-              <SchoolButton variant="ghost" onClick={() => setEditing(true)}>
-                修改任务
-              </SchoolButton>
-              <SchoolButton variant="ghost" onClick={() => setDeleting(true)}>
-                删除任务
-              </SchoolButton>
-            </>
-          )}
+          <SchoolButton variant="ghost" onClick={() => setEditing(true)}>
+            修改任务
+          </SchoolButton>
+          <SchoolButton variant="ghost" onClick={() => setDeleting(true)}>
+            删除任务
+          </SchoolButton>
         </div>
       )}
       {task.canEdit && (
@@ -779,6 +775,7 @@ export default function VolunteerDashboard() {
         queryClient.invalidateQueries({ queryKey: volunteerAccountsKey }),
         queryClient.invalidateQueries({ queryKey: volunteerHoursKey }),
         queryClient.invalidateQueries({ queryKey: volunteerReviewerCandidatesKey }),
+        queryClient.invalidateQueries({ queryKey: ["volunteer-activity"] }),
         queryClient.invalidateQueries({ queryKey: volunteerActivityReviewsKey }),
       ]);
       setNotice({ message, error: false });
@@ -1162,7 +1159,7 @@ export default function VolunteerDashboard() {
                 run={run}
               />
             )}
-            {tab === "exports" && (admin || teacher) && <VolunteerHoursExports run={run} dateFormatter={dateFormatter} />}
+            {tab === "exports" && (admin || teacher) && <VolunteerHoursExports admin={admin} run={run} dateFormatter={dateFormatter} />}
             {tab === "accounts" && (admin || teacher) && (
               <>
                 <div className="school-grid">

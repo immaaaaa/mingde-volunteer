@@ -435,7 +435,7 @@ export default function VolunteerActivityDetail() {
               <SchoolGlass />
               <div className="school-activity-info-heading">
                 <h2>活动信息</h2>
-                {task && canManageVisibility && (
+                {task?.canEdit && canManageVisibility && (
                   <div className="school-activity-management">
                     <SchoolButton
                       variant="ghost"
@@ -450,16 +450,12 @@ export default function VolunteerActivityDetail() {
                     >
                       {task.hidden ? "显示" : "隐藏"}
                     </SchoolButton>
-                    {task.canEdit && (
-                      <>
-                        <SchoolButton variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
-                          修改
-                        </SchoolButton>
-                        <SchoolButton variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
-                          删除
-                        </SchoolButton>
-                      </>
-                    )}
+                    <SchoolButton variant="ghost" disabled={busy} onClick={() => setEditingActivity(true)}>
+                      修改
+                    </SchoolButton>
+                    <SchoolButton variant="ghost" disabled={busy} onClick={() => setDeletingActivity(true)}>
+                      删除
+                    </SchoolButton>
                   </div>
                 )}
               </div>

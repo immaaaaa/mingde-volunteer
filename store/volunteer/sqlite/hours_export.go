@@ -15,6 +15,26 @@ const exportProject = `CASE WHEN pos.id IS NULL THEN t.title
 	WHEN imported.enrollment_id IS NOT NULL THEN imported.project
 	ELSE t.title || '-' || pos.name END`
 
+// Only active, confirmed batches lock edits. Restoring one of several batches must not unlock the others.
+const archivedRecords = `SELECT i.enrollment_id FROM school_hours_export_item i
+	JOIN school_hours_export b ON b.id=i.export_id WHERE i.active=1 AND b.state='archived'`
+
+const archivedTasks = `SELECT task_id FROM school_enrollment WHERE id IN (` + archivedRecords + `)`
+
+func checkRecordEdit(ctx context.Context, tx *sql.Tx, who school.Actor, id int32) error {
+	if who.Role == "admin" {
+		return nil
+	}
+	var locked bool
+	if err := tx.QueryRowContext(ctx, `SELECT ? IN (`+archivedRecords+`)`, id).Scan(&locked); err != nil {
+		return err
+	}
+	if locked {
+		return school.ErrForbidden
+	}
+	return nil
+}
+
 const hoursExportColumns = "id,start_date,end_date,proof_by,entered_by,created_at,record_count,student_count,hour_tenths,state,changed_at,COALESCE(task_id,0),task_title,month,invalidated_at"
 
 func hoursExportFields(b *school.HoursExport) []any {
@@ -185,6 +205,9 @@ func (s *Store) RestoreHoursExport(ctx context.Context, who school.Actor, id int
 		}
 		current := time.Now().UTC()
 		if state == "archived" {
+			if who.Role != "admin" {
+				return school.ErrForbidden
+			}
 			deadline, err := school.HoursArchiveDeadline(changedAt)
 			if err != nil {
 				return err

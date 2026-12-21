@@ -499,12 +499,15 @@ export default function VolunteerDirectHours({
             </Dialog.Description>
             {conflicts.map((row) => {
               const record = existing(row.id);
+              const locked = record?.exportState === "archived" && !record.canRevokeReview && dashboard?.role !== "admin";
               return (
                 <fieldset key={row.id}>
                   <legend>
                     {record?.studentName} · 当前状态：{record && (conflictStatuses[record.status] ?? record.status)}
                   </legend>
-                  {record?.exportState === "archived" && <p className="school-muted">该记录已归档，调整后请核对原归档材料。</p>}
+                  {record?.exportState === "archived" && (
+                    <p className="school-muted">{locked ? "该记录已归档，仅管理员可修改。" : "该记录已归档，调整后请核对原归档材料。"}</p>
+                  )}
                   <label className="school-choice">
                     <input
                       type="radio"
@@ -514,15 +517,17 @@ export default function VolunteerDirectHours({
                     />
                     保留原记录
                   </label>
-                  <label className="school-choice">
-                    <input
-                      type="radio"
-                      name={`conflict-${row.id}`}
-                      checked={row.choice === "replace"}
-                      onChange={() => update(row.id, { choice: "replace" })}
-                    />
-                    {record?.status === "approved" ? "按本次填写调整原记录" : "使用本次录入并批准"}
-                  </label>
+                  {!locked && (
+                    <label className="school-choice">
+                      <input
+                        type="radio"
+                        name={`conflict-${row.id}`}
+                        checked={row.choice === "replace"}
+                        onChange={() => update(row.id, { choice: "replace" })}
+                      />
+                      {record?.status === "approved" ? "按本次填写调整原记录" : "使用本次录入并批准"}
+                    </label>
+                  )}
                 </fieldset>
               );
             })}

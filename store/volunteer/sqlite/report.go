@@ -47,7 +47,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 			WHEN e.status='claimed' AND CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END>? THEN 'upcoming' ELSE e.status END,
 		t.estimated_minutes,COALESCE(c.minutes,0),CASE WHEN c.enrollment_id IS NOT NULL THEN COALESCE(e.reviewed_at,'') ELSE '' END,
 		CASE WHEN ir.enrollment_id IS NOT NULL THEN 'archived' ELSE COALESCE(batch.state,'') END,CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NULL THEN student.username ELSE COALESCE(h.student_number,'') END,
-		COALESCE(d.volunteer_number,p.volunteer_number,''),e.review_revision,e.status IN ('approved','returned'),COALESCE(e.check_in,''),COALESCE(e.check_out,'')
+		COALESCE(d.volunteer_number,p.volunteer_number,''),e.review_revision,(e.status IN ('approved','returned') AND (?='admin' OR e.id NOT IN (`+archivedRecords+`))),COALESCE(e.check_in,''),COALESCE(e.check_out,'')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id
 		JOIN user student ON student.id=e.student_id
 		JOIN user teacher ON teacher.id=t.teacher_id
@@ -61,7 +61,7 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 			WHERE i.enrollment_id=e.id AND i.active=1 ORDER BY (b.state='archived') DESC,i.export_id DESC LIMIT 1
 		)
 		WHERE NOT ? OR (e.status='approved' AND c.enrollment_id IS NOT NULL)
-		ORDER BY CASE WHEN ? THEN e.reviewed_at ELSE CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END END DESC, e.id DESC`, now(), approvedOnly, approvedOnly)
+		ORDER BY CASE WHEN ? THEN e.reviewed_at ELSE CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END END DESC, e.id DESC`, now(), who.Role, approvedOnly, approvedOnly)
 	if err != nil {
 		return nil, err
 	}

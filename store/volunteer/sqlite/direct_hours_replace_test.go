@@ -14,7 +14,7 @@ func TestDirectImportAdjustsApprovedRecordWithoutDuplicatingCredit(t *testing.T)
 			s, _, admin, teacher, student := schoolChangesFixture(t)
 			ctx := t.Context()
 			who := teacher
-			if state == "pending" {
+			if state == "archived" {
 				who = admin
 			}
 			result, err := s.ImportHours(ctx, teacher, school.DirectHoursBatch{Title: "原活动", Description: "原活动说明", StartsAt: "2099-01-02T00:00:00Z", EstimatedMinutes: 60, Entries: []school.DirectHoursEntry{{StudentID: student.ID, Minutes: 60}}})
@@ -30,6 +30,10 @@ func TestDirectImportAdjustsApprovedRecordWithoutDuplicatingCredit(t *testing.T)
 			require.NoError(t, err)
 			entry := school.DirectHoursEntry{StudentID: student.ID, Minutes: 125, Revision: revision, ExpectedStatus: "approved", Choice: "replace", CheckIn: "2099-01-02T00:05:00Z", CheckOut: "2099-01-02T02:10:00Z"}
 			batch := school.DirectHoursBatch{TaskID: result.TaskID, Entries: []school.DirectHoursEntry{entry}}
+			if state == "archived" {
+				_, err = s.ImportHours(ctx, teacher, batch)
+				require.ErrorIs(t, err, school.ErrForbidden)
+			}
 			updated, err := s.ImportHours(ctx, who, batch)
 			require.NoError(t, err)
 			require.Empty(t, updated.Failed)

@@ -37,7 +37,15 @@ function downloadMaterial(batch: VolunteerHoursExport, kind: string) {
   return downloadSchoolFile(`hours-exports/${batch.id}/package?file=${kind}`, `${batch.month}_${names[kind]}`);
 }
 
-export default function VolunteerHoursExports({ run, dateFormatter }: { run: VolunteerAction; dateFormatter: Intl.DateTimeFormat }) {
+export default function VolunteerHoursExports({
+  admin,
+  run,
+  dateFormatter,
+}: {
+  admin: boolean;
+  run: VolunteerAction;
+  dateFormatter: Intl.DateTimeFormat;
+}) {
   const { data, error } = useVolunteerHoursExports();
   const [month, setMonth] = useState(() => beijingMonth(new Date()));
   const [confirmation, setConfirmation] = useState<{ batch: VolunteerHoursExport; archive: boolean }>();
@@ -147,7 +155,9 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                   {batch.state === "archived" && (
                     <p className="mu-body text-mu-text-secondary">
                       归档时间 {dateFormatter.format(new Date(batch.changedAt))} ·{" "}
-                      {canRestore(batch) ? `可恢复至 ${dateFormatter.format(new Date(batch.restoreUntil))}（北京时间）` : "已超过恢复期限"}
+                      {canRestore(batch)
+                        ? `管理员可恢复至 ${dateFormatter.format(new Date(batch.restoreUntil))}（北京时间）`
+                        : "已超过恢复期限"}
                     </p>
                   )}
                   {batch.invalidatedAt && (
@@ -179,7 +189,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
                         确认已导入并归档
                       </SchoolButton>
                     )}
-                    {(batch.state === "pending" || (showRecycle && canRestore(batch))) && (
+                    {(batch.state === "pending" || (admin && showRecycle && canRestore(batch))) && (
                       <SchoolButton variant="ghost" onClick={() => setConfirmation({ batch, archive: false })}>
                         {batch.state === "pending" ? "取消批次" : "恢复工时"}
                       </SchoolButton>
@@ -223,7 +233,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
           }
           description={
             confirmation.archive
-              ? "请在外部系统导入成功后确认。归档后，这批工时可在回收站恢复，恢复期限为 7 天。"
+              ? "确认归档后，只有管理员能修改本批记录和关联活动信息。管理员可在 7 天内恢复批次。"
               : confirmation.batch.state === "pending"
                 ? "取消不影响月度全量导出。"
                 : "恢复不影响月度全量导出。请避免重复登记。"

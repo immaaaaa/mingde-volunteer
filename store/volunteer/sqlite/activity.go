@@ -130,7 +130,7 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 		CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,
 		COALESCE(d.volunteer_number,p.volunteer_number,''),COALESCE(p.phone,''),COALESCE(e.check_in,t.starts_at),
 		COALESCE(e.check_out,''),COALESCE(c.minutes,e.requested_minutes,t.estimated_minutes),e.status,e.signature IS NOT NULL,e.signature_required=1,
-		COALESCE(e.entered_by,0),COALESCE((SELECT p.name FROM school_task_position p WHERE p.id=e.position_id),'')
+		e.id IN (`+archivedRecords+`),COALESCE(e.entered_by,0),COALESCE((SELECT p.name FROM school_task_position p WHERE p.id=e.position_id),'')
 		FROM school_enrollment e JOIN school_task t ON t.id=e.task_id JOIN user u ON u.id=e.student_id
 		LEFT JOIN school_profile p ON p.user_id=u.id LEFT JOIN school_historical_student h ON h.user_id=u.id
 		LEFT JOIN school_deleted_account d ON d.user_id=u.id LEFT JOIN school_credit c ON c.enrollment_id=e.id
@@ -141,14 +141,15 @@ func (s *Store) ActivityDetail(ctx context.Context, who school.Actor, taskID int
 	defer rows.Close()
 	for rows.Next() {
 		var entry school.ActivityParticipant
+		var locked bool
 		var enteredBy int32
 		entry.Kind = "enrollment"
 		if err := rows.Scan(&entry.ID, &entry.StudentID, &entry.Name, &entry.StudentNumber, &entry.VolunteerNumber,
-			&entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status, &entry.HasSignature, &entry.SignatureRequired, &enteredBy, &entry.Position); err != nil {
+			&entry.Phone, &entry.CheckIn, &entry.CheckOut, &entry.Minutes, &entry.Status, &entry.HasSignature, &entry.SignatureRequired, &locked, &enteredBy, &entry.Position); err != nil {
 			return result, err
 		}
-		entry.CanReview = entry.Status == "submitted" && (manager || (full && enteredBy == 0 && entry.StudentID != who.ID))
-		entry.CanEdit = manager
+		entry.CanReview = (!locked || who.Role == "admin") && entry.Status == "submitted" && (manager || (full && enteredBy == 0 && entry.StudentID != who.ID))
+		entry.CanEdit = manager && (!locked || who.Role == "admin")
 		if entry.CheckOut == "" {
 			stamp, err := time.Parse(time.RFC3339, entry.CheckIn)
 			if err != nil {

@@ -196,6 +196,9 @@ func (s *Store) Review(ctx context.Context, who school.Actor, id int32, approve 
 		if who.Role == "student" && enteredBy != 0 {
 			return school.ErrForbidden
 		}
+		if err := checkRecordEdit(ctx, tx, who, id); err != nil {
+			return err
+		}
 		if status != "submitted" {
 			return school.ErrConflict
 		}
@@ -259,7 +262,7 @@ func (s *Store) Tasks(ctx context.Context, who school.Actor) ([]school.Task, err
 		COUNT(DISTINCT e.student_id),u.nickname, ?='student' AND t.hidden=0 AND t.deadline>? AND (COUNT(DISTINCT e.student_id)<t.capacity OR (t.allow_repeat=1 AND EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?))) AND
 		(t.allow_repeat=1 OR NOT EXISTS(SELECT 1 FROM school_enrollment mine WHERE mine.task_id=t.id AND mine.student_id=?)),
 		COALESCE(t.reviewer_student_id,0),COALESCE(NULLIF(reviewer.nickname,''),reviewer.username,''),
-		t.location_lat,t.location_lng,t.hidden, (?='admin' OR (?='teacher' AND t.teacher_id=?)),COALESCE((SELECT json_group_array(json_object('id',a.id,'name',a.name,'mime',a.mime,'size',a.size))
+		t.location_lat,t.location_lng,t.hidden, (?='admin' OR (?='teacher' AND t.teacher_id=? AND t.id NOT IN (`+archivedTasks+`))),COALESCE((SELECT json_group_array(json_object('id',a.id,'name',a.name,'mime',a.mime,'size',a.size))
 			FROM school_task_attachment a WHERE a.task_id=t.id),'[]'),t.allow_repeat,t.participation_start,t.participation_end,t.positions_enabled
 		FROM school_task t JOIN user u ON u.id=t.teacher_id LEFT JOIN school_enrollment e ON e.task_id=t.id
 		LEFT JOIN user reviewer ON reviewer.id=t.reviewer_student_id
@@ -355,13 +358,13 @@ func (s *Store) Enrollments(ctx context.Context, who school.Actor, delegated boo
 		COALESCE(c.minutes,0),e.review_reason,
 		CASE WHEN ?1='delegate' AND e.status<>'submitted' THEN '' ELSE
 			COALESCE((SELECT GROUP_CONCAT(p.id) FROM school_proof p WHERE p.enrollment_id=e.id),'') END,
-		e.review_revision,(?1<>'student' AND e.status IN ('approved','returned')),
+		e.review_revision,(?1<>'student' AND e.status IN ('approved','returned') AND (?1='admin' OR e.id NOT IN (`+archivedRecords+`))),
 		(?1='student' AND e.status='approved' AND e.signature_required=1 AND e.signature IS NULL),COALESCE(e.check_in,''),COALESCE(e.check_out,''),
 		COALESCE((SELECT p.name FROM school_task_position p WHERE p.id=e.position_id),'')
 		FROM school_enrollment e JOIN school_task t ON e.task_id=t.id JOIN user u ON e.student_id=u.id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
-		WHERE (?1='student' AND e.student_id=?2) OR (?1='teacher' AND t.teacher_id=?2) OR ?1='admin'
-			OR (?1='delegate' AND t.reviewer_student_id=?2 AND e.entered_by IS NULL AND e.student_id<>?2 AND e.status IN ('submitted','approved','returned'))
+		WHERE ((?1='student' AND e.student_id=?2) OR (?1='teacher' AND t.teacher_id=?2) OR ?1='admin'
+			OR (?1='delegate' AND t.reviewer_student_id=?2 AND e.entered_by IS NULL AND e.student_id<>?2 AND e.status IN ('submitted','approved','returned'))) AND (?1 NOT IN ('teacher','delegate') OR e.status<>'submitted' OR e.id NOT IN (`+archivedRecords+`))
 		ORDER BY e.id DESC`, scope, who.ID)
 	if err != nil {
 		return nil, err
