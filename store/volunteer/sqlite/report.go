@@ -56,8 +56,10 @@ func (s *Store) HoursRecords(ctx context.Context, who school.Actor, approvedOnly
 		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
 		LEFT JOIN school_credit c ON c.enrollment_id=e.id
 		LEFT JOIN school_import_record ir ON ir.enrollment_id=e.id
-		LEFT JOIN school_hours_export_item item ON item.enrollment_id=e.id AND item.active=1
-		LEFT JOIN school_hours_export batch ON batch.id=item.export_id
+		LEFT JOIN school_hours_export batch ON batch.id=(
+			SELECT i.export_id FROM school_hours_export_item i JOIN school_hours_export b ON b.id=i.export_id
+			WHERE i.enrollment_id=e.id AND i.active=1 ORDER BY (b.state='archived') DESC,i.export_id DESC LIMIT 1
+		)
 		WHERE NOT ? OR (e.status='approved' AND c.enrollment_id IS NOT NULL)
 		ORDER BY CASE WHEN ? THEN e.reviewed_at ELSE CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END END DESC, e.id DESC`, now(), approvedOnly, approvedOnly)
 	if err != nil {

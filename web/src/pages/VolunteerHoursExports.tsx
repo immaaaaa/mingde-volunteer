@@ -40,7 +40,6 @@ function downloadMaterial(batch: VolunteerHoursExport, kind: string) {
 export default function VolunteerHoursExports({ run, dateFormatter }: { run: VolunteerAction; dateFormatter: Intl.DateTimeFormat }) {
   const { data, error } = useVolunteerHoursExports();
   const [month, setMonth] = useState(() => beijingMonth(new Date()));
-  const [selectedBatch, setSelectedBatch] = useState<VolunteerHoursExport>();
   const [confirmation, setConfirmation] = useState<{ batch: VolunteerHoursExport; archive: boolean }>();
   const [showRecycle, setShowRecycle] = useState(false);
   const [packageWarning, setPackageWarning] = useState<{ batch: VolunteerHoursExport; missing: number; kind: string }>();
@@ -62,12 +61,9 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
   function exportMaterial(form: HTMLFormElement, kind: string) {
     if (!form.reportValidity()) return;
     void run(async () => {
-      const reusable =
-        selectedBatch && batches.find((item) => item.id === selectedBatch.id && item.state === "pending" && !item.invalidatedAt);
-      const batch = reusable || (await api.createHoursExport({ month }));
-      setSelectedBatch(batch);
+      const batch = await api.createHoursExport({ month });
       await preparePackage(batch, kind);
-    }, "材料已准备，请在导入外部系统后确认归档。");
+    }, "材料已准备，请核对已登记记录，避免重复导入。");
   }
 
   return (
@@ -91,18 +87,10 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
         <form className="school-card school-form" onSubmit={(event) => event.preventDefault()} data-glass-host>
           <SchoolGlass />
           <h2 className="mu-label">月度义工时材料</h2>
-          <p>按活动排列，三份材料使用同一批记录。统计表录入人留空。</p>
+          <p>每次导出当月全部已批准工时，含历史导入和已归档记录。请勿重复登记。</p>
           <Field.Root name="month">
             <Field.Label htmlFor="volunteer-export-month">活动月份</Field.Label>
-            <VolunteerMonthPicker
-              id="volunteer-export-month"
-              name="month"
-              value={month}
-              onValueChange={(value) => {
-                setMonth(value);
-                setSelectedBatch(undefined);
-              }}
-            />
+            <VolunteerMonthPicker id="volunteer-export-month" name="month" value={month} onValueChange={setMonth} />
           </Field.Root>
           <div className="school-actions">
             {[
@@ -211,7 +199,7 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
             if (!open) setPackageWarning(undefined);
           }}
           title="部分记录尚未补齐"
-          description={`${packageWarning.missing} 条记录缺少签名、签到时间或学生资料，导出后对应内容将留空。补齐后请重新导出；若原批次仍待归档，请先取消原批次。`}
+          description={`${packageWarning.missing} 条记录缺少签名、签到时间或学生资料，导出后对应内容将留空。补齐后请重新导出。`}
           confirmLabel="继续导出"
           cancelLabel="稍后处理"
           onConfirm={async () => {
@@ -237,14 +225,13 @@ export default function VolunteerHoursExports({ run, dateFormatter }: { run: Vol
             confirmation.archive
               ? "请在外部系统导入成功后确认。归档后，这批工时可在回收站恢复，恢复期限为 7 天。"
               : confirmation.batch.state === "pending"
-                ? "取消后，批次内仍获批的工时可重新导出。"
-                : "批次内仍获批的工时可重新导出。请先处理外部系统中的原记录，避免重复导入。"
+                ? "取消不影响月度全量导出。"
+                : "恢复不影响月度全量导出。请避免重复登记。"
           }
           confirmLabel={confirmation.archive ? "确认归档" : confirmation.batch.state === "pending" ? "确认取消" : "确认恢复"}
           cancelLabel="返回"
           onConfirm={() => {
             const exportId = confirmation.batch.id;
-            setSelectedBatch(undefined);
             return confirmation.archive
               ? run(() => api.archiveHoursExport({ exportId }), "工时批次已归档。")
               : run(() => api.restoreHoursExport({ exportId }), "工时已恢复，可以重新导出。");

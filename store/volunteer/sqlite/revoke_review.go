@@ -56,26 +56,16 @@ func (s *Store) RevokeReview(ctx context.Context, who school.Actor, enrollmentID
 }
 
 func revokeExportItem(ctx context.Context, tx *sql.Tx, enrollmentID int32, at string) error {
-	var batchID int32
-	var state string
-	err := tx.QueryRowContext(ctx, `SELECT b.id,b.state FROM school_hours_export_item i
-		JOIN school_hours_export b ON b.id=i.export_id WHERE i.enrollment_id=? AND i.active=1`, enrollmentID).Scan(&batchID, &state)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
+	const batches = `SELECT export_id FROM school_hours_export_item WHERE enrollment_id=? AND active=1`
+	if _, err := tx.ExecContext(ctx, `UPDATE school_hours_export SET invalidated_at=?
+		WHERE state='archived' AND id IN (`+batches+`)`, at, enrollmentID); err != nil {
 		return err
 	}
-	if state == "pending" {
-		// The saved workbook still includes this approval. Release every reservation so the batch can be rebuilt.
-		if _, err = tx.ExecContext(ctx, `UPDATE school_hours_export SET state='restored',changed_at=?,invalidated_at=? WHERE id=?`, at, at, batchID); err != nil {
-			return err
-		}
-		_, err = tx.ExecContext(ctx, "UPDATE school_hours_export_item SET active=0 WHERE export_id=?", batchID)
+	if _, err := tx.ExecContext(ctx, `UPDATE school_hours_export SET state='restored',changed_at=?,invalidated_at=?
+		WHERE state='pending' AND id IN (`+batches+`)`, at, at, enrollmentID); err != nil {
 		return err
 	}
-	// An imported workbook is an audit snapshot. Retain its reservations until staff restore it,
-	// so a new approval does not send the same enrollment to the external system again.
-	_, err = tx.ExecContext(ctx, "UPDATE school_hours_export SET invalidated_at=? WHERE id=?", at, batchID)
+	_, err := tx.ExecContext(ctx, `UPDATE school_hours_export_item SET active=0 WHERE export_id IN
+		(SELECT id FROM school_hours_export WHERE state='restored' AND id IN (`+batches+`))`, enrollmentID)
 	return err
 }

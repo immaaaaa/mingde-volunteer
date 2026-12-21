@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
@@ -73,4 +74,45 @@ func TestHistoryFailureAndAutoRegister(t *testing.T) {
 	require.Empty(t, credits)
 	require.NoError(t, tx.QueryRow("SELECT COUNT(*) FROM school_historical_student").Scan(&count))
 	require.Zero(t, count)
+}
+
+func TestMonthlyExportIncludesHistoryAndOverlappingBatches(t *testing.T) {
+	s, _, admin, _, _ := schoolChangesFixture(t)
+	ctx := t.Context()
+	start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.FixedZone("CST", 28800))
+	scope := school.HoursExportScope{Month: "2026-10", Start: start, End: start.AddDate(0, 1, 0)}
+	for _, date := range []time.Time{start, scope.End} {
+		row := school.HistoryRow{Number: "0000001234", Name: "学生甲", Witness: "teacher", Title: "迎新", Project: "迎新", Start: date, End: date.Add(time.Hour), Minutes: 60}
+		_, err := s.ImportHistory(ctx, admin, []school.HistoryRow{row}, true)
+		require.NoError(t, err)
+	}
+	var enrollment int32
+	export := func() int32 {
+		batch, err := s.CreateHoursExport(ctx, admin, scope, "", func(credits []school.ExportCredit) (school.HoursExport, []school.HoursExportRow, error) {
+			require.Len(t, credits, 1)
+			require.Equal(t, start.UTC().Format(time.RFC3339), credits[0].StartsAt)
+			enrollment = credits[0].EnrollmentID
+			return school.HoursExport{HourTenths: 10}, []school.HoursExportRow{{Number: credits[0].Number}}, nil
+		})
+		require.NoError(t, err)
+		return batch.ID
+	}
+	first := export()
+	second := export()
+	require.NoError(t, s.ArchiveHoursExport(ctx, admin, first))
+	third := export()
+	records, err := s.HoursRecords(ctx, admin, true)
+	require.NoError(t, err)
+	require.Len(t, records, 2)
+	require.NoError(t, s.transact(ctx, func(tx *sql.Tx) error {
+		return revokeExportItem(ctx, tx, enrollment, now())
+	}))
+	archive, rows, err := s.HoursExportDownload(ctx, admin, first)
+	require.NoError(t, err)
+	require.NotEmpty(t, archive.InvalidatedAt)
+	require.Equal(t, "0000001234", rows[0].Number)
+	for _, id := range []int32{second, third} {
+		_, _, err = s.HoursExportDownload(ctx, admin, id)
+		require.Error(t, err)
+	}
 }

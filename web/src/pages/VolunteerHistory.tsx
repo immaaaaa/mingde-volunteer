@@ -40,7 +40,7 @@ export default function VolunteerHistory() {
     <section className="school-form" aria-busy={busy}>
       <h4>历史工时导入</h4>
       <p className="school-muted">
-        选择已在外部登记的统计表，可多选。读取首张工作表，按实际服务日期归月。确认前自动备份，导入后不再重复导出。
+        选择已在外部登记的统计表，可多选。读取首张工作表，按实际服务日期归月。确认前自动备份，导入后计入对应月份的全量导出。
       </p>
       <input
         aria-label="选择历史工时统计表"

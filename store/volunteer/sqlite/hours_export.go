@@ -71,6 +71,10 @@ func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportSc
 		where = "t.id=?"
 		args = []any{scope.TaskID}
 	}
+	if scope.Month == "" {
+		where += ` AND NOT EXISTS (SELECT 1 FROM school_import_record ir WHERE ir.enrollment_id=e.id)
+			AND NOT EXISTS (SELECT 1 FROM school_hours_export_item i WHERE i.enrollment_id=e.id AND i.active=1)`
+	}
 	rows, err := tx.QueryContext(ctx, `SELECT e.id,e.student_id,t.id,COALESCE(NULLIF(u.nickname,''),u.username),
 		COALESCE(d.volunteer_number,p.volunteer_number,''),CASE WHEN d.user_id IS NOT NULL THEN d.username WHEN h.user_id IS NOT NULL THEN COALESCE(h.student_number,'') ELSE u.username END,
 		t.title,t.description,t.location,COALESCE(p.phone,''),CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,c.minutes,t.estimated_minutes,COALESCE(e.check_in,''),COALESCE(e.check_out,''),e.signature,CASE WHEN t.publisher_role='admin' THEN '李伯威' ELSE COALESCE(NULLIF(publisher.nickname,''),publisher.username) END
@@ -79,8 +83,7 @@ func exportableHours(ctx context.Context, tx *sql.Tx, scope school.HoursExportSc
 		LEFT JOIN school_profile p ON p.user_id=e.student_id
  LEFT JOIN school_deleted_account d ON d.user_id=e.student_id
 		LEFT JOIN school_historical_student h ON h.user_id=e.student_id
-		WHERE e.status='approved' AND `+where+` AND NOT EXISTS (SELECT 1 FROM school_import_record ir WHERE ir.enrollment_id=e.id) AND NOT EXISTS
-			(SELECT 1 FROM school_hours_export_item i WHERE i.enrollment_id=e.id AND i.active=1)
+		WHERE e.status='approved' AND `+where+`
 		ORDER BY t.id,CASE WHEN e.repeat_entry=1 THEN e.check_in ELSE t.starts_at END,p.volunteer_number,u.id,e.id`, args...)
 	if err != nil {
 		return nil, err
