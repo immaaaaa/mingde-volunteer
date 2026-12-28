@@ -27,8 +27,9 @@
 /* Before the glass draws (first paint, and without WebGL2) the field keeps a plain frosted look. */
 :root:has(.school-shell) .school-shell .school-glass-field:not([data-glass-ready]) :is(.mu-input-root, .school-month-trigger) {
   border: 1px solid var(--school-field-edge);
-  background: var(--school-field-fill);
-  backdrop-filter: blur(3px);
+  background: var(--school-sheen), var(--school-field-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  backdrop-filter: none;
 }
 
 :root:has(.school-shell) .school-shell .school-glass-field .mu-input-root input {

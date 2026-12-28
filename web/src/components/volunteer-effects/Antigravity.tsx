@@ -443,19 +443,16 @@ const Antigravity = ({
     const gl = canvas.getContext("webgl2", {
       alpha: true,
       premultipliedAlpha: true,
-      // Glass surfaces sample this canvas after its frame has been presented.
-      preserveDrawingBuffer: true,
       antialias: false,
       depth: false,
       stencil: false,
-      powerPreference: "high-performance",
+      powerPreference: "low-power",
     });
     const parallel = gl ? gl.getExtension("KHR_parallel_shader_compile") : null;
     const linking = gl ? link(gl) : null;
     let shader: Program | null = gl && linking && !parallel ? finish(gl, linking) : null;
     if (!gl || !linking || (!parallel && !shader)) return;
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const cornerBuffer = gl.createBuffer();
@@ -489,7 +486,7 @@ const Antigravity = ({
     let time = 0;
     let hue = 0;
     let charge = 0;
-    let introClock = settingsRef.current.intro && !reduced && generation === 0 ? 0 : Number.POSITIVE_INFINITY;
+    let introClock = settingsRef.current.intro && generation === 0 ? 0 : Number.POSITIVE_INFINITY;
     let raf = 0;
     let last = 0;
     let visible = true;
@@ -566,13 +563,52 @@ const Antigravity = ({
       return next;
     };
 
+    // Sample browser frames, not our intentionally slower background draws.
+    const tiers = [
+      { fraction: 0.34, ratio: 0.55, interval: 1000 / 20 },
+      { fraction: 0.68, ratio: 0.8, interval: 1000 / 30 },
+      { fraction: 1, ratio: 1, interval: 0 },
+    ];
+    const ceiling = navigator.hardwareConcurrency <= 4 || window.matchMedia("(pointer: coarse)").matches ? 1 : 2;
+    let tier = ceiling;
+    let nextDraw = 0;
+    let windowStart = 0;
+    let samples = 0;
+    let stable = 0;
+    let previousFrame = 0;
+    let stalls = 0;
     let resizePending = false;
+    const adapt = (now: number) => {
+      if (!windowStart) windowStart = now;
+      // Skipped draws can hide a slow GPU in the average. Count repeated long frames too.
+      if (previousFrame && now - previousFrame > 40) stalls++;
+      previousFrame = now;
+      const elapsed = now - windowStart;
+      if (elapsed < 1500) {
+        samples++;
+        return;
+      }
+      const fps = (samples * 1000) / elapsed;
+      const previous = tier;
+      if (fps < 24 || stalls >= 6) tier = 0;
+      else if ((fps < 46 || stalls >= 3) && tier === 2) tier = 1;
+      stable = fps > 55 && stalls === 0 && tier < ceiling ? stable + 1 : 0;
+      if (stable >= 8) {
+        tier++;
+        stable = 0;
+      }
+      if (previous !== tier) resizePending = true;
+      stalls = 0;
+      samples = 0;
+      windowStart = now;
+    };
     const applyResize = () => {
       const s = settingsRef.current;
+      container.dataset.quality = tier === 2 ? "high" : "lean";
       const rect = container.getBoundingClientRect();
       const cssWidth = Math.max(1, rect.width);
       const cssHeight = Math.max(1, rect.height);
-      const ratio = Math.min(window.devicePixelRatio || 1, s.maxRatio, Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight)));
+      const ratio = Math.min(window.devicePixelRatio || 1, s.maxRatio, tiers[tier].ratio, Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight)));
       const width = Math.max(1, Math.round(cssWidth * ratio));
       const height = Math.max(1, Math.round(cssHeight * ratio));
       if (canvas.width !== width || canvas.height !== height) {
@@ -587,8 +623,9 @@ const Antigravity = ({
         cursor.y = cursor.ty = cssHeight / 2;
         cursor.ready = true;
       }
-      if (!field || field.total !== s.count || Math.abs(field.width - cssWidth) > 0.5 || Math.abs(field.height - cssHeight) > 0.5) {
-        field = buildField(s.count, cssWidth, cssHeight, field);
+      const total = Math.max(1, Math.round(s.count * tiers[tier].fraction));
+      if (!field || field.total !== total || Math.abs(field.width - cssWidth) > 0.5 || Math.abs(field.height - cssHeight) > 0.5) {
+        field = buildField(total, cssWidth, cssHeight, field);
       }
     };
 
@@ -605,7 +642,7 @@ const Antigravity = ({
       const spread = (5 / (s.tightness + 0.1)) * unit;
       const wavePx = s.waveAmplitude * unit * 0.5;
       const omegaBase = 2.2 + s.follow * 80;
-      const spinRate = (s.rotation + charge * 3) * (reduced ? 0.3 : 1);
+      const spinRate = s.rotation + charge * 3;
       const centerX = size.width / 2;
       const centerY = size.height / 2;
       const edge = magnetPx * 0.18;
@@ -683,6 +720,16 @@ const Antigravity = ({
           return;
         }
       }
+      if (!visible || !pageVisible || lost) return;
+      adapt(now);
+      // At full quality draw every display frame. Only sustained performance pressure
+      // or the device budget can cap the cadence; pointer activity never changes it.
+      const { interval } = tiers[tier];
+      if (interval && !resizePending && now + 0.5 < nextDraw) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      nextDraw = interval ? Math.max(nextDraw + interval, now + interval * 0.5) : 0;
       if (resizePending) {
         resizePending = false;
         applyResize();
@@ -690,16 +737,15 @@ const Antigravity = ({
       if (lost || !field) return;
       const s = settingsRef.current;
       updatePalette(s);
-      const dt = clamp((now - last) / 1000 || 0, 0, 1 / 30);
+      const dt = clamp((now - last) / 1000 || 0, 0, 0.1);
       last = Math.max(last, now);
-      const pace = reduced ? 0.3 : 1;
-      time += dt * pace;
-      hue += dt * s.colorSpeed * pace;
+      time += dt;
+      hue += dt * s.colorSpeed;
       if (introClock < 3) introClock += dt;
       charge = pointer.down ? Math.min(1, charge + dt / 0.9) : Math.max(0, charge - dt * 4);
 
       const idle = performance.now() - pointer.moved > 2000 || !pointer.inside;
-      if (s.autoAnimate && !reduced && (idle || !s.interactive)) {
+      if (s.autoAnimate && (idle || !s.interactive)) {
         cursor.tx = size.width / 2 + Math.sin(time * 0.5) * (size.width / 4);
         cursor.ty = size.height / 2 + Math.cos(time) * (size.height / 4);
       } else if (s.interactive && pointer.inside) {
@@ -753,6 +799,12 @@ const Antigravity = ({
 
     const wake = () => {
       if (raf || lost || !visible || !pageVisible) return;
+      nextDraw = 0;
+      windowStart = 0;
+      previousFrame = 0;
+      samples = 0;
+      stalls = 0;
+      stable = 0;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -771,6 +823,7 @@ const Antigravity = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
+      if (!settingsRef.current.interactive) return;
       const spot = locate(event);
       pointer.inside = spot.inside;
       if (!spot.inside) return;
@@ -779,6 +832,7 @@ const Antigravity = ({
       pointer.moved = performance.now();
     };
     const onPointerDown = (event: PointerEvent) => {
+      if (!settingsRef.current.interactive) return;
       if (event.target instanceof Element && event.target.closest("button, a, input, select, textarea, summary, [role=button]")) return;
       const s = settingsRef.current;
       const spot = locate(event);
@@ -787,7 +841,7 @@ const Antigravity = ({
       pointer.y = spot.y;
       pointer.inside = true;
       pointer.moved = performance.now();
-      if (s.clickBurst && !reduced) pointer.down = true;
+      if (s.clickBurst) pointer.down = true;
     };
     const onPointerUp = (event: PointerEvent) => {
       if (pointer.down) burst(settingsRef.current, 0.45 + charge);

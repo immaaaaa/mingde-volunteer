@@ -1,7 +1,6 @@
 import { Table } from "@usememos/ui";
 import { useState } from "react";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import { getErrorMessage } from "@/lib/error";
 import type { VolunteerAction } from "@/lib/volunteer-http";
 import { localVolunteerTime } from "@/lib/volunteer-time";
@@ -23,7 +22,6 @@ export default function VolunteerInvitationReviews({
       {error && <p role="alert">{getErrorMessage(error)}</p>}
       {activities.map(({ activity, records }) => (
         <section className="school-card school-form" key={activity.id} data-glass-host>
-          <SchoolGlass />
           <h2>
             <a href={`/activities/${activity.id}`}>{activity.title}</a> · 其他人员申请（{records.length}）
           </h2>

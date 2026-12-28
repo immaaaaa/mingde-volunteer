@@ -60,7 +60,8 @@
   padding: 0.4rem;
   border: 1px solid var(--mu-line);
   border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--mu-surface) 55%, transparent);
+  background: var(--school-sheen), var(--school-glass-fill);
+  box-shadow: var(--school-rim);
 }
 
 .school-glass-menu {

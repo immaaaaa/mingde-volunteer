@@ -28,20 +28,17 @@
   transform: rotate(180deg);
 }
 
-:root:has(.school-shell, .school-auth) button.mu-select-trigger.school-glide-select.school-glass-select[aria-expanded="true"] {
-  background: var(--mu-surface);
-  border-color: var(--mu-edge);
-  backdrop-filter: none;
-}
-
 :root:has(.school-shell, .school-auth) .school-glide-popup {
+  position: relative;
+  isolation: isolate;
   max-width: calc(100vw - 24px);
   width: min(max(9.5rem, var(--anchor-width)), calc(100vw - 24px));
   padding: 6px;
   border: 1px solid var(--mu-line);
   border-radius: 24px;
   backdrop-filter: none;
-  background: var(--mu-surface);
+  background: var(--school-sheen), color-mix(in srgb, var(--mu-surface) 94%, transparent);
+  box-shadow: var(--school-rim);
   color: var(--mu-text);
   transform-origin: top left;
   transition:

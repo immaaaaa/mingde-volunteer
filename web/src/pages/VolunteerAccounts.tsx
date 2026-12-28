@@ -3,7 +3,6 @@ import { Search } from "lucide-react";
 import { useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassField } from "@/components/SchoolGlassField";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,7 +23,6 @@ export default function VolunteerAccounts({ run }: { run: VolunteerAction }) {
   const accounts = data?.filter((account) => [account.name, account.username].some((value) => value.toLowerCase().includes(term)));
   return (
     <section className="school-card mt-4" data-glass-host>
-      <SchoolGlass />
       <h2 className="mu-label">已启用账号</h2>
       <SchoolGlassField>
         <Input

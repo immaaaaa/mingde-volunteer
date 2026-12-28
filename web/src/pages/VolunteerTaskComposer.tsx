@@ -1,7 +1,6 @@
 import { ImagePlus, PenLine } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { useVolunteerReviewerCandidates } from "@/hooks/useVolunteerDashboard";
@@ -263,7 +262,6 @@ export default function VolunteerTaskComposer({
       onSubmit={submit}
       data-glass-host
     >
-      <SchoolGlass />
       <div className="school-compose-title">
         <PenLine className="mu-icon" aria-hidden="true" />
         <label htmlFor={titleId} className="mu-visually-hidden">

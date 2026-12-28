@@ -11,7 +11,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import GooeyNav from "@/components/volunteer-effects/GooeyNav";
 import { useStaticGlass } from "@/contexts/StaticGlass";
 import "./volunteer-effects/VolunteerGooeyNav.css";
@@ -82,7 +81,6 @@ export default function VolunteerGooeyNav({
   if (sidebar) {
     return (
       <div className="school-primary-nav-glass" data-glass-host>
-        <SchoolGlass />
         <nav
           className="school-glass-menu"
           aria-label={label}

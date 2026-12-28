@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerCheckbox from "@/components/VolunteerCheckbox";
@@ -432,7 +431,6 @@ export default function VolunteerActivityDetail() {
             <VolunteerTaskComposer task={task} run={run} onClose={() => setEditingActivity(false)} />
           ) : (
             <section className="school-card school-activity-summary" data-glass-host>
-              <SchoolGlass />
               <div className="school-activity-info-heading">
                 <h2>活动信息</h2>
                 {task?.canEdit && canManageVisibility && (
@@ -570,7 +568,6 @@ export default function VolunteerActivityDetail() {
             </section>
           )}
           <section className="school-card school-form" data-glass-host>
-            <SchoolGlass />
             <div className="school-activity-heading">
               <div>
                 <h2>{data.canViewRoster ? "参与记录" : "我的参与记录"}</h2>

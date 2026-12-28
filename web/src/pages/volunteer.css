@@ -301,7 +301,9 @@
   --school-canvas: light-dark(#f5f5f5, #0f0f0f);
   --school-surface: light-dark(#ffffff, #262626);
   /* CSS fallback counterparts of school-glass-palette.ts. */
-  --school-glass-fill: light-dark(rgb(255 255 255 / 50%), rgb(77 77 77 / 50%));
+  --school-glass-fill: light-dark(rgb(255 255 255 / 70%), rgb(38 38 42 / 82%));
+  --school-sheen: linear-gradient(145deg, rgb(255 255 255 / 18%), transparent 46%, rgb(132 163 213 / 6%));
+  --school-rim: inset 0 1px 0 light-dark(rgb(255 255 255 / 96%), rgb(255 255 255 / 20%)), 0 8px 32px rgb(18 41 85 / 6%);
   --school-glass-edge: light-dark(rgb(0 0 0 / 7%), rgb(255 255 255 / 15%));
   --school-field-fill: light-dark(rgb(255 255 255 / 42%), rgb(61 61 61 / 45%));
   --school-field-edge: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 18%));
@@ -631,13 +633,20 @@
 
 .school-card[data-glass-host]:not([data-glass-ready]),
 .school-glass-panel:not([data-glass-ready]) {
-  background: var(--school-glass-fill);
+  background: var(--school-sheen), var(--school-glass-fill);
+  box-shadow: var(--school-rim);
   border-color: var(--school-glass-edge);
 }
 
-/* Cards wear the same liquid glass as the login card: the glass layer is a child of the card and
-   paints inside its box, so the card becomes the stacking context it draws in. Until the first
-   glass frame lands the card keeps the surface above; `[data-glass-ready]` then drops it. */
+/* Only one fixed-size surface gets native blur. Lists never resample the background. */
+@supports (backdrop-filter: blur(1px)) {
+  .school-welcome:has(.antigravity[data-quality="high"]) .school-glass-panel,
+  .school-shell:has(.antigravity[data-quality="high"]) .school-primary-nav-glass {
+    backdrop-filter: blur(9px) saturate(120%);
+  }
+}
+
+/* Keep entrances and focus effects inside each card. */
 .school-card,
 .school-panel {
   position: relative;

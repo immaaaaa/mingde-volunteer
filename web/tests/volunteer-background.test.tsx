@@ -39,14 +39,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("follows live theme and reduced motion, resumes animation, and removes its listener", async () => {
+it("keeps particles moving across system motion changes and follows theme changes", async () => {
   const originalTheme = document.documentElement.dataset.theme;
   const motion = Object.assign(new EventTarget(), { matches: false });
   const remove = vi.spyOn(motion, "removeEventListener");
-  vi.stubGlobal("matchMedia", () => motion);
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query.includes("reduced-motion") ? motion : Object.assign(new EventTarget(), { matches: false }),
+  );
   document.documentElement.dataset.theme = "light";
   const { unmount } = render(<VolunteerBackground />);
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "3600");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "1080");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-colors", "#1d50a2,#263243");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-auto", "true");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-rotation", "0.6");
@@ -57,9 +59,9 @@ it("follows live theme and reduced motion, resumes animation, and removes its li
     motion.dispatchEvent(new Event("change"));
     document.documentElement.dataset.theme = "dark";
   });
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-auto", "false");
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-rotation", "0");
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-interactive", "false");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-auto", "true");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-rotation", "0.6");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-interactive", "true");
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-light", "false");
   act(() => {
     motion.matches = false;
@@ -67,7 +69,7 @@ it("follows live theme and reduced motion, resumes animation, and removes its li
   });
   expect(screen.getByTestId("antigravity")).toHaveAttribute("data-auto", "true");
   unmount();
-  expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+  expect(remove).not.toHaveBeenCalled();
   if (originalTheme === undefined) delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = originalTheme;
 });
@@ -97,14 +99,14 @@ it("updates particle count when the viewport crosses the mobile breakpoint", () 
   const viewport = Object.assign(new EventTarget(), { matches: true });
   const motion = Object.assign(new EventTarget(), { matches: false });
   vi.stubGlobal("matchMedia", (query: string) => (query.includes("max-width") ? viewport : motion));
-  const remove = vi.spyOn(viewport, "removeEventListener");
+  const removeViewport = vi.spyOn(viewport, "removeEventListener");
   const { unmount } = render(<VolunteerBackground />);
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "1000");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "320");
   act(() => {
     viewport.matches = false;
     viewport.dispatchEvent(new Event("change"));
   });
-  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "3600");
+  expect(screen.getByTestId("antigravity")).toHaveAttribute("data-count", "1080");
   unmount();
-  expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+  expect(removeViewport).toHaveBeenCalledWith("change", expect.any(Function));
 });

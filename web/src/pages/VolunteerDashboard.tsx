@@ -5,7 +5,6 @@ import { type FormEvent, useDeferredValue, useEffect, useRef, useState } from "r
 import { flushSync } from "react-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
@@ -132,7 +131,6 @@ function TaskCard({
   if (editing) return <VolunteerTaskComposer task={task} run={run} onClose={() => setEditing(false)} wide />;
   return (
     <article className="school-card school-activity-card" data-glass-host>
-      <SchoolGlass />
       <div className="school-card-title">
         <h3>
           <a className="school-activity-card-link" href={`/activities/${task.id}`}>
@@ -466,7 +464,6 @@ function EnrollmentCard({ item, student, run }: { item: VolunteerEnrollment; stu
   }
   return (
     <article className="school-card mu-focus" id={`school-enrollment-${item.id}`} tabIndex={-1} data-glass-host>
-      <SchoolGlass />
       <div className="school-card-title">
         <h3>{item.title}</h3>
         <span className="school-tag">{statusLabels[item.status] ?? item.status}</span>
@@ -621,7 +618,6 @@ function EnrollmentList({
       <div className="school-grid">
         {Array.from(groups, ([taskId, group]) => (
           <section className="school-card" key={taskId} data-glass-host>
-            <SchoolGlass />
             <div className="school-card-title">
               <h3>{group[0].title}</h3>
               <span className="school-tag">待审核 {group.length} 条</span>
@@ -661,7 +657,6 @@ function StudentVolunteerNumber({ number, run }: { number: string; run: Action }
       }}
       data-glass-host
     >
-      <SchoolGlass />
       <h3>义工号</h3>
       <VolunteerNumberField defaultValue={number} />
       <SchoolButton className="school-settings-save" type="submit" variant="primary">
@@ -790,7 +785,6 @@ export default function VolunteerDashboard() {
     return (
       <main className="school-auth">
         <section className="school-panel" data-glass-host>
-          <SchoolGlass />
           {dashboard.isError ? <p role="alert">{getErrorMessage(dashboard.error)}</p> : <p>正在读取任务…</p>}
           {dashboard.isError && (
             <SchoolButton variant="neutral" onClick={() => void logout()}>
@@ -807,7 +801,6 @@ export default function VolunteerDashboard() {
     return (
       <main className="school-auth">
         <section className="school-panel" data-glass-host>
-          <SchoolGlass />
           <h1>完善个人资料</h1>
           <p>请填写手机号，用于生成活动签到表。</p>
           <form
@@ -1176,7 +1169,6 @@ export default function VolunteerDashboard() {
                       }}
                       data-glass-host
                     >
-                      <SchoolGlass />
                       <h3>创建教师账号</h3>
                       <AccountFields />
                       <SchoolButton type="submit" variant="primary">
@@ -1185,7 +1177,6 @@ export default function VolunteerDashboard() {
                     </form>
                   )}
                   <section className="school-card" data-glass-host>
-                    <SchoolGlass />
                     <div className="school-registration-heading">
                       <h3>待审核的学生注册</h3>
                       {(admin || teacher) && <VolunteerRegistrationWindow />}
@@ -1266,7 +1257,6 @@ export default function VolunteerDashboard() {
                     }}
                     data-glass-host
                   >
-                    <SchoolGlass />
                     <h3>手机号</h3>
                     <label>
                       手机号
@@ -1290,7 +1280,6 @@ export default function VolunteerDashboard() {
                 {admin && <VolunteerUpdate />}
                 {admin && identity.data && (
                   <section className="school-card school-form" data-glass-host>
-                    <SchoolGlass />
                     <h3>调整角色</h3>
                     <label>
                       本账号的业务身份

@@ -3,7 +3,6 @@ import { CalendarDays, Clock3, Search, Users } from "lucide-react";
 import { useState } from "react";
 import { ACTIVITY_CHIP_TINTS, type ActivityLevel, type CalendarData, MonthCalendar } from "@/components/ActivityCalendar";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import { SchoolGlassField } from "@/components/SchoolGlassField";
 import { MonthNavigator } from "@/components/StatisticsView/MonthNavigator";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
@@ -218,7 +217,6 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
       <dl className="school-overview-summary">
         {summary.map(({ label, value, icon: Icon }) => (
           <div className="school-card" key={label} data-glass-host>
-            <SchoolGlass />
             <dt className="mu-label">
               <span className="school-overview-icon">
                 <Icon className="mu-icon" aria-hidden="true" />
@@ -231,7 +229,6 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
       </dl>
       <div className="school-overview-body">
         <section className="school-card school-calendar" data-glass-host>
-          <SchoolGlass />
           <div className="school-overview-heading">
             <div>
               <h2 className="mu-label">明德书院活动分布</h2>
@@ -337,7 +334,6 @@ export default function VolunteerHoursOverview({ dateFormatter, run }: { dateFor
                 <div className="school-overview-profiles">
                   {[...studentTotals.values()].map(({ record, hours, tasks }) => (
                     <div key={record.studentId} className="school-card" data-glass-host>
-                      <SchoolGlass />
                       <h3>{record.studentName}</h3>
                       <p className="mu-body text-mu-text-secondary">学号 {record.studentUsername}</p>
                       <p className="mu-body">

@@ -1,10 +1,7 @@
-import { CalendarDays, Check, Clock3 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import GlassCard from "@/components/liquid-glass/glass-card";
 import PasswordSignInForm from "@/components/PasswordSignInForm";
 import { SchoolButton } from "@/components/SchoolButton";
-import { GLASS_TONE } from "@/components/school-glass-palette";
 import VolunteerBackground from "@/components/VolunteerBackground";
 import VolunteerBrand from "@/components/VolunteerBrand";
 import VolunteerThemeSwitch from "@/components/VolunteerThemeSwitch";
@@ -106,135 +103,92 @@ export default function VolunteerAuth({ signup = false }: { signup?: boolean }) 
   }
 
   return (
-    <main className="school-auth" translate="no">
+    <main className="school-auth school-welcome" translate="no">
       <VolunteerBackground />
-      <aside className="school-auth-story" aria-label="Volunteer service">
-        <p className="school-eyebrow mu-label">
-          <span>明德书院 · 志愿服务</span>
-          <span className="school-eyebrow-en">Mingde College · Volunteer Service</span>
-        </p>
-        <h2 className="school-auth-headline">
-          <SplitText
-            tag="span"
-            text="Every hour of care"
-            onAnimationProgress={(progress) => {
-              if (progress >= 0.81) setHeadlineSecondLineReady(true);
-            }}
-            effect="rise"
-            splitType="chars"
-            staggerFrom="start"
-            trigger="view"
-            hoverEffect="lift"
-            delay={112.5}
-            duration={0.78125}
-            loop={false}
-            mask={false}
-          />
-          <br />
-          {headlineSecondLineReady ? (
+      <header className="school-panel-heading">
+        <VolunteerBrand />
+        <VolunteerThemeSwitch />
+      </header>
+      <div className="school-welcome-center">
+        <aside className="school-auth-story" aria-label="Volunteer service">
+          <h2 className="school-auth-headline">
             <SplitText
               tag="span"
-              text="leaves a trace."
+              text="Every hour of care"
+              onAnimationProgress={(progress) => {
+                if (progress >= 0.81) setHeadlineSecondLineReady(true);
+              }}
               effect="rise"
               splitType="chars"
               staggerFrom="start"
-              trigger="load"
+              trigger="view"
               hoverEffect="lift"
-              delay={112.5}
+              delay={40}
               duration={0.78125}
               loop={false}
               mask={false}
-            />
-          ) : (
-            <span className="invisible inline-block">leaves a trace.</span>
+            />{" "}
+            {headlineSecondLineReady ? (
+              <SplitText
+                tag="span"
+                text="leaves a trace."
+                effect="rise"
+                splitType="chars"
+                staggerFrom="start"
+                trigger="load"
+                hoverEffect="lift"
+                delay={40}
+                duration={0.78125}
+                loop={false}
+                mask={false}
+              />
+            ) : (
+              <span className="invisible inline-block">leaves a trace.</span>
+            )}
+          </h2>
+          <p className="school-auth-headline-cn">让每一份热心，都有迹可循。</p>
+        </aside>
+        <div className="school-panel school-glass-panel">
+          <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
+          {(setup || signup) && (
+            <>
+              <p className="school-panel-eyebrow">{setup ? "Set up the first admin" : "Create your student account"}</p>
+              <p className="school-muted school-auth-description mu-body">
+                {setup ? "创建首个管理员账号，开始管理书院服务。" : "填写个人信息，加入书院志愿服务。"}
+              </p>
+            </>
           )}
-        </h2>
-        <p className="school-auth-headline-cn">让每一份热心，都有迹可循。</p>
-        <ol className="school-service-journey">
-          <li>
-            <span>
-              <CalendarDays className="mu-icon" aria-hidden="true" />
-            </span>
-            <div>
-              <strong>发现活动</strong>
-              <em className="school-journey-en">Discover</em>
-            </div>
-          </li>
-          <li>
-            <span>
-              <Check className="mu-icon" aria-hidden="true" />
-            </span>
-            <div>
-              <strong>参与服务</strong>
-              <em className="school-journey-en">Serve</em>
-            </div>
-          </li>
-          <li>
-            <span>
-              <Clock3 className="mu-icon" aria-hidden="true" />
-            </span>
-            <div>
-              <strong>积累时光</strong>
-              <em className="school-journey-en">Keep the hours</em>
-            </div>
-          </li>
-        </ol>
-        <p className="school-auth-intro-en mu-body">One sign-up, one record, one more hour given to something that matters.</p>
-        <p className="school-auth-intro mu-body">从一次报名到一份记录，把时间留给有意义的事。</p>
-      </aside>
-      <GlassCard
-        className="school-panel school-glass-panel"
-        tint={GLASS_TONE.light.cover}
-        optics={{
-          borderAlpha: GLASS_TONE.light.lineAlpha,
-          dark: {
-            tintColor: GLASS_TONE.dark.tintColor,
-            tint: GLASS_TONE.dark.cover,
-            borderColor: GLASS_TONE.dark.lineColor,
-            borderAlpha: GLASS_TONE.dark.lineAlpha,
-          },
-        }}
-        live
-      >
-        <div className="school-panel-heading">
-          <VolunteerBrand />
-          <VolunteerThemeSwitch />
-        </div>
-        <h1>{setup ? "初始化管理员" : signup ? "学生注册" : "登录"}</h1>
-        {(setup || signup) && (
-          <>
-            <p className="school-panel-eyebrow">{setup ? "Set up the first admin" : "Create your student account"}</p>
-            <p className="school-muted school-auth-description mu-body">
-              {setup ? "创建首个管理员账号，开始管理书院服务。" : "填写个人信息，加入书院志愿服务。"}
+          {notice && (
+            <p className="school-success" role="status">
+              {notice}
             </p>
-          </>
-        )}
-        {notice && (
-          <p className="school-success" role="status">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p className="school-error" role="alert">
-            {error}
-          </p>
-        )}
-        {setup || signup ? (
-          <form className="school-form" onSubmit={register}>
-            <AccountFields student={!setup} />
-            <SchoolButton type="submit" variant="primary" disabled={busy}>
-              {setup ? "创建管理员" : "提交注册申请"}
-            </SchoolButton>
-          </form>
-        ) : (
-          <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />
-        )}
-        {!setup && (
-          <Link className="school-auth-link" to={signup ? "/auth" : "/auth/signup"} viewTransition>
-            {signup ? "返回登录" : "学生注册"}
-          </Link>
-        )}
-      </GlassCard>
+          )}
+          {error && (
+            <p className="school-error" role="alert">
+              {error}
+            </p>
+          )}
+          {setup || signup ? (
+            <form className="school-form" onSubmit={register}>
+              <AccountFields student={!setup} />
+              <SchoolButton type="submit" variant="primary" disabled={busy}>
+                {setup ? "创建管理员" : "提交注册申请"}
+              </SchoolButton>
+            </form>
+          ) : (
+            <PasswordSignInForm redirectPath="/" usernameLabel="用户名（学号）" />
+          )}
+          {!setup && (
+            <Link className="school-welcome-link" to={signup ? "/auth" : "/auth/signup"} viewTransition>
+              {signup ? "返回登录" : "学生注册"}
+            </Link>
+          )}
+        </div>
+      </div>
+      <footer className="school-welcome-foot">
+        <p>从一次报名到一份记录，把时间留给有意义的事。</p>
+        <p lang="en">One sign-up, one record, one more hour given to something that matters.</p>
+      </footer>
     </main>
   );
 }

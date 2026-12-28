@@ -1,7 +1,6 @@
 import { Field, Input } from "@usememos/ui";
 import { type FormEvent, useState } from "react";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import { refreshAccessToken, volunteerServiceClient } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFieldErrors } from "@/hooks/useFieldErrors";
@@ -66,7 +65,6 @@ export default function VolunteerPasswordForm() {
 
   return (
     <form className="school-card grid gap-3.5 content-start" onSubmit={submit} data-glass-host>
-      <SchoolGlass />
       <h3>修改密码</h3>
       {fields.map(({ name, label, autoComplete }) => (
         <Field.Root key={name} name={name} invalid={!!fieldErrors.errors[name]}>

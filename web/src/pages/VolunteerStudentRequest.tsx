@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import VolunteerSelect from "@/components/VolunteerSelect";
 import { useVolunteerDashboard } from "@/hooks/useVolunteerDashboard";
@@ -55,7 +54,6 @@ export default function VolunteerStudentRequest({ run }: { run: VolunteerAction 
       }}
       data-glass-host
     >
-      <SchoolGlass />
       <h2>申请录入工时</h2>
       <p>审核通过后计入工时，尚未签名的记录可在批准后补签。</p>
       <label>

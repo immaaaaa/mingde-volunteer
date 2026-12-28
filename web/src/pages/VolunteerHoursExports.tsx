@@ -2,7 +2,6 @@ import { Field } from "@usememos/ui";
 import { useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerGooeyNav from "@/components/VolunteerGooeyNav";
 import VolunteerMonthPicker from "@/components/VolunteerMonthPicker";
 import { volunteerServiceClient as api } from "@/connect";
@@ -93,7 +92,6 @@ export default function VolunteerHoursExports({
       </VolunteerGooeyNav>
       {!showRecycle && (
         <form className="school-card school-form" onSubmit={(event) => event.preventDefault()} data-glass-host>
-          <SchoolGlass />
           <h2 className="mu-label">月度义工时材料</h2>
           <p>每次导出当月全部已批准工时，含历史导入和已归档记录。请勿重复登记。</p>
           <Field.Root name="month">
@@ -146,7 +144,6 @@ export default function VolunteerHoursExports({
               )}
               {items.map((batch) => (
                 <div className="school-card school-form" key={batch.id} data-glass-host>
-                  <SchoolGlass />
                   <strong>{batch.taskId ? batch.taskTitle : batch.month || `${batch.startDate} 至 ${batch.endDate}`}</strong>
                   <p className="mu-body text-mu-text-secondary">
                     {batch.state === "restored" && batch.invalidatedAt ? "已作废" : exportStates[batch.state]} · {batch.studentCount} 名学生

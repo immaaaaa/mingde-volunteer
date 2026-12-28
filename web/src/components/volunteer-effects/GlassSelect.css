@@ -1,7 +1,4 @@
-/* Liquid glass select: the trigger and the list are one body of glass (GlassPopup).
- * The kit's own CSS (injected by <GlassPopupAnchor />) paints once the engine has drawn; these
- * rules only keep the app's metrics and hide what the glass replaces.
- */
+/* Select fields share the search control surface. */
 :root:has(.school-shell, .school-auth) .school-glass-select {
   position: relative;
   display: flex;
@@ -43,8 +40,9 @@
 /* Before the glass draws (and without WebGL2) the trigger keeps a plain frosted look. */
 :root:has(.school-shell, .school-auth) button.mu-select-trigger.school-glass-select:not([data-glass-ready]) {
   border: 1px solid var(--school-field-edge);
-  background: var(--school-field-fill);
-  backdrop-filter: blur(3px);
+  background: var(--school-sheen), var(--school-field-fill);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  backdrop-filter: none;
 }
 
 :root:has(.school-shell, .school-auth) .school-glass-popup {

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { SchoolButton } from "@/components/SchoolButton";
-import { SchoolGlass } from "@/components/SchoolGlass";
 import VolunteerDateInput from "@/components/VolunteerDateInput";
 import { useVolunteerHoursRecords } from "@/hooks/useVolunteerDashboard";
 import { getErrorMessage } from "@/lib/error";
@@ -46,7 +45,6 @@ export default function VolunteerStudentHours({
         {backLabel}
       </SchoolButton>
       <div className="school-card" data-glass-host>
-        <SchoolGlass />
         <h2 className="mu-heading">{student.studentName}</h2>
         <p className="mu-body text-mu-text-secondary">
           学号 {student.studentUsername}
@@ -62,7 +60,6 @@ export default function VolunteerStudentHours({
       <h3 className="mu-label">学生全部义工记录</h3>
       {records && (
         <section className="school-card" data-glass-host>
-          <SchoolGlass />
           <div className="school-card-title">
             <h3>每月获批义工时</h3>
             <label>
